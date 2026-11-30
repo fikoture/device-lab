@@ -1,3 +1,4 @@
 ai/data/
 __pycache__/
 ai/quiz/data_seedcheck/
+ai/quiz/static/monaco/

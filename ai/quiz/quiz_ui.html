@@ -18,8 +18,12 @@ header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-con
 h1 { font-size:20px; margin:0; } h1 span { color:var(--acc); }
 .stats { display:flex; gap:14px; font-size:14px; color:var(--soft); } .stats b { color:var(--ink); }
 main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
-.layout { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; align-items:start; }
-@media (max-width: 980px) { .layout { grid-template-columns:1fr; } }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) 10px var(--chatw, 380px); gap:6px; align-items:start; }
+.drag { align-self:stretch; cursor:col-resize; border-radius:6px; position:relative; touch-action:none; }
+.drag::after { content:""; position:absolute; left:3px; top:40%; width:4px; height:60px; border-radius:4px; background:var(--line); }
+.drag:hover::after, .drag:focus-visible::after { background:var(--acc); }
+@media (max-width: 980px) { .layout { grid-template-columns:1fr; } .drag { display:none; } }
+#editor { height:300px; min-height:160px; border-radius:12px; overflow:hidden; resize:vertical; border:1px solid var(--line); }
 .chat { position:sticky; top:12px; display:flex; flex-direction:column; height:calc(100vh - 220px); min-height:380px; padding:14px; }
 .chat h3 { margin:0 0 4px; font-size:16px; } .chat .hint { font-size:13px; color:var(--soft); margin:0 0 8px; }
 .msgs { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
@@ -62,6 +66,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
 @keyframes s { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
 </style>
+<script src="/static/monaco/vs/loader.js"></script>
 </head>
 <body>
 <header>
@@ -92,6 +97,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
   </div>
   <div class="layout">
   <div class="card" id="q"><div class="empty">Smart mode is the recommended mode: it puts new, due and weak topics first, mixes Python and TypeScript, and picks the question type from how well the topic is going.<br><br>Press "New question". Didn't understand something? Press "Türkçe" on the question.</div></div>
+  <div class="drag" id="drag" role="separator" aria-label="Drag to resize the chat panel. Double-click: wide or narrow" tabindex="0"></div>
   <aside class="card chat" aria-label="Chat about this question">
     <h3>Ask about this question</h3>
     <p class="hint">Something unclear or looks wrong? Write here, in English or Turkish. Before you answer it gives a hint, not the answer.</p>
@@ -149,7 +155,7 @@ async function newQ() {
   $("go").disabled = true;
   $("q").innerHTML = `<div class="empty"><span class="spin"></span>Preparing and checking a question…</div>`;
   try {
-    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" });
+    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en", prev: cur ? cur.id : null });
     trOn = false; trd = null; render();
   } catch (e) { $("q").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   $("go").disabled = false;
@@ -170,15 +176,18 @@ function render() {
   } else {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
     if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
-    h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea><div class="ac" id="ac"></div>
-          <div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Enter after ":" indents · Backspace removes one level · Shift+Tab: unindent</span></div><div id="fb"></div>`;
+    h += (useMonaco() ? `<div id="editor"></div>` : `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea><div class="ac" id="ac"></div>`)
+      + `<div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Tab completes · drag the bottom edge to make the editor taller</span></div><div id="fb"></div>`;
   }
   $("q").innerHTML = h;
   texts();
   $("bad").onclick = reportBad;
   $("trbtn").onclick = toggleTr;
   if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
-  else {
+  else if (useMonaco()) {
+    makeEditor(q);
+    $("check").onclick = check;
+  } else {
     const ta = $("code");
     ta.addEventListener("keydown", (e) => {
       if (e.key === "Tab" && !e.shiftKey && acPick) { e.preventDefault(); acceptAc(ta); return; }
@@ -192,6 +201,74 @@ function render() {
     ta.focus();
   }
 }
+
+// ---------- code editor: Monaco (the editor inside VS Code: colors, auto-indent, brackets, completion) ----------
+// Served from this server (/static/monaco). If it is not there, the simple textarea editor below is used.
+let ed = null, monacoReady = false;
+function useMonaco() { return monacoReady; }
+function getCode() { return ed ? ed.getValue() : ($("code") ? $("code").value : ""); }
+if (window.require && window.require.config) {
+  window.MonacoEnvironment = { getWorkerUrl: () => "data:text/javascript;charset=utf-8," + encodeURIComponent(
+    `self.MonacoEnvironment = { baseUrl: "${location.origin}/static/monaco/" }; importScripts("${location.origin}/static/monaco/vs/base/worker/workerMain.js");`) };
+  window.require.config({ paths: { vs: "/static/monaco/vs" } });
+  window.require(["vs/editor/editor.main"], () => {
+    monacoReady = true;
+    monaco.languages.registerCompletionItemProvider("python", {     // ".sp" -> split(), only methods taught so far
+      triggerCharacters: ["."],
+      provideCompletionItems: (model, pos) => {
+        const line = model.getLineContent(pos.lineNumber).slice(0, pos.column - 1);
+        const m = line.match(/\.([A-Za-z]*)$/);
+        if (!m) return { suggestions: [] };
+        const range = new monaco.Range(pos.lineNumber, pos.column - m[1].length, pos.lineNumber, pos.column);
+        return { suggestions: METHODS.python.map((w) => ({ label: w, kind: monaco.languages.CompletionItemKind.Method,
+          insertText: w.endsWith("()") ? w.slice(0, -2) + "($0)" : w,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range })) };
+      },
+    });
+    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ES2020, strict: false });
+    if (cur && cur.qtype !== "mcq" && $("code") && !ed) {   // a question was already open with the simple editor
+      const code = $("code").value; render(); ed.setValue(code);
+    }
+  }, () => {});
+}
+function makeEditor(q) {
+  if (ed) { ed.dispose(); ed = null; }
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  ed = monaco.editor.create($("editor"), {
+    value: q.starter, language: q.lang === "ts" ? "typescript" : "python", theme: dark ? "vs-dark" : "vs",
+    fontSize: 15, minimap: { enabled: false }, automaticLayout: true, scrollBeyondLastLine: false,
+    tabSize: q.lang === "ts" ? 2 : 4, insertSpaces: true, tabCompletion: "on", wordBasedSuggestions: "currentDocument",
+    quickSuggestions: { other: true, comments: false, strings: false }, renderLineHighlight: "line",
+    lineNumbersMinChars: 3, padding: { top: 10 }, fixedOverflowWidgets: true,
+  });
+  ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => check());
+  const model = ed.getModel(), lines = model.getLineCount();
+  ed.setPosition({ lineNumber: Math.min(2, lines), column: model.getLineMaxColumn(Math.min(2, lines)) });
+  ed.focus();
+}
+
+// ---------- chat panel width: drag the handle; double-click switches wide / normal ----------
+(function () {
+  const d = $("drag"), root = document.documentElement;
+  const set = (w) => { w = Math.max(280, Math.min(w, innerWidth * 0.7)); root.style.setProperty("--chatw", w + "px");
+                       try { localStorage.setItem("quiz_chatw", w); } catch (e) {} };
+  try { const w = +localStorage.getItem("quiz_chatw"); if (w) root.style.setProperty("--chatw", w + "px"); } catch (e) {}
+  d.addEventListener("pointerdown", (e) => {
+    d.setPointerCapture(e.pointerId);
+    const right = d.parentElement.getBoundingClientRect().right;
+    const move = (ev) => set(right - ev.clientX - 6);
+    const up = () => { d.removeEventListener("pointermove", move); d.removeEventListener("pointerup", up); };
+    d.addEventListener("pointermove", move); d.addEventListener("pointerup", up);
+  });
+  d.addEventListener("dblclick", () => {
+    const now = parseFloat(getComputedStyle(root).getPropertyValue("--chatw")) || 380;
+    set(now < innerWidth * 0.45 ? innerWidth * 0.55 : 380);
+  });
+  d.addEventListener("keydown", (e) => {
+    const now = parseFloat(getComputedStyle(root).getPropertyValue("--chatw")) || 380;
+    if (e.key === "ArrowLeft") set(now + 40); if (e.key === "ArrowRight") set(now - 40);
+  });
+})();
 
 // Autocomplete after a dot: ".sp" suggests split(); Tab completes. Only methods taught so far.
 const METHODS = {
@@ -297,7 +374,7 @@ async function pick(i) {
 async function check() {
   $("check").disabled = true;
   try {
-    const r = await api("/api/answer", { id: cur.id, code: $("code").value });
+    const r = await api("/api/answer", { id: cur.id, code: getCode() });
     if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
     let h = `<table class="res"><tr><th></th><th>input</th><th>expected</th><th>yours</th></tr>` + r.results.map((t) =>
       `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
@@ -316,7 +393,7 @@ async function check() {
 function nextBtn() { return `<div class="row"><button class="main" id="next">Next question →</button><span class="note">or press Enter</span></div>`; }
 function bindNext() { const b = $("next"); if (b) { b.onclick = newQ; b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && $("next") && !["code", "ask"].includes(document.activeElement?.id)) { e.preventDefault(); newQ(); }
+  if (e.key === "Enter" && $("next") && !["code", "ask"].includes(document.activeElement?.id) && !document.activeElement?.closest?.("#editor")) { e.preventDefault(); newQ(); }
 });
 function warm() {
   api("/api/warm", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" }).catch(() => {});
@@ -333,7 +410,7 @@ async function send(text) {
   $("ask").value = ""; addMsg("me", text); talk.push({ role: "user", content: text });
   const wait = addMsg("ai", "thinking…"); $("send").disabled = true;
   try {
-    const r = await api("/api/chat", { id: cur.id, messages: talk, code: $("code") ? $("code").value : null, reply_lang: trOn ? "tr" : null });
+    const r = await api("/api/chat", { id: cur.id, messages: talk, code: cur && cur.qtype !== "mcq" ? getCode() : null, reply_lang: trOn ? "tr" : null });
     wait.textContent = r.reply; talk.push({ role: "assistant", content: r.reply });
     if (!trOn) addTrButton(wait, r.reply);
   } catch (e) { wait.textContent = e.message; talk.pop(); }

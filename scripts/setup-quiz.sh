@@ -44,7 +44,19 @@ python3 -m venv "$DIR/venv"
 "$DIR/venv/bin/pip" install --upgrade pip
 "$DIR/venv/bin/pip" install fastapi "uvicorn[standard]" httpx
 cp "$HERE/ai/quiz/quiz_app.py" "$HERE/ai/quiz/quiz_ui.html" "$HERE/ai/quiz/topics.json" "$HERE/ai/quiz/seed.json" "$DIR/"
-mkdir -p "$DIR/static" && cp "$HERE"/ai/quiz/static/* "$DIR/static/"
+mkdir -p "$DIR/static" && cp -r "$HERE"/ai/quiz/static/* "$DIR/static/"
+# Code editor: Monaco (the editor inside VS Code), served from this server so it also works without internet.
+# Pinned version + checksum from the npm registry; skipped if already installed.
+MONACO=0.52.2; MONACO_SHA1=53c75a6fcc6802684e99fd1b2700299857002205
+if [ ! -f "$DIR/static/monaco/.v$MONACO" ]; then
+    T="$(mktemp -d)"
+    curl -fsSL "https://registry.npmjs.org/monaco-editor/-/monaco-editor-$MONACO.tgz" -o "$T/m.tgz"
+    echo "$MONACO_SHA1  $T/m.tgz" | sha1sum -c -
+    tar -xzf "$T/m.tgz" -C "$T" package/min/vs
+    rm -rf "$DIR/static/monaco" && mkdir -p "$DIR/static/monaco" && mv "$T/package/min/vs" "$DIR/static/monaco/vs"
+    touch "$DIR/static/monaco/.v$MONACO"
+    rm -rf "$T"
+fi
 
 ENV=/etc/ryanai-quiz.env
 # Fastest model that still writes these beginner questions well on the GTX 1060. Every question is checked by

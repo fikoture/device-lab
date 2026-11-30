@@ -402,6 +402,7 @@ class NewQ(BaseModel):
     lang: str = "auto"      # auto (recommended) | mixed | python | ts | concept
     focus: Optional[str] = None
     qlang: str = "en"       # the page is English; the "Turkce" button translates one question on demand
+    prev: Optional[str] = None   # the question on screen before this one; unanswered = skipped, comes back later
 
 
 class Answer(BaseModel):
@@ -427,6 +428,9 @@ def bank_db() -> sqlite3.Connection:
     con = db()
     con.execute("""CREATE TABLE IF NOT EXISTS bank (id TEXT PRIMARY KEY, created REAL, qtype TEXT, lang TEXT,
         focus TEXT, qlang TEXT, data TEXT, used INTEGER DEFAULT 0)""")
+    cols = [r[1] for r in con.execute("PRAGMA table_info(bank)").fetchall()]
+    if "later" not in cols:   # skipped questions wait until this time, then come back
+        con.execute("ALTER TABLE bank ADD COLUMN later REAL DEFAULT 0")
     return con
 
 
@@ -439,7 +443,7 @@ def bank_add(q: Dict[str, Any], qlang: str) -> None:
 
 
 def bank_where(n: NewQ) -> tuple:
-    cond, args = ["used = 0", "qlang = ?"], [n.qlang]
+    cond, args = ["used = 0", "qlang = ?", "(later IS NULL OR later <= ?)"], [n.qlang, time.time()]
     if not NODE:
         cond.append("NOT (lang = 'ts' AND qtype != 'mcq')")   # no TS runner: never serve a TS question it cannot check
     if n.qtype in ("mcq", "fill", "scratch"):
@@ -449,6 +453,24 @@ def bank_where(n: NewQ) -> tuple:
     if n.focus:
         cond.append("focus = ?"); args.append(n.focus)
     return " AND ".join(cond), args
+
+
+SKIP_WAIT = 30 * 60   # a skipped question comes back after 30 minutes (it is never thrown away)
+
+
+def postpone(qid: Optional[str]) -> None:
+    """You moved on without answering: the question goes back to the bank and waits SKIP_WAIT seconds."""
+    q = PENDING.get(qid or "")
+    if not q or q["tries"] > 0:
+        return
+    q = dict(q, tries=0)
+    con = bank_db()
+    con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
+                (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "en", json.dumps(q)))
+    con.execute("UPDATE bank SET used = 0, later = ? WHERE id = ?", (time.time() + SKIP_WAIT, q["id"]))
+    con.commit()
+    con.close()
+    PENDING.pop(q["id"], None)
 
 
 def bank_count(n: Optional[NewQ] = None) -> int:
@@ -590,6 +612,7 @@ async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
             n.lang not in ("auto", "mixed", "python", "ts", "concept"):
         raise HTTPException(400, "bilinmeyen secim")
     want(n)
+    await asyncio.to_thread(postpone, n.prev)
     q = await asyncio.to_thread(bank_take, n) or await make_question(n.qtype, n.lang, n.focus, n.qlang)
     _kick.set()                            # the bank refills while you solve this one
     PENDING[q["id"]] = q
@@ -806,6 +829,7 @@ def report(r: Report, x_pin: Optional[str] = Header(default=None)):
                 (q.get("title", ""), time.time() - 3600))
     con.commit()
     con.close()
+    PENDING.pop(q["id"], None)        # reported: never comes back as a skipped question
     return {"ok": True}
 
 
