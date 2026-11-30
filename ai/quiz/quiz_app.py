@@ -1040,7 +1040,7 @@ def thin_topic() -> Optional[NewQ]:
 
 
 STATUS_FILE = os.path.join(DATA, "status.json")
-_status: Dict[str, Any] = {"made": 0, "failed": 0}
+_status: Dict[str, Any] = {"made": 0, "failed": 0, "started": time.time()}
 
 
 def status(state: str, **extra: Any) -> None:
@@ -2107,12 +2107,20 @@ def _print_status() -> int:
     by_topic = dict(con.execute("SELECT focus, COUNT(*) FROM bank GROUP BY focus").fetchall())
     con.close()
     print(f"Bank: {total} questions (shared by all users)")
-    short = []
+    short, missing = [], 0
     for t in get_topics():
         goal = PER_NEW if t["status"] == "goruldu" else PER_TOPIC
         if by_topic.get(t["id"], 0) < goal:
             short.append(f"{t['id']} {by_topic.get(t['id'], 0)}/{goal}")
+            missing += goal - by_topic.get(t["id"], 0)
     print("Topics still filling: " + (", ".join(short) if short else "none, all topics have their goal"))
+    hours = (time.time() - st.get("started", time.time())) / 3600
+    if missing and st.get("made") and hours > 0.05:
+        rate = st["made"] / hours
+        print(f"Still to make: {missing} questions. Speed now: {rate:.0f} per hour, so about {missing / rate:.1f} more hours "
+              "(only while plugged in; chatting pauses it).")
+    elif missing:
+        print(f"Still to make: {missing} questions (speed shows after the first questions are made).")
     print("Live log: sudo journalctl -u ryanai-quiz -f")
     return 0
 
