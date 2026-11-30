@@ -391,9 +391,25 @@ WANTED: Dict[str, NewQ] = {}          # settings someone used recently -> keep a
 _kick = asyncio.Event()
 
 
+def on_battery() -> bool:
+    """True when the laptop runs on battery: then the pool waits, so the GPU does not drain the battery."""
+    import glob
+    for f in glob.glob("/sys/class/power_supply/*/online"):
+        try:
+            if open(f).read().strip() == "1":
+                return False          # an AC adapter is plugged in
+        except OSError:
+            pass
+    return bool(glob.glob("/sys/class/power_supply/BAT*"))
+
+
 async def pool_worker() -> None:
-    """One question at a time (the GPU is shared), always topping up the pools, so a new question is instant."""
+    """One question at a time (the GPU is shared), always topping up the pools, so a new question is instant.
+    On battery it pauses; questions are then made only when you ask for one."""
     while True:
+        if on_battery():
+            await asyncio.sleep(60)
+            continue
         need = [(k, n) for k, n in list(WANTED.items()) if len(READY.get(k, [])) < POOL_SIZE]
         if not need:
             _kick.clear()
