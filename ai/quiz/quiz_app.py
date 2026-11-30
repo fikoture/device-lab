@@ -522,8 +522,26 @@ def want(n: NewQ) -> None:
 
 
 @app.on_event("startup")
+def load_seed() -> int:
+    """Put the hand-checked seed.json questions into the bank once. Stable ids + INSERT OR IGNORE: a seed question
+    you already answered is never added back."""
+    path = os.path.join(HERE, "seed.json")
+    if not os.path.exists(path):
+        return 0
+    con = bank_db()
+    before = con.total_changes
+    for q in json.load(open(path, encoding="utf-8")):
+        con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
+                    (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "tr", json.dumps(q)))
+    con.commit()
+    added = con.total_changes - before
+    con.close()
+    return added
+
+
 async def start_bank() -> None:
     bank_db().close()
+    load_seed()
     asyncio.create_task(bank_worker())
 
 

@@ -1,0 +1,471 @@
+"""Build seed.json: hand-written, verified starter questions for the Soru Makinesi bank.
+
+Every question goes through the same checks as model-made ones (quiz_app.validate): code must use only taught tools,
+a coding question's solution must pass its tests, a multiple choice answer must match what the code really prints.
+Run:  python3 seed_questions.py      (writes seed.json next to this file; the app loads it into the bank at start)
+"""
+import hashlib
+import json
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("QUIZ_DATA", os.path.join(HERE, "data_seedcheck"))
+sys.path.insert(0, HERE)
+import quiz_app  # noqa: E402
+
+random.seed(7)
+OUT: list = []
+
+
+def qid(*parts) -> str:
+    return "seed-" + hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:12]
+
+
+def run_out(lang: str, code: str) -> str:
+    r = quiz_app.run_snippet(lang, code)
+    if r["code"] != 0:
+        import re
+        found = re.findall(r"\b(\w+Error)\b", r["err"])
+        if not found:
+            raise ValueError("no error name: " + r["err"][-200:])
+        return found[-1]
+    return r["out"].strip()
+
+
+def mcq(lang, topics, title, code, wrong, explanation, question="Bu kod ne yazdirir?"):
+    right = run_out(lang, code)
+    opts = [right]
+    for w in wrong + ["Hata verir", "None", "[]", "0"]:
+        if len(opts) < 4 and all(quiz_app.norm(w) != quiz_app.norm(o) for o in opts):
+            opts.append(w)
+    random.shuffle(opts)
+    OUT.append({"id": qid(lang, code), "qtype": "mcq", "lang": lang, "topics": topics, "title": title,
+                "question": question, "code": code, "options": opts, "answer_index": opts.index(right),
+                "explanation": explanation, "tries": 0})
+
+
+def concept(topics, title, question, options, answer, explanation):
+    opts = options[:]
+    random.shuffle(opts)
+    OUT.append({"id": qid("concept", question), "qtype": "mcq", "lang": "concept", "topics": topics, "title": title,
+                "question": question, "code": "", "options": opts, "answer_index": opts.index(answer),
+                "explanation": explanation, "tries": 0})
+
+
+def coding(lang, qtype, topics, title, task, rules, fn, solution, template, signature, args_list, explanation):
+    tests = [{"args": a, "expected": None} for a in args_list]
+    res = quiz_app.run_tests(lang, solution, fn, tests)
+    for t, r in zip(tests, res):
+        if r["error"]:
+            print("SKIP:", title, r["error"]); return
+        t["expected"] = r["got"]
+    OUT.append({"id": qid(lang, qtype, solution), "qtype": qtype, "lang": lang, "topics": topics, "title": title,
+                "task": task, "rules": rules, "function_name": fn, "solution": solution, "template": template,
+                "signature": signature, "tests": tests, "explanation": explanation, "tries": 0})
+
+
+# ---------------------------------------------------------------- PYTHON multiple choice
+DEVICES = [["tablet-1", "phone-1", "cam-2"], ["lobby", "door", "panel"], ["pos-1", "pos-2", "kiosk"]]
+for i, (a, b, c) in enumerate(DEVICES):
+    mcq("python", ["K01", "T17", "T16"], "Durum sayaci",
+        f"logs = ['{a},OFFLINE', '{b},ONLINE', '{a},OFFLINE', '{c},OFFLINE']\nd = {{}}\nfor l in logs:\n"
+        f"    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+        [f"{{'{a}': 1, '{c}': 1}}", f"{{'{a}': 2, '{b}': 0, '{c}': 1}}", f"{{'{a}': 3}}"],
+        "Sayac kalibi: d.get(name, 0) + 1. Sadece OFFLINE satirlar sayilir; ONLINE olan cihaz sozluge hic girmez.")
+
+for i, line in enumerate(["  error: Disk FULL ", " WARN battery low", "INFO  boot ok  "]):
+    mcq("python", ["T16", "T02", "T01"], "Temizle ve bol",
+        f"line = '{line}'\nparts = line.strip().lower().split()\nprint(parts[0], len(parts))",
+        [f"{line.split()[0]} {len(line.split())}", f"{line.strip().split()[0].lower()} {len(line.split()) + 1}",
+         f"{line.strip().lower()} 1"],
+        "strip bastaki ve sondaki bosluklari siler, lower kucuk harf yapar, split() bosluga gore boler. "
+        "len(parts) parca sayisini verir, harf sayisini degil.")
+
+for i, ms in enumerate([[120, 85, 450, 300], [9, 10, 100, 20], [1500, 250, 4000, 800]]):
+    mcq("python", ["K09", "T08", "T07"], "Yavas istekler",
+        f"ms = {ms}\nslow = [m for m in ms if m > {sorted(ms)[1]}]\nprint(len(slow))",
+        ["1", "2", "3", "4"],
+        "Comprehension: 'ne ekliyorum / nereden / hangi sartla'. Sart saglanan elemanlar listeye girer, len kac tane oldugunu verir.")
+
+for i, s in enumerate(["device-check", "nightly", "smoke-test"]):
+    mcq("python", ["T06", "T08"], "Dilimleme",
+        f"job = '{s}'\nprint(job[::-1][:3])",
+        [s[:3], s[-3:], s[::-1][-3:], s[::-1][:3].upper()],
+        "[::-1] yaziyi ters cevirir, [:3] ilk 3 harfi alir. Once ters cevirip sonra ilk 3'u alinca orijinalin son 3 harfi ters sirada gelir.")
+
+mcq("python", ["T31"], "Tuple kilitli kutu",
+    "t = ('tablet', 55)\nt[1] = 60\nprint(t)",
+    ["('tablet', 60)", "('tablet', 55)", "['tablet', 60]"],
+    "Tuple degistirilemez (immutable). t[1] = 60 TypeError verir. Degisecek veri icin liste kullan.")
+mcq("python", ["T31", "T08"], "Tuple okuma",
+    "rec = ('phone-1', 'OFFLINE', 12)\nname, state, battery = rec\nprint(state, battery + 1)",
+    ["OFFLINE 13", "phone-1 13", "OFFLINE 121", "TypeError"],
+    "Tuple okunabilir ve parcalanabilir (unpacking): name, state, battery = rec. Sadece degistirilemez.")
+
+for i, (a, b) in enumerate([([1, 2], 3), (["smoke"], "nightly"), (["a", "b"], "c")]):
+    mcq("python", ["T49", "T09", "T14"], "Ayni liste mi, kopya mi?",
+        f"a = {a!r}\nb = a\nb.append({b!r})\nprint(len(a))",
+        [str(len(a)), str(len(a) + 1), "0", str(len(a) + 2)],
+        "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().")
+    mcq("python", ["T49", "T14"], "Kopya",
+        f"a = {a!r}\nb = a.copy()\nb.append({b!r})\nprint(len(a), len(b))",
+        [f"{len(a)} {len(a) + 1}", f"{len(a) + 1} {len(a) + 1}", f"{len(a)} {len(a)}", f"{len(a) + 1} {len(a)}"],
+        "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.")
+
+for i, xs in enumerate([[], ["online", "online"], ["online", "offline"]]):
+    mcq("python", ["K06", "T08"], "Hepsi mi?",
+        f"def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online({xs!r}))",
+        ["True", "False", "None", "IndexError"],
+        "Kalip A: kurali bozan ilk elemanda return False. Bos listede dongu hic donmez, return True calisir (kurali bozan yok).")
+
+for i, (xs, t) in enumerate([(["55", "12", "8"], 20), (["90", "40"], 20), (["3", "4"], 5)]):
+    mcq("python", ["K07", "T07", "T08"], "Ilk eslesme",
+        f"def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < {t}:\n            return i\n    return -1\n\nprint(first_low({xs!r}))",
+        ["0", "1", "2", "-1"],
+        "Kalip B: bulununca hemen return. Hicbiri yoksa dongu biter ve return -1 calisir. return -1 dongunun DISINDA.")
+
+for i, xs in enumerate([[("cam", 40), ("tab", 80), ("pos", 80)], [("a", 0), ("b", 0)], [("x", 5), ("y", 9), ("z", 2)]]):
+    mcq("python", ["K05", "T31"], "Rekor: deger ve sahibi",
+        f"rows = {xs!r}\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+        [" ".join(map(str, max(xs, key=lambda r: r[1]))), f"{xs[-1][0]} {xs[-1][1]}", f"{xs[0][0]} {xs[0][1]}", "'' -1"],
+        "Rekor -1'den baslar, > kullanildigi icin esitlikte ILK gelen kalir. Iki degisken: best karsilastirmak, name dondurmek icin.")
+
+for i, names in enumerate([["tablet", "Cam", "phone"], ["b", "a", "C"], ["smoke", "Nightly", "api"]]):
+    mcq("python", ["T20", "T02"], "Yazilarda min",
+        f"names = {names!r}\nprint(min(names))",
+        sorted(names, key=str.lower)[:1] + [n for n in names if n != min(names)][:2] + [min(names).lower()],
+        "Yazilar harf koduna gore karsilastirilir: buyuk harfler kucuklerden ONCE gelir ('C' < 'a').")
+
+for i, (xs, skip) in enumerate([([5, -1, 7, -3], 0), ([10, 20, 0, 30], 0), ([2, 4, 6], 4)]):
+    mcq("python", ["T11", "T08"], "continue",
+        f"total = 0\nfor x in {xs!r}:\n    if x <= {skip}:\n        continue\n    total += x\nprint(total)",
+        [str(sum(xs)), str(sum(x for x in xs if x <= skip)), str(sum(x for x in xs if x > skip) + 1), "0"],
+        "continue o turu atlar, dongu bir sonraki elemanla devam eder. return olsaydi fonksiyon biterdi.")
+
+for i, (n, b) in enumerate([("tablet-1", 15), ("cam", 7), ("panel", 100)]):
+    mcq("python", ["T18", "T07"], "f-string",
+        f"name = '{n}'\nbattery = {b}\nprint(f'{{name}}: %{{battery + 5}}')",
+        [f"{n}: %{b + 5}", f"{{name}}: %{{battery + 5}}", f"{n}: %{b}5", f"name: %{b + 5}"],
+        "f-string icindeki {} ifadeyi calistirir: battery + 5 toplanir, sonra yaziya yerlesir.")
+
+for i, (s, a, b) in enumerate([("ERROR-ERROR-INFO", "ERROR", "E"), ("a,b,,c", ",,", ","), ("cam 1 cam 2", "cam", "")]):
+    mcq("python", ["T03", "T05"], "replace ve count",
+        f"s = '{s}'\nprint(s.replace('{a}', '{b}').count('{b[:1] or ' '}'))",
+        ["0", "1", "2", "3", "4"],
+        "Python replace HEPSINI degistirir (TS'teki replace sadece ilkini). Sonra count kac tane oldugunu sayar.")
+
+for i, xs in enumerate([["smoke", "api", "ui"], ["a"], ["tablet-1", "phone-1"]]):
+    mcq("python", ["T04", "T41"], "join",
+        f"jobs = {xs!r}\nprint(' | '.join(jobs) + '!' * 2)",
+        [" | ".join(xs) + "!!", " | ".join(xs) + "!2", "|".join(xs) + "!!", str(xs) + "!!"],
+        "join liste -> yazi yapar, aralarina ' | ' koyar. '!' * 2 yaziyi tekrar eder: '!!'.")
+
+for i, (lines, p) in enumerate([(["ERROR db", "INFO ok", "ERROR api"], "ERROR"), (["/api/a", "/web/b", "/api/c"], "/api"),
+                                (["test_login", "check_x", "test_sync"], "test_")]):
+    mcq("python", ["T19", "K01", "T09"], "startswith",
+        f"lines = {lines!r}\nhits = []\nfor l in lines:\n    if l.startswith('{p}'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+        ["['db', 'api']", "['api']", str(lines), "[]", "['a', 'c']", "['n', 'c']", "['login', 'sync']"],
+        "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.")
+
+for i, ids in enumerate([["cam", "tab", "cam", "pos", "tab"], ["a", "a", "a"], ["x", "y"]]):
+    mcq("python", ["K08", "T09"], "Sirali tekrarsiz",
+        f"ids = {ids!r}\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+        [str(list(dict.fromkeys(ids))), str(ids), str(sorted(set(ids))), str(list(dict.fromkeys(ids))[::-1])],
+        "not in ile kontrol, yoksa append: ilk gorulme sirasi korunur, tekrarlar atilir.")
+
+for i, w in enumerate(["Level", "Kayak!", "abba "]):
+    mcq("python", ["K10", "T02", "T16"], "Palindrom",
+        f"w = '{w}'.strip().lower()\nprint(w == w[::-1])",
+        ["True", "False", "None", "TypeError"],
+        "Once normallestir (strip, lower), sonra tersiyle karsilastir. Isaretler silinmediyse sonucu bozar.")
+
+mcq("python", ["T10", "T16", "T02"], "lambda",
+    "f = lambda s: s.strip().upper()\nprint(f('  ok '))", ["OK", "'  OK '", "ok", "TypeError"],
+    "lambda kucuk bir makine: s gelir, temizlenmis buyuk harfli hali cikar. TS: s => s.trim().toUpperCase()")
+mcq("python", ["T10", "T07"], "lambda ile sayi",
+    "to_sec = lambda ms: int(ms) / 1000\nprint(to_sec('1500'))", ["1.5", "1500", "1", "TypeError"],
+    "int('1500') sayiya cevirir, / 1000 bolme sonucu ondalikli verir.")
+
+for i, r in enumerate(["FAIL,PASS,FAIL,PASS,FAIL", "a,b,a", "x"]):
+    mcq("python", ["T05", "T17"], "count",
+        f"r = '{r}'\nprint(r.split(',').count('{r.split(',')[0]}'))", ["0", "1", "2", "3", "5"],
+        "split(',') listeye cevirir, count listede kac kez gectigini sayar.")
+
+for i, xs in enumerate([["a", "b", "c"], ["smoke", "api"], ["t1", "t2", "t3", "t4"]]):
+    mcq("python", ["T13", "T14"], ".index ve .remove",
+        f"xs = {xs!r}\nxs.remove('{xs[0]}')\nprint(xs.index('{xs[-1]}'))",
+        [str(len(xs) - 2), str(len(xs) - 1), str(len(xs)), "ValueError"],
+        "remove eleman siler (liste yerinde degisir), sonra index elemanin yeni sirasini verir.")
+
+for i, (a, b) in enumerate([(2, 3), (3, 3), (1, 4)]):
+    mcq("python", ["T15", "T08"], "Ic ice dongu",
+        f"count = 0\nfor i in range({a}):\n    for j in range({b}):\n        count += 1\nprint(count)",
+        [str(a * b), str(a + b), str(a * b + 1), str(b)],
+        "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.")
+
+for i, s in enumerate(["ERROR\tdisk\nINFO\tok", "a\tb", "x\ny\nz"]):
+    mcq("python", ["T40", "T01"], "Kacis karakterleri",
+        f"s = '{s.encode('unicode_escape').decode()}'\nprint(len(s.split()))", ["1", "2", "3", "4", "5"],
+        "\\t (tab) ve \\n (yeni satir) birer bosluk karakteri. split() bunlarin hepsine gore boler.")
+
+for i, s in enumerate(["device offline", "SMOKE test", "nightly"]):
+    mcq("python", ["T39"], "title / capitalize",
+        f"s = '{s}'\nprint(s.title(), s.capitalize())",
+        [f"{s.title()} {s.capitalize()}", f"{s.capitalize()} {s.title()}", f"{s.upper()} {s}", f"{s} {s}"],
+        "title her kelimenin ilk harfini buyutur; capitalize sadece ilk harfi buyutur, gerisini kucultur.")
+
+# ---------------------------------------------------------------- TYPESCRIPT multiple choice
+for i, xs in enumerate([[" A ", "b"], ["Tablet ", " PHONE"], ["x"]]):
+    mcq("ts", ["S07", "S09"], "map",
+        f"const a: string[] = {json.dumps(xs)};\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+        [",".join(x.strip().lower() for x in xs), ",".join(xs), ",".join(x.lower() for x in xs), "undefined"],
+        "map her elemana ayni makineyi uygular ve yeni dizi verir: once trim, sonra toLowerCase.")
+
+for i, xs in enumerate([["a", "b", "a"], ["cam", "cam", "cam"], ["x", "y"]]):
+    mcq("ts", ["S03", "S02"], "Record sayac",
+        f"const d: Record<string, number> = {{}};\nfor (const s of {json.dumps(xs)}) {{\n  d[s] = (d[s] ?? 0) + 1;\n}}\nconsole.log(d['{xs[0]}']);",
+        ["1", "2", "3", "undefined", "NaN"],
+        "?? 0 = yoksa 0 al (Python'daki d.get(k, 0)). Ilk gorulmede 0 + 1, sonra artar.")
+
+for i, (xs, n) in enumerate([(["tablet-1,55", "phone-1,12"], 1), (["a,1", "b,2", "c,3"], 1), (["job,300"], 1)]):
+    mcq("ts", ["S07", "S02"], "map + Number",
+        f"const lines: string[] = {json.dumps(xs)};\nconst v = lines.map(l => Number(l.split(',')[{n}]));\nconsole.log(v.length, v[0] + 1);",
+        [f"{len(xs)} {int(xs[0].split(',')[1]) + 1}", f"{len(xs)} {xs[0].split(',')[1]}1", f"1 {int(xs[0].split(',')[1]) + 1}",
+         "undefined"],
+        "Number sayiya cevirir; cevirmeseydin + yazi birlestirirdi ('55' + 1 = '551'). map eleman atmaz: uzunluk ayni.")
+
+for i, (xs, k) in enumerate([(["smoke", "api"], "api"), (["tablet"], "phone"), (["a", "b"], "b")]):
+    mcq("ts", ["S05"], "includes",
+        f"const jobs: string[] = {json.dumps(xs)};\nconsole.log(jobs.includes('{k}'), '{k}' in {{ {k}: 1 }});",
+        ["true true", "false true", "true false", "false false"],
+        "includes dizide eleman arar. in sozlukte ANAHTAR arar. Python'da ikisi de 'in'.")
+
+for i, s in enumerate(["ERROR db down", "info ok", "WARN  low"]):
+    mcq("ts", ["S09", "S02"], "string metotlari",
+        f"const s = '{s}';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+        ["true 3", "false 3", "false 2", "true 2", "false 4", "true 4"],
+        "startsWith bastan bakar (buyuk-kucuk harf onemli). split(' ') her tek boslukta boler, cift bosluk bos parca uretir.")
+
+for i, (a, b) in enumerate([("55", 1), ("7", 3), ("10", 10)]):
+    mcq("ts", ["S02", "S01"], "Yazi mi sayi mi?",
+        f"const a = '{a}';\nconsole.log(a + {b}, Number(a) + {b});",
+        [f"{a}{b} {int(a) + b}", f"{int(a) + b} {int(a) + b}", f"{a}{b} {a}{b}", f"{int(a) + b} {a}{b}"],
+        "Yazi + sayi = yazi birlestirme. Toplamak icin once Number ile sayiya cevir.")
+
+mcq("ts", ["S01"], "const",
+    "const limit = 20;\nlimit = 30;\nconsole.log(limit);", ["30", "20", "undefined", "TypeError"],
+    "const ile tanimlanan degiskene yeni deger atanamaz (TypeError). Degisecekse let kullan.")
+for i, (xs, sep) in enumerate([(["t1", "t2"], " - "), (["a"], ","), (["x", "y", "z"], "")]):
+    mcq("ts", ["S09", "S07"], "join",
+        f"const xs: string[] = {json.dumps(xs)};\nconsole.log(xs.map(x => x.toUpperCase()).join('{sep}'));",
+        [sep.join(x.upper() for x in xs), sep.join(xs), ",".join(x.upper() for x in xs), "undefined"],
+        "map ile buyuttuk, join ile aralarina ayrac koyup yaziya cevirdik.")
+for i, (s, a, b) in enumerate([("a-b-c", "-", "+"), ("ERR ERR", "ERR", "OK"), ("x.y.z", ".", "/")]):
+    mcq("ts", ["S09"], "replace (TS)",
+        f"const s = '{s}';\nconsole.log(s.replace('{a}', '{b}'));",
+        [s.replace(a, b, 1), s.replace(a, b), s, b],
+        "TS'te replace SADECE ILKINI degistirir (hepsi icin replaceAll). Python'da replace hepsini degistirir.")
+for i, xs in enumerate([[3, 9, 4], [10], [5, 5, 1]]):
+    mcq("ts", ["S02", "S06"] if False else ["S02", "S01"], "for...of toplam",
+        f"let total = 0;\nfor (const x of {json.dumps(xs)}) {{\n  total += x;\n}}\nconsole.log(total);",
+        [str(sum(xs)), str(len(xs)), "0", "".join(map(str, xs))],
+        "for...of elemanlari gezer (for...in sira numarasini verirdi).")
+for i, xs in enumerate([["cam,a", "tab,b", "cam,c"], ["x,1"], ["p,1", "p,2", "p,3"]]):
+    mcq("ts", ["S04", "S02"], "Gruplama",
+        f"const g: Record<string, string[]> = {{}};\nfor (const l of {json.dumps(xs)}) {{\n  const [k, v] = l.split(',');\n"
+        f"  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}}\nconsole.log(g['{xs[0].split(',')[0]}'].length);",
+        ["1", "2", "3", "undefined"],
+        "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.")
+
+# ---------------------------------------------------------------- CONCEPT questions (no code run)
+concept(["B03"], "Smoke test", "Yeni bir build geldi. Uygulama aciliyor mu, giris yapiliyor mu diye 5 dakikalik hizli kontrol yapiyorsun. Bu hangi test turu?",
+        ["Smoke test", "Regression test", "Performance test", "Exploratory test"], "Smoke test",
+        "Smoke: build test edilmeye deger mi diye en temel akislari hizlica kontrol etmek.")
+concept(["B03"], "Regression", "Bir hata duzeltildi. Duzeltmenin baska bir yeri bozmadigini gormek icin eski testlerin hepsini tekrar kosuyorsun. Bu hangisi?",
+        ["Regression test", "Smoke test", "Sanity test", "Unit test"], "Regression test",
+        "Regression: degisiklik sonrasi var olan ozelliklerin hala calistigini kontrol etmek.")
+concept(["B03"], "Sanity", "Sadece duzeltilen login hatasina ve hemen etrafina dar bir kontrol yapiyorsun. Bu hangisi?",
+        ["Sanity test", "Regression test", "Load test", "Smoke test"], "Sanity test",
+        "Sanity: belirli bir degisikligin mantikli calistigini dar kapsamli kontrol etmek.")
+concept(["P03"], "Locator", "Playwright'ta 'Giris' yazili butonu bulmanin onerilen yolu hangisi?",
+        ["page.getByRole('button', { name: 'Giris' })", "page.locator('div > div > button:nth-child(3)')",
+         "page.getByText('div')", "page.$('#btn123')"], "page.getByRole('button', { name: 'Giris' })",
+        "getByRole kullanicinin gordugu gibi bulur ve sayfa yapisi degisince kirilmaz. Uzun CSS yollari kirilgandir.")
+concept(["P03"], "Strict mode", "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesirse Playwright ne yapar?",
+        ["Hata verir (strict mode)", "Ilkine tiklar", "Ikincisine tiklar", "Rastgele birine tiklar"], "Hata verir (strict mode)",
+        "Strict mode: bir locator tek elemana isaret etmeli. Birden fazlaysa first(), nth() ya da daha net bir locator gerekir.")
+concept(["P04"], "Assertion", "Bu satirin sorunu ne?  expect(page.getByText('Hos geldin'));",
+        ["Matcher yok, test her zaman gecer", "await eksik oldugu icin hata verir", "getByText yanlis", "Sorun yok"],
+        "Matcher yok, test her zaman gecer",
+        "expect(...) tek basina bir sey kontrol etmez. toBeVisible() gibi bir matcher olmadan test hep gecer: sahte basari (false positive).")
+concept(["P04"], "Guard assertion", "page.goto('/devices') sonrasi ilk is ne yapilmali?",
+        ["Sayfaya ozgu bir elemanin gorundugunu dogrula", "Hemen tikla", "5 saniye bekle", "Sayfayi yenile"],
+        "Sayfaya ozgu bir elemanin gorundugunu dogrula",
+        "Guard assertion: dogru sayfada oldugunu kanitlar. Sabit bekleme (waitForTimeout) yerine kullanilir.")
+concept(["P05"], "fill / press", "Arama kutusuna 'tablet' yazip Enter'a basmanin dogru yolu?",
+        ["await box.fill('tablet'); await box.press('Enter');", "await box.type('tablet Enter');",
+         "await box.click('tablet');", "await box.fill('tablet Enter');"], "await box.fill('tablet'); await box.press('Enter');",
+        "fill metni yazar, press tusa basar. Tus adi 'Enter' yazi olarak yazilmaz.")
+concept(["E01"], "Git", "Degisikliklerini GitHub'a gondermenin sirasi hangisi?",
+        ["git add > git commit > git push", "git push > git add > git commit", "git commit > git add > git push", "git pull > git push"],
+        "git add > git commit > git push",
+        "add: neyi kaydedecegini sec. commit: kaydet (yerel). push: GitHub'a gonder.")
+concept(["E01"], "git status", "git status 'Your branch is up to date' dedi. GitHub'da yeni commit kesinlikle yok mu?",
+        ["Hayir, git status internete bakmaz; once git fetch gerekir", "Evet, kesinlikle yok", "git status her zaman GitHub'a sorar", "Sadece push sonrasi dogru"],
+        "Hayir, git status internete bakmaz; once git fetch gerekir",
+        "git status son bildigi duruma gore konusur. GitHub'in guncel halini ogrenmek icin git fetch.")
+concept(["B01"], "Test tasarimi", "Bir arama kutusunu test ederken ILK yazacagin test hangisi olmali?",
+        ["Gecerli bir kelimeyle normal arama (happy path)", "10.000 karakterlik metin", "Emoji ile arama", "SQL enjeksiyonu"],
+        "Gecerli bir kelimeyle normal arama (happy path)",
+        "Once ana akis (happy path) calisiyor mu, sonra sinir degerler, bos girdi ve kotu niyetli girdiler.")
+concept(["B01"], "Sinir degeri", "Pil 20'nin ALTINDA ise uyari veriliyor. Sinir degeri testi icin en iyi degerler?",
+        ["19, 20, 21", "0 ve 100", "50", "-1 ve 1000"], "19, 20, 21",
+        "Hatalar en cok sinirda cikar: sinirin bir alti, kendisi ve bir ustu.")
+concept(["P13"], "first / nth", "Listede 5 cihaz satiri var. Ucuncusunu almak icin?",
+        ["rows.nth(2)", "rows.nth(3)", "rows.first(3)", "rows[3]"], "rows.nth(2)",
+        "nth sifirdan baslar: 0 birinci, 2 ucuncu.")
+concept(["P11"], "CI", "Her pull request'te Playwright testlerinin otomatik kosmasi neyi saglar?",
+        ["Hatali kod birlesmeden yakalanir", "Testler daha hizli yazilir", "Sunucu maliyeti duser", "Manuel test tamamen biter"],
+        "Hatali kod birlesmeden yakalanir",
+        "CI kalite kapisidir: kirmiziysa merge yok. Hata erken ve ucuz yakalanir.")
+concept(["P02"], "async/await", "Playwright testinde await unutulursa ne olur?",
+        ["Satir bitmeden sonraki satir calisir, test kararsizlasir", "Hicbir sey olmaz", "Test daha hizli ve guvenli olur", "Derleme hatasi verir"],
+        "Satir bitmeden sonraki satir calisir, test kararsizlasir",
+        "Playwright islemleri Promise doner. await beklemezse sira bozulur: flaky test.")
+
+# ---------------------------------------------------------------- PYTHON coding (fill + scratch)
+PY = [
+    ("count_errors", ["K01", "T19", "T16"], "Hata satiri say", "Kac satirin ERROR ile basladigini SAYI olarak dondur.",
+     ["Ara: strip sonrasi 'ERROR' ile baslayan satir   ['ERROR x', 'INFO y'] -> 1", "Dondur: bos liste -> 0"],
+     "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.strip().startswith('ERROR'):\n            count += 1\n    return count",
+     "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.___().startswith('ERROR'):\n            count += ___\n    return count",
+     [[["ERROR db", "INFO ok", "ERROR api"]], [[]], [["  ERROR x"]], [["INFO no ERROR"]]],
+     "Sayac kalibi: 0'dan basla, sart saglaninca 1 ekle, sonda dondur. startswith sadece bastan bakar."),
+    ("offline_ids", ["K09", "T17", "T16"], "Offline cihazlar", "Durumu offline olan cihazlarin ID'lerini liste olarak dondur. Satir: 'id,durum'",
+     ["Temizle: bosluklari sil   [' cam , offline '] -> ['cam']", "Dondur: sira korunur, bos -> []"],
+     "def offline_ids(lines):\n    return [l.split(',')[0].strip() for l in lines if l.split(',')[1].strip() == 'offline']",
+     "def offline_ids(lines):\n    return [l.split(',')[___].strip() for l in lines if l.split(',')[1].strip() == '___']",
+     [[["tab,online", "cam,offline", "pos,offline"]], [[" cam , offline "]], [[]], [["a,online"]]],
+     "Comprehension: ne ekliyorum (ID), nereden (lines), hangi sartla (durum offline)."),
+    ("slowest_name", ["K05", "T17", "T07"], "En yavas test", "En yavas testin ADINI dondur. Satir: 'test,ms'",
+     ["Ara: ms en buyuk olan; esitlikte ilk gelen   ['a,5', 'b,5'] -> 'a'", "Dondur: bos -> ''"],
+     "def slowest_name(lines):\n    best = -1\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) > best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+     "def slowest_name(lines):\n    best = ___\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) ___ best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+     [[["login,120", "sync,900", "boot,300"]], [["a,5", "b,5"]], [[]], [["x,0"]]],
+     "Rekor iki degiskenle: best karsilastirmak icin, name dondurmek icin. -1'den basla, > ile esitlikte ilk kalir."),
+    ("group_by_device", ["K02", "T17", "T09"], "Cihaza gore grupla", "Her cihazin hatalarini liste olarak tutan sozluk dondur. Satir: 'cihaz,hata'",
+     ["Grupla: ayni cihazin hatalari ayni listede   ['cam,e1', 'cam,e2'] -> {'cam': ['e1', 'e2']}", "Dondur: bos -> {}"],
+     "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev not in g:\n            g[dev] = []\n        g[dev].append(err)\n    return g",
+     "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev ___ g:\n            g[dev] = []\n        g[dev].___(err)\n    return g",
+     [[["cam,e1", "tab,e2", "cam,e3"]], [[]], [["a,x"]]],
+     "Gruplama: anahtar yoksa bos liste ac (if not in), sonra append. Liste her satirda sifirlanmaz."),
+    ("total_ms", ["K03", "T17", "T07"], "Job basina toplam sure", "Her job'in toplam milisaniyesini tutan sozluk dondur. Satir: 'job,ms'",
+     ["Topla: ayni job'in sureleri toplanir   ['a,5', 'a,7'] -> {'a': 12}", "Dondur: bos -> {}"],
+     "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, 0) + int(ms)\n    return d",
+     "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, ___) + ___(ms)\n    return d",
+     [[["smoke,120", "nightly,300", "smoke,80"]], [[]], [["x,0"]]],
+     "Toplama kalibi: d.get(k, 0) + tutar. int'e cevirmeyi unutursan yazilar birlesir."),
+    ("first_low", ["K07", "T07", "T08"], "Ilk dusuk pil", "Pili 20'nin altindaki ILK satirin sirasini dondur. Satir: 'cihaz,pil'",
+     ["Ara: pil < 20 (tam 20 sayilmaz)   ['a,20', 'b,5'] -> 1", "Dondur: yoksa -1"],
+     "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return i\n    return -1",
+     "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return ___\n    return ___",
+     [[["a,55", "b,12", "c,8"]], [["a,20", "b,5"]], [["a,90"]], [[]]],
+     "Kalip B: bulununca hemen return; return -1 dongunun DISINDA (butun cekmecelere bakmadan 'yok' denmez)."),
+    ("all_passed", ["K06", "T16", "T02"], "Hepsi gecti mi", "Butun sonuclar PASS ise True, degilse False dondur.",
+     ["Temizle: bosluk ve harf farki onemsiz   [' pass '] -> True", "Dondur: bos liste -> True"],
+     "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return False\n    return True",
+     "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return ___\n    return ___",
+     [[["PASS", "pass"]], [["PASS", "FAIL"]], [[]], [[" pass "]]],
+     "Kalip A: kurali bozan ilk elemanda False; dongu bitti ise True. Bos listede True."),
+    ("unique_ids", ["K08", "T09", "T16"], "Tekrarsiz ID'ler", "ID'leri tekrarsiz ve ilk gorulme sirasiyla liste olarak dondur.",
+     ["Temizle: bosluklari sil   [' a', 'a'] -> ['a']", "Dondur: bos -> []"],
+     "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x not in seen:\n            seen.append(x)\n    return seen",
+     "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x ___ seen:\n            seen.___(x)\n    return seen",
+     [[["cam", "tab", "cam"]], [[" a", "a "]], [[]]],
+     "not in + append: sira korunur. (set sirayi bozar ve henuz ogrenmedik.)"),
+    ("clean_name", ["T16", "T03", "T39"], "Cihaz adini temizle", "Cihaz adini temizleyip donustur: bosluklari sil, '_' yerine bosluk koy, kelimelerin ilk harfini buyut.",
+     ["Ornek   '  lobby_screen ' -> 'Lobby Screen'", "Dondur: bos yazi -> ''"],
+     "def clean_name(s):\n    return s.strip().replace('_', ' ').title()",
+     "def clean_name(s):\n    return s.___().replace('_', ' ').___()",
+     [["  lobby_screen "], [""], ["door_cam_2"]],
+     "Zincir: strip > replace > title. Her metot YENI yazi dondurur."),
+    ("error_codes", ["K09", "T19", "T17"], "5xx kodlari", "Sunucu hatasi (5 ile baslayan) kodlarini liste olarak dondur. Satir: 'adres,kod'",
+     ["Ara: kod '5' ile baslar   ['/a,503'] -> ['503']", "Dondur: bos -> []"],
+     "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].startswith('5')]",
+     "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].___('5')]",
+     [[["/a,200", "/b,503", "/c,500"]], [[]], [["/x,404"]]],
+     "Comprehension + startswith. Kod yazi olarak kalir; sayiya cevirmeye gerek yok."),
+    ("avg_battery", ["T20", "T17", "T07"], "Ortalama pil", "Pil degerlerinin ortalamasini dondur. Satir: 'cihaz,pil'",
+     ["Hesapla: toplam / adet   ['a,50', 'b,70'] -> 60.0", "Dondur: bos -> 0"],
+     "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(l.split(',')[1]) for l in lines]\n    return sum(vals) / len(vals)",
+     "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(l.split(',')[1]) for l in lines]\n    return ___(vals) / len(vals)",
+     [[["a,50", "b,70"]], [[]], [["x,33"]]],
+     "sum(liste) / len(liste). Bos listede sifira bolme olmasin diye once kontrol."),
+    ("fail_report", ["T18", "K01", "T19"], "Basarisiz rapor satiri", "Kac testin FAIL oldugunu 'FAIL: n' yazisi olarak dondur.",
+     ["Ara: 'FAIL' ile baslayan satir   ['FAIL a', 'PASS b'] -> 'FAIL: 1'", "Dondur: bos -> 'FAIL: 0'"],
+     "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {n}'",
+     "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {___}'",
+     [[["FAIL a", "PASS b", "FAIL c"]], [[]], [["PASS x", "FAILED y"]]],
+     "Sayac + f-string. f'...{n}...' degiskeni yazinin icine yerlestirir."),
+]
+for k, (fn, topics, title, task, rules, sol, tmpl, args, expl) in enumerate(PY):
+    sig = sol.splitlines()[0]
+    coding("python", "fill" if k % 2 == 0 else "scratch", topics, title, task, rules, fn, sol, tmpl, sig, args, expl)
+    coding("python", "scratch" if k % 2 == 0 else "fill", topics, title + " (2)", task, rules, fn, sol, tmpl, sig,
+           list(reversed(args)), expl)
+
+# ---------------------------------------------------------------- TYPESCRIPT coding (fill + scratch)
+TS = [
+    ("cleanIds", ["S07", "S09"], "ID temizle", "Cihaz ID'lerini temizleyip buyuk harfli yeni dizi dondur. map ile yaz.",
+     ["Donustur: trim + toUpperCase   [' tab '] -> ['TAB']", "Dondur: bos -> []"],
+     "function cleanIds(ids: string[]): string[] {\n  return ids.map(x => x.trim().toUpperCase());\n}",
+     "function cleanIds(ids: string[]): string[] {\n  return ids.___(x => x.trim().___());\n}",
+     [[[" tab ", "cam"]], [[]], [["a"]]], "map her elemana ayni islemi uygular ve yeni dizi verir."),
+    ("jobNames", ["S07", "S02", "S09"], "Job adlari", "Build satirlarindan job adlarini dizi olarak dondur. Satir: 'job,saniye'",
+     ["Donustur: ilk parca, bosluksuz   [' nightly ,300'] -> ['nightly']", "Dondur: bos -> []"],
+     "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[0].trim());\n}",
+     "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[___].___());\n}",
+     [[["smoke,15", " nightly ,300"]], [[]], [["a,1"]]], "split ile parcala, [0] ilk parca, trim bosluklari siler."),
+    ("countStates", ["S03", "S02"], "Durum sayaci", "Her durumun kac kez gectigini sayan Record dondur.",
+     ["Say: ['ON','OFF','ON'] -> {ON: 2, OFF: 1}", "Dondur: bos -> {}"],
+     "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s of states) {\n    d[s] = (d[s] ?? 0) + 1;\n  }\n  return d;\n}",
+     "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s ___ states) {\n    d[s] = (d[s] ?? ___) + 1;\n  }\n  return d;\n}",
+     [[["ON", "OFF", "ON"]], [[]], [["X"]]], "?? 0 = yoksa 0 al. for...of elemanlari gezer."),
+    ("secs", ["S07", "S02"], "Milisaniyeden saniyeye", "Test surelerini saniye olarak sayi dizisi dondur. Satir: 'test,ms'",
+     ["Donustur: Number(ms) / 1000   ['t,1500'] -> [1.5]", "Dondur: bos -> []"],
+     "function secs(lines: string[]): number[] {\n  return lines.map(l => Number(l.split(',')[1]) / 1000);\n}",
+     "function secs(lines: string[]): number[] {\n  return lines.map(l => ___(l.split(',')[1]) / 1000);\n}",
+     [[["login,1500", "sync,250"]], [[]], [["x,0"]]], "Number olmadan '1500' / 1000 da calisir ama yazi + sayi tuzagina dusmemek icin cevir."),
+    ("groupErrors", ["S04", "S02"], "Hatalari grupla", "Her cihazin hatalarini dizi olarak tutan Record dondur. Satir: 'cihaz,hata'",
+     ["Grupla: ['cam,e1','cam,e2'] -> {cam: ['e1','e2']}", "Dondur: bos -> {}"],
+     "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] in g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].push(parts[1]);\n  }\n  return g;\n}",
+     "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] ___ g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].___(parts[1]);\n  }\n  return g;\n}",
+     [[["cam,e1", "tab,e2", "cam,e3"]], [[]], [["a,x"]]], "Gruplama: !(k in g) ise bos dizi ac, sonra push."),
+    ("hasDevice", ["S05", "S09"], "Cihaz listede mi", "Aranan cihaz listede varsa true dondur. Buyuk-kucuk harf ayni sayilir.",
+     ["Ara: ['Tab','cam'], 'TAB' -> true", "Dondur: bos liste -> false"],
+     "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).includes(target.toLowerCase());\n}",
+     "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).___(target.toLowerCase());\n}",
+     [[["Tab", "cam"], "TAB"], [[], "x"], [["a"], "b"]], "Once hepsini kucuk harfe cevir (map), sonra includes ile ara."),
+]
+for k, (fn, topics, title, task, rules, sol, tmpl, args, expl) in enumerate(TS):
+    sig = sol.splitlines()[0]
+    coding("ts", "fill" if k % 2 == 0 else "scratch", topics, title, task, rules, fn, sol, tmpl, sig, args, expl)
+    coding("ts", "scratch" if k % 2 == 0 else "fill", topics, title + " (2)", task, rules, fn, sol, tmpl, sig,
+           list(reversed(args)), expl)
+
+# ---------------------------------------------------------------- verify everything, write seed.json
+good, bad = [], []
+seen = set()
+for q in OUT:
+    if q["id"] in seen:
+        continue
+    seen.add(q["id"])
+    why = quiz_app.validate(dict(q), q["qtype"], q["lang"])
+    (bad if why else good).append((q, why))
+for q, why in bad:
+    print("REJECTED:", q["title"], "->", why)
+json.dump([q for q, _ in good], open(os.path.join(HERE, "seed.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+from collections import Counter  # noqa: E402  (only for this report)
+print(len(good), "questions ->", "seed.json", Counter((q["qtype"], q["lang"]) for q, _ in good))

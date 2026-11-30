@@ -1,0 +1,4328 @@
+[
+ {
+  "id": "seed-7a569382de42",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K01",
+   "T17",
+   "T16"
+  ],
+  "title": "Durum sayaci",
+  "question": "Bu kod ne yazdirir?",
+  "code": "logs = ['tablet-1,OFFLINE', 'phone-1,ONLINE', 'tablet-1,OFFLINE', 'cam-2,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "options": [
+   "{'tablet-1': 3}",
+   "{'tablet-1': 1, 'cam-2': 1}",
+   "{'tablet-1': 2, 'cam-2': 1}",
+   "{'tablet-1': 2, 'phone-1': 0, 'cam-2': 1}"
+  ],
+  "answer_index": 2,
+  "explanation": "Sayac kalibi: d.get(name, 0) + 1. Sadece OFFLINE satirlar sayilir; ONLINE olan cihaz sozluge hic girmez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-94fd3dfcf694",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K01",
+   "T17",
+   "T16"
+  ],
+  "title": "Durum sayaci",
+  "question": "Bu kod ne yazdirir?",
+  "code": "logs = ['lobby,OFFLINE', 'door,ONLINE', 'lobby,OFFLINE', 'panel,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "options": [
+   "{'lobby': 1, 'panel': 1}",
+   "{'lobby': 2, 'door': 0, 'panel': 1}",
+   "{'lobby': 3}",
+   "{'lobby': 2, 'panel': 1}"
+  ],
+  "answer_index": 3,
+  "explanation": "Sayac kalibi: d.get(name, 0) + 1. Sadece OFFLINE satirlar sayilir; ONLINE olan cihaz sozluge hic girmez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-71505c5d7ec4",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K01",
+   "T17",
+   "T16"
+  ],
+  "title": "Durum sayaci",
+  "question": "Bu kod ne yazdirir?",
+  "code": "logs = ['pos-1,OFFLINE', 'pos-2,ONLINE', 'pos-1,OFFLINE', 'kiosk,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "options": [
+   "{'pos-1': 1, 'kiosk': 1}",
+   "{'pos-1': 2, 'kiosk': 1}",
+   "{'pos-1': 3}",
+   "{'pos-1': 2, 'pos-2': 0, 'kiosk': 1}"
+  ],
+  "answer_index": 1,
+  "explanation": "Sayac kalibi: d.get(name, 0) + 1. Sadece OFFLINE satirlar sayilir; ONLINE olan cihaz sozluge hic girmez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5373b9512373",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T16",
+   "T02",
+   "T01"
+  ],
+  "title": "Temizle ve bol",
+  "question": "Bu kod ne yazdirir?",
+  "code": "line = '  error: Disk FULL '\nparts = line.strip().lower().split()\nprint(parts[0], len(parts))",
+  "options": [
+   "Hata verir",
+   "error: disk full 1",
+   "error: 3",
+   "error: 4"
+  ],
+  "answer_index": 2,
+  "explanation": "strip bastaki ve sondaki bosluklari siler, lower kucuk harf yapar, split() bosluga gore boler. len(parts) parca sayisini verir, harf sayisini degil.",
+  "tries": 0
+ },
+ {
+  "id": "seed-220c3cee5fd0",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T16",
+   "T02",
+   "T01"
+  ],
+  "title": "Temizle ve bol",
+  "question": "Bu kod ne yazdirir?",
+  "code": "line = ' WARN battery low'\nparts = line.strip().lower().split()\nprint(parts[0], len(parts))",
+  "options": [
+   "warn 4",
+   "warn 3",
+   "WARN 3",
+   "warn battery low 1"
+  ],
+  "answer_index": 1,
+  "explanation": "strip bastaki ve sondaki bosluklari siler, lower kucuk harf yapar, split() bosluga gore boler. len(parts) parca sayisini verir, harf sayisini degil.",
+  "tries": 0
+ },
+ {
+  "id": "seed-931d34c41a61",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T16",
+   "T02",
+   "T01"
+  ],
+  "title": "Temizle ve bol",
+  "question": "Bu kod ne yazdirir?",
+  "code": "line = 'INFO  boot ok  '\nparts = line.strip().lower().split()\nprint(parts[0], len(parts))",
+  "options": [
+   "info 4",
+   "info  boot ok 1",
+   "info 3",
+   "INFO 3"
+  ],
+  "answer_index": 2,
+  "explanation": "strip bastaki ve sondaki bosluklari siler, lower kucuk harf yapar, split() bosluga gore boler. len(parts) parca sayisini verir, harf sayisini degil.",
+  "tries": 0
+ },
+ {
+  "id": "seed-93abe240e33b",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T08",
+   "T07"
+  ],
+  "title": "Yavas istekler",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ms = [120, 85, 450, 300]\nslow = [m for m in ms if m > 120]\nprint(len(slow))",
+  "options": [
+   "1",
+   "4",
+   "3",
+   "2"
+  ],
+  "answer_index": 3,
+  "explanation": "Comprehension: 'ne ekliyorum / nereden / hangi sartla'. Sart saglanan elemanlar listeye girer, len kac tane oldugunu verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7d9187de9c0e",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T08",
+   "T07"
+  ],
+  "title": "Yavas istekler",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ms = [9, 10, 100, 20]\nslow = [m for m in ms if m > 10]\nprint(len(slow))",
+  "options": [
+   "4",
+   "2",
+   "3",
+   "1"
+  ],
+  "answer_index": 1,
+  "explanation": "Comprehension: 'ne ekliyorum / nereden / hangi sartla'. Sart saglanan elemanlar listeye girer, len kac tane oldugunu verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-2823ce5b9915",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T08",
+   "T07"
+  ],
+  "title": "Yavas istekler",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ms = [1500, 250, 4000, 800]\nslow = [m for m in ms if m > 800]\nprint(len(slow))",
+  "options": [
+   "1",
+   "3",
+   "2",
+   "4"
+  ],
+  "answer_index": 2,
+  "explanation": "Comprehension: 'ne ekliyorum / nereden / hangi sartla'. Sart saglanan elemanlar listeye girer, len kac tane oldugunu verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-bcede070edc0",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T06",
+   "T08"
+  ],
+  "title": "Dilimleme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "job = 'device-check'\nprint(job[::-1][:3])",
+  "options": [
+   "dev",
+   "ved",
+   "eck",
+   "kce"
+  ],
+  "answer_index": 3,
+  "explanation": "[::-1] yaziyi ters cevirir, [:3] ilk 3 harfi alir. Once ters cevirip sonra ilk 3'u alinca orijinalin son 3 harfi ters sirada gelir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-16930836d9b7",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T06",
+   "T08"
+  ],
+  "title": "Dilimleme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "job = 'nightly'\nprint(job[::-1][:3])",
+  "options": [
+   "gin",
+   "ylt",
+   "nig",
+   "tly"
+  ],
+  "answer_index": 1,
+  "explanation": "[::-1] yaziyi ters cevirir, [:3] ilk 3 harfi alir. Once ters cevirip sonra ilk 3'u alinca orijinalin son 3 harfi ters sirada gelir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7da60612fc66",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T06",
+   "T08"
+  ],
+  "title": "Dilimleme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "job = 'smoke-test'\nprint(job[::-1][:3])",
+  "options": [
+   "oms",
+   "smo",
+   "est",
+   "tse"
+  ],
+  "answer_index": 3,
+  "explanation": "[::-1] yaziyi ters cevirir, [:3] ilk 3 harfi alir. Once ters cevirip sonra ilk 3'u alinca orijinalin son 3 harfi ters sirada gelir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-779eca1f1f58",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T31"
+  ],
+  "title": "Tuple kilitli kutu",
+  "question": "Bu kod ne yazdirir?",
+  "code": "t = ('tablet', 55)\nt[1] = 60\nprint(t)",
+  "options": [
+   "['tablet', 60]",
+   "('tablet', 55)",
+   "TypeError",
+   "('tablet', 60)"
+  ],
+  "answer_index": 2,
+  "explanation": "Tuple degistirilemez (immutable). t[1] = 60 TypeError verir. Degisecek veri icin liste kullan.",
+  "tries": 0
+ },
+ {
+  "id": "seed-56185a7c8741",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T31",
+   "T08"
+  ],
+  "title": "Tuple okuma",
+  "question": "Bu kod ne yazdirir?",
+  "code": "rec = ('phone-1', 'OFFLINE', 12)\nname, state, battery = rec\nprint(state, battery + 1)",
+  "options": [
+   "phone-1 13",
+   "TypeError",
+   "OFFLINE 13",
+   "OFFLINE 121"
+  ],
+  "answer_index": 2,
+  "explanation": "Tuple okunabilir ve parcalanabilir (unpacking): name, state, battery = rec. Sadece degistirilemez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-83ddf285bfec",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T09",
+   "T14"
+  ],
+  "title": "Ayni liste mi, kopya mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(len(a))",
+  "options": [
+   "2",
+   "4",
+   "0",
+   "3"
+  ],
+  "answer_index": 3,
+  "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+  "tries": 0
+ },
+ {
+  "id": "seed-261625af5b08",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T14"
+  ],
+  "title": "Kopya",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = [1, 2]\nb = a.copy()\nb.append(3)\nprint(len(a), len(b))",
+  "options": [
+   "2 3",
+   "3 3",
+   "2 2",
+   "3 2"
+  ],
+  "answer_index": 0,
+  "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-bd4a05f222e2",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T09",
+   "T14"
+  ],
+  "title": "Ayni liste mi, kopya mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = ['smoke']\nb = a\nb.append('nightly')\nprint(len(a))",
+  "options": [
+   "2",
+   "3",
+   "1",
+   "0"
+  ],
+  "answer_index": 0,
+  "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+  "tries": 0
+ },
+ {
+  "id": "seed-f8807d8999de",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T14"
+  ],
+  "title": "Kopya",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = ['smoke']\nb = a.copy()\nb.append('nightly')\nprint(len(a), len(b))",
+  "options": [
+   "2 1",
+   "1 2",
+   "2 2",
+   "1 1"
+  ],
+  "answer_index": 1,
+  "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-bb81a2a14ac4",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T09",
+   "T14"
+  ],
+  "title": "Ayni liste mi, kopya mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = ['a', 'b']\nb = a\nb.append('c')\nprint(len(a))",
+  "options": [
+   "4",
+   "3",
+   "0",
+   "2"
+  ],
+  "answer_index": 1,
+  "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+  "tries": 0
+ },
+ {
+  "id": "seed-ce57992bb1c3",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T49",
+   "T14"
+  ],
+  "title": "Kopya",
+  "question": "Bu kod ne yazdirir?",
+  "code": "a = ['a', 'b']\nb = a.copy()\nb.append('c')\nprint(len(a), len(b))",
+  "options": [
+   "3 2",
+   "3 3",
+   "2 2",
+   "2 3"
+  ],
+  "answer_index": 3,
+  "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+  "tries": 0
+ },
+ {
+  "id": "seed-498d506aa1fd",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K06",
+   "T08"
+  ],
+  "title": "Hepsi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online([]))",
+  "options": [
+   "True",
+   "None",
+   "False",
+   "IndexError"
+  ],
+  "answer_index": 0,
+  "explanation": "Kalip A: kurali bozan ilk elemanda return False. Bos listede dongu hic donmez, return True calisir (kurali bozan yok).",
+  "tries": 0
+ },
+ {
+  "id": "seed-3545acca1efc",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K06",
+   "T08"
+  ],
+  "title": "Hepsi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'online']))",
+  "options": [
+   "False",
+   "True",
+   "IndexError",
+   "None"
+  ],
+  "answer_index": 1,
+  "explanation": "Kalip A: kurali bozan ilk elemanda return False. Bos listede dongu hic donmez, return True calisir (kurali bozan yok).",
+  "tries": 0
+ },
+ {
+  "id": "seed-130bd68c2954",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K06",
+   "T08"
+  ],
+  "title": "Hepsi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'offline']))",
+  "options": [
+   "IndexError",
+   "True",
+   "None",
+   "False"
+  ],
+  "answer_index": 3,
+  "explanation": "Kalip A: kurali bozan ilk elemanda return False. Bos listede dongu hic donmez, return True calisir (kurali bozan yok).",
+  "tries": 0
+ },
+ {
+  "id": "seed-513217cb16f3",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K07",
+   "T07",
+   "T08"
+  ],
+  "title": "Ilk eslesme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 20:\n            return i\n    return -1\n\nprint(first_low(['55', '12', '8']))",
+  "options": [
+   "2",
+   "1",
+   "-1",
+   "0"
+  ],
+  "answer_index": 1,
+  "explanation": "Kalip B: bulununca hemen return. Hicbiri yoksa dongu biter ve return -1 calisir. return -1 dongunun DISINDA.",
+  "tries": 0
+ },
+ {
+  "id": "seed-642a366bafd7",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K07",
+   "T07",
+   "T08"
+  ],
+  "title": "Ilk eslesme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 20:\n            return i\n    return -1\n\nprint(first_low(['90', '40']))",
+  "options": [
+   "1",
+   "-1",
+   "0",
+   "2"
+  ],
+  "answer_index": 1,
+  "explanation": "Kalip B: bulununca hemen return. Hicbiri yoksa dongu biter ve return -1 calisir. return -1 dongunun DISINDA.",
+  "tries": 0
+ },
+ {
+  "id": "seed-d4ef6e99e382",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K07",
+   "T07",
+   "T08"
+  ],
+  "title": "Ilk eslesme",
+  "question": "Bu kod ne yazdirir?",
+  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 5:\n            return i\n    return -1\n\nprint(first_low(['3', '4']))",
+  "options": [
+   "-1",
+   "1",
+   "2",
+   "0"
+  ],
+  "answer_index": 3,
+  "explanation": "Kalip B: bulununca hemen return. Hicbiri yoksa dongu biter ve return -1 calisir. return -1 dongunun DISINDA.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7ffef0c0d44f",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K05",
+   "T31"
+  ],
+  "title": "Rekor: deger ve sahibi",
+  "question": "Bu kod ne yazdirir?",
+  "code": "rows = [('cam', 40), ('tab', 80), ('pos', 80)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "options": [
+   "tab 80",
+   "pos 80",
+   "'' -1",
+   "cam 40"
+  ],
+  "answer_index": 0,
+  "explanation": "Rekor -1'den baslar, > kullanildigi icin esitlikte ILK gelen kalir. Iki degisken: best karsilastirmak, name dondurmek icin.",
+  "tries": 0
+ },
+ {
+  "id": "seed-78ace9916c4c",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K05",
+   "T31"
+  ],
+  "title": "Rekor: deger ve sahibi",
+  "question": "Bu kod ne yazdirir?",
+  "code": "rows = [('a', 0), ('b', 0)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "options": [
+   "a 0",
+   "b 0",
+   "'' -1",
+   "Hata verir"
+  ],
+  "answer_index": 0,
+  "explanation": "Rekor -1'den baslar, > kullanildigi icin esitlikte ILK gelen kalir. Iki degisken: best karsilastirmak, name dondurmek icin.",
+  "tries": 0
+ },
+ {
+  "id": "seed-29f9ceb53e36",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K05",
+   "T31"
+  ],
+  "title": "Rekor: deger ve sahibi",
+  "question": "Bu kod ne yazdirir?",
+  "code": "rows = [('x', 5), ('y', 9), ('z', 2)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "options": [
+   "x 5",
+   "z 2",
+   "'' -1",
+   "y 9"
+  ],
+  "answer_index": 3,
+  "explanation": "Rekor -1'den baslar, > kullanildigi icin esitlikte ILK gelen kalir. Iki degisken: best karsilastirmak, name dondurmek icin.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7c1ad5b8354c",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T20",
+   "T02"
+  ],
+  "title": "Yazilarda min",
+  "question": "Bu kod ne yazdirir?",
+  "code": "names = ['tablet', 'Cam', 'phone']\nprint(min(names))",
+  "options": [
+   "tablet",
+   "Cam",
+   "phone",
+   "cam"
+  ],
+  "answer_index": 1,
+  "explanation": "Yazilar harf koduna gore karsilastirilir: buyuk harfler kucuklerden ONCE gelir ('C' < 'a').",
+  "tries": 0
+ },
+ {
+  "id": "seed-0b1bc24def14",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T20",
+   "T02"
+  ],
+  "title": "Yazilarda min",
+  "question": "Bu kod ne yazdirir?",
+  "code": "names = ['b', 'a', 'C']\nprint(min(names))",
+  "options": [
+   "c",
+   "a",
+   "b",
+   "C"
+  ],
+  "answer_index": 3,
+  "explanation": "Yazilar harf koduna gore karsilastirilir: buyuk harfler kucuklerden ONCE gelir ('C' < 'a').",
+  "tries": 0
+ },
+ {
+  "id": "seed-bf0460e79844",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T20",
+   "T02"
+  ],
+  "title": "Yazilarda min",
+  "question": "Bu kod ne yazdirir?",
+  "code": "names = ['smoke', 'Nightly', 'api']\nprint(min(names))",
+  "options": [
+   "Nightly",
+   "smoke",
+   "api",
+   "nightly"
+  ],
+  "answer_index": 0,
+  "explanation": "Yazilar harf koduna gore karsilastirilir: buyuk harfler kucuklerden ONCE gelir ('C' < 'a').",
+  "tries": 0
+ },
+ {
+  "id": "seed-13a6e1c47ef4",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T11",
+   "T08"
+  ],
+  "title": "continue",
+  "question": "Bu kod ne yazdirir?",
+  "code": "total = 0\nfor x in [5, -1, 7, -3]:\n    if x <= 0:\n        continue\n    total += x\nprint(total)",
+  "options": [
+   "13",
+   "8",
+   "12",
+   "-4"
+  ],
+  "answer_index": 2,
+  "explanation": "continue o turu atlar, dongu bir sonraki elemanla devam eder. return olsaydi fonksiyon biterdi.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5e37f0ac56c5",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T11",
+   "T08"
+  ],
+  "title": "continue",
+  "question": "Bu kod ne yazdirir?",
+  "code": "total = 0\nfor x in [10, 20, 0, 30]:\n    if x <= 0:\n        continue\n    total += x\nprint(total)",
+  "options": [
+   "0",
+   "Hata verir",
+   "60",
+   "61"
+  ],
+  "answer_index": 2,
+  "explanation": "continue o turu atlar, dongu bir sonraki elemanla devam eder. return olsaydi fonksiyon biterdi.",
+  "tries": 0
+ },
+ {
+  "id": "seed-38ee3a822fba",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T11",
+   "T08"
+  ],
+  "title": "continue",
+  "question": "Bu kod ne yazdirir?",
+  "code": "total = 0\nfor x in [2, 4, 6]:\n    if x <= 4:\n        continue\n    total += x\nprint(total)",
+  "options": [
+   "12",
+   "7",
+   "6",
+   "0"
+  ],
+  "answer_index": 2,
+  "explanation": "continue o turu atlar, dongu bir sonraki elemanla devam eder. return olsaydi fonksiyon biterdi.",
+  "tries": 0
+ },
+ {
+  "id": "seed-369716cd5e4c",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T18",
+   "T07"
+  ],
+  "title": "f-string",
+  "question": "Bu kod ne yazdirir?",
+  "code": "name = 'tablet-1'\nbattery = 15\nprint(f'{name}: %{battery + 5}')",
+  "options": [
+   "{name}: %{battery + 5}",
+   "name: %20",
+   "tablet-1: %20",
+   "tablet-1: %155"
+  ],
+  "answer_index": 2,
+  "explanation": "f-string icindeki {} ifadeyi calistirir: battery + 5 toplanir, sonra yaziya yerlesir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-3514669674e5",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T18",
+   "T07"
+  ],
+  "title": "f-string",
+  "question": "Bu kod ne yazdirir?",
+  "code": "name = 'cam'\nbattery = 7\nprint(f'{name}: %{battery + 5}')",
+  "options": [
+   "cam: %12",
+   "cam: %75",
+   "{name}: %{battery + 5}",
+   "name: %12"
+  ],
+  "answer_index": 0,
+  "explanation": "f-string icindeki {} ifadeyi calistirir: battery + 5 toplanir, sonra yaziya yerlesir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-87ce8eab0437",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T18",
+   "T07"
+  ],
+  "title": "f-string",
+  "question": "Bu kod ne yazdirir?",
+  "code": "name = 'panel'\nbattery = 100\nprint(f'{name}: %{battery + 5}')",
+  "options": [
+   "panel: %1005",
+   "{name}: %{battery + 5}",
+   "name: %105",
+   "panel: %105"
+  ],
+  "answer_index": 3,
+  "explanation": "f-string icindeki {} ifadeyi calistirir: battery + 5 toplanir, sonra yaziya yerlesir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-385b04feda64",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T03",
+   "T05"
+  ],
+  "title": "replace ve count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'ERROR-ERROR-INFO'\nprint(s.replace('ERROR', 'E').count('E'))",
+  "options": [
+   "2",
+   "0",
+   "1",
+   "3"
+  ],
+  "answer_index": 0,
+  "explanation": "Python replace HEPSINI degistirir (TS'teki replace sadece ilkini). Sonra count kac tane oldugunu sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-848ad32ef654",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T03",
+   "T05"
+  ],
+  "title": "replace ve count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'a,b,,c'\nprint(s.replace(',,', ',').count(','))",
+  "options": [
+   "2",
+   "1",
+   "3",
+   "0"
+  ],
+  "answer_index": 0,
+  "explanation": "Python replace HEPSINI degistirir (TS'teki replace sadece ilkini). Sonra count kac tane oldugunu sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e8a2bfd23243",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T03",
+   "T05"
+  ],
+  "title": "replace ve count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'cam 1 cam 2'\nprint(s.replace('cam', '').count(' '))",
+  "options": [
+   "3",
+   "1",
+   "0",
+   "2"
+  ],
+  "answer_index": 0,
+  "explanation": "Python replace HEPSINI degistirir (TS'teki replace sadece ilkini). Sonra count kac tane oldugunu sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-ff97ae0265a3",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T04",
+   "T41"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "jobs = ['smoke', 'api', 'ui']\nprint(' | '.join(jobs) + '!' * 2)",
+  "options": [
+   "['smoke', 'api', 'ui']!!",
+   "smoke|api|ui!!",
+   "smoke | api | ui!!",
+   "smoke | api | ui!2"
+  ],
+  "answer_index": 2,
+  "explanation": "join liste -> yazi yapar, aralarina ' | ' koyar. '!' * 2 yaziyi tekrar eder: '!!'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-4dcbbdd86ab5",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T04",
+   "T41"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "jobs = ['a']\nprint(' | '.join(jobs) + '!' * 2)",
+  "options": [
+   "Hata verir",
+   "['a']!!",
+   "a!!",
+   "a!2"
+  ],
+  "answer_index": 2,
+  "explanation": "join liste -> yazi yapar, aralarina ' | ' koyar. '!' * 2 yaziyi tekrar eder: '!!'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-63f58fa80789",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T04",
+   "T41"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "jobs = ['tablet-1', 'phone-1']\nprint(' | '.join(jobs) + '!' * 2)",
+  "options": [
+   "tablet-1|phone-1!!",
+   "['tablet-1', 'phone-1']!!",
+   "tablet-1 | phone-1!!",
+   "tablet-1 | phone-1!2"
+  ],
+  "answer_index": 2,
+  "explanation": "join liste -> yazi yapar, aralarina ' | ' koyar. '!' * 2 yaziyi tekrar eder: '!!'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-c53ab19e9eeb",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T19",
+   "K01",
+   "T09"
+  ],
+  "title": "startswith",
+  "question": "Bu kod ne yazdirir?",
+  "code": "lines = ['ERROR db', 'INFO ok', 'ERROR api']\nhits = []\nfor l in lines:\n    if l.startswith('ERROR'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "options": [
+   "['db', 'api']",
+   "['ERROR db', 'INFO ok', 'ERROR api']",
+   "[]",
+   "['api']"
+  ],
+  "answer_index": 0,
+  "explanation": "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-fb1c92afdf1e",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T19",
+   "K01",
+   "T09"
+  ],
+  "title": "startswith",
+  "question": "Bu kod ne yazdirir?",
+  "code": "lines = ['/api/a', '/web/b', '/api/c']\nhits = []\nfor l in lines:\n    if l.startswith('/api'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "options": [
+   "['api']",
+   "['db', 'api']",
+   "['/api/a', '/web/b', '/api/c']",
+   "['a', 'c']"
+  ],
+  "answer_index": 3,
+  "explanation": "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-3b16c9e01b0a",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T19",
+   "K01",
+   "T09"
+  ],
+  "title": "startswith",
+  "question": "Bu kod ne yazdirir?",
+  "code": "lines = ['test_login', 'check_x', 'test_sync']\nhits = []\nfor l in lines:\n    if l.startswith('test_'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "options": [
+   "['n', 'c']",
+   "['db', 'api']",
+   "['test_login', 'check_x', 'test_sync']",
+   "['api']"
+  ],
+  "answer_index": 0,
+  "explanation": "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b6832044514c",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K08",
+   "T09"
+  ],
+  "title": "Sirali tekrarsiz",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ids = ['cam', 'tab', 'cam', 'pos', 'tab']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "options": [
+   "['pos', 'tab', 'cam']",
+   "['cam', 'tab', 'pos']",
+   "['cam', 'pos', 'tab']",
+   "['cam', 'tab', 'cam', 'pos', 'tab']"
+  ],
+  "answer_index": 1,
+  "explanation": "not in ile kontrol, yoksa append: ilk gorulme sirasi korunur, tekrarlar atilir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-4b3291343c84",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K08",
+   "T09"
+  ],
+  "title": "Sirali tekrarsiz",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ids = ['a', 'a', 'a']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "options": [
+   "['a']",
+   "['a', 'a', 'a']",
+   "Hata verir",
+   "None"
+  ],
+  "answer_index": 0,
+  "explanation": "not in ile kontrol, yoksa append: ilk gorulme sirasi korunur, tekrarlar atilir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b6650965b2c5",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K08",
+   "T09"
+  ],
+  "title": "Sirali tekrarsiz",
+  "question": "Bu kod ne yazdirir?",
+  "code": "ids = ['x', 'y']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "options": [
+   "['x', 'y']",
+   "Hata verir",
+   "['y', 'x']",
+   "None"
+  ],
+  "answer_index": 0,
+  "explanation": "not in ile kontrol, yoksa append: ilk gorulme sirasi korunur, tekrarlar atilir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-aabbf28f9bce",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K10",
+   "T02",
+   "T16"
+  ],
+  "title": "Palindrom",
+  "question": "Bu kod ne yazdirir?",
+  "code": "w = 'Level'.strip().lower()\nprint(w == w[::-1])",
+  "options": [
+   "TypeError",
+   "None",
+   "False",
+   "True"
+  ],
+  "answer_index": 3,
+  "explanation": "Once normallestir (strip, lower), sonra tersiyle karsilastir. Isaretler silinmediyse sonucu bozar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-41d235078ca1",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K10",
+   "T02",
+   "T16"
+  ],
+  "title": "Palindrom",
+  "question": "Bu kod ne yazdirir?",
+  "code": "w = 'Kayak!'.strip().lower()\nprint(w == w[::-1])",
+  "options": [
+   "True",
+   "None",
+   "TypeError",
+   "False"
+  ],
+  "answer_index": 3,
+  "explanation": "Once normallestir (strip, lower), sonra tersiyle karsilastir. Isaretler silinmediyse sonucu bozar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-d24ea8666eb2",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "K10",
+   "T02",
+   "T16"
+  ],
+  "title": "Palindrom",
+  "question": "Bu kod ne yazdirir?",
+  "code": "w = 'abba '.strip().lower()\nprint(w == w[::-1])",
+  "options": [
+   "None",
+   "True",
+   "TypeError",
+   "False"
+  ],
+  "answer_index": 1,
+  "explanation": "Once normallestir (strip, lower), sonra tersiyle karsilastir. Isaretler silinmediyse sonucu bozar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-dab5ac9bc759",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T10",
+   "T16",
+   "T02"
+  ],
+  "title": "lambda",
+  "question": "Bu kod ne yazdirir?",
+  "code": "f = lambda s: s.strip().upper()\nprint(f('  ok '))",
+  "options": [
+   "ok",
+   "TypeError",
+   "'  OK '",
+   "OK"
+  ],
+  "answer_index": 3,
+  "explanation": "lambda kucuk bir makine: s gelir, temizlenmis buyuk harfli hali cikar. TS: s => s.trim().toUpperCase()",
+  "tries": 0
+ },
+ {
+  "id": "seed-dfb9cb844061",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T10",
+   "T07"
+  ],
+  "title": "lambda ile sayi",
+  "question": "Bu kod ne yazdirir?",
+  "code": "to_sec = lambda ms: int(ms) / 1000\nprint(to_sec('1500'))",
+  "options": [
+   "1500",
+   "1",
+   "TypeError",
+   "1.5"
+  ],
+  "answer_index": 3,
+  "explanation": "int('1500') sayiya cevirir, / 1000 bolme sonucu ondalikli verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-28dcfc4f912e",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T05",
+   "T17"
+  ],
+  "title": "count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "r = 'FAIL,PASS,FAIL,PASS,FAIL'\nprint(r.split(',').count('FAIL'))",
+  "options": [
+   "1",
+   "2",
+   "0",
+   "3"
+  ],
+  "answer_index": 3,
+  "explanation": "split(',') listeye cevirir, count listede kac kez gectigini sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-61e798b53ccc",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T05",
+   "T17"
+  ],
+  "title": "count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "r = 'a,b,a'\nprint(r.split(',').count('a'))",
+  "options": [
+   "1",
+   "0",
+   "3",
+   "2"
+  ],
+  "answer_index": 3,
+  "explanation": "split(',') listeye cevirir, count listede kac kez gectigini sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e5215d044997",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T05",
+   "T17"
+  ],
+  "title": "count",
+  "question": "Bu kod ne yazdirir?",
+  "code": "r = 'x'\nprint(r.split(',').count('x'))",
+  "options": [
+   "1",
+   "3",
+   "2",
+   "0"
+  ],
+  "answer_index": 0,
+  "explanation": "split(',') listeye cevirir, count listede kac kez gectigini sayar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-cf6ff6a3ab42",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T13",
+   "T14"
+  ],
+  "title": ".index ve .remove",
+  "question": "Bu kod ne yazdirir?",
+  "code": "xs = ['a', 'b', 'c']\nxs.remove('a')\nprint(xs.index('c'))",
+  "options": [
+   "1",
+   "2",
+   "ValueError",
+   "3"
+  ],
+  "answer_index": 0,
+  "explanation": "remove eleman siler (liste yerinde degisir), sonra index elemanin yeni sirasini verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-cfd619bb143c",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T13",
+   "T14"
+  ],
+  "title": ".index ve .remove",
+  "question": "Bu kod ne yazdirir?",
+  "code": "xs = ['smoke', 'api']\nxs.remove('smoke')\nprint(xs.index('api'))",
+  "options": [
+   "1",
+   "2",
+   "0",
+   "ValueError"
+  ],
+  "answer_index": 2,
+  "explanation": "remove eleman siler (liste yerinde degisir), sonra index elemanin yeni sirasini verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5f557cc7bcdc",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T13",
+   "T14"
+  ],
+  "title": ".index ve .remove",
+  "question": "Bu kod ne yazdirir?",
+  "code": "xs = ['t1', 't2', 't3', 't4']\nxs.remove('t1')\nprint(xs.index('t4'))",
+  "options": [
+   "2",
+   "4",
+   "3",
+   "ValueError"
+  ],
+  "answer_index": 0,
+  "explanation": "remove eleman siler (liste yerinde degisir), sonra index elemanin yeni sirasini verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-d792201d91d3",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T15",
+   "T08"
+  ],
+  "title": "Ic ice dongu",
+  "question": "Bu kod ne yazdirir?",
+  "code": "count = 0\nfor i in range(2):\n    for j in range(3):\n        count += 1\nprint(count)",
+  "options": [
+   "7",
+   "6",
+   "5",
+   "3"
+  ],
+  "answer_index": 1,
+  "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-17ce8e656e41",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T15",
+   "T08"
+  ],
+  "title": "Ic ice dongu",
+  "question": "Bu kod ne yazdirir?",
+  "code": "count = 0\nfor i in range(3):\n    for j in range(3):\n        count += 1\nprint(count)",
+  "options": [
+   "10",
+   "3",
+   "9",
+   "6"
+  ],
+  "answer_index": 2,
+  "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-6bc24bfe9100",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T15",
+   "T08"
+  ],
+  "title": "Ic ice dongu",
+  "question": "Bu kod ne yazdirir?",
+  "code": "count = 0\nfor i in range(1):\n    for j in range(4):\n        count += 1\nprint(count)",
+  "options": [
+   "None",
+   "4",
+   "5",
+   "Hata verir"
+  ],
+  "answer_index": 1,
+  "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-d38d6e9782c1",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T40",
+   "T01"
+  ],
+  "title": "Kacis karakterleri",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'ERROR\\tdisk\\nINFO\\tok'\nprint(len(s.split()))",
+  "options": [
+   "2",
+   "1",
+   "3",
+   "4"
+  ],
+  "answer_index": 3,
+  "explanation": "\\t (tab) ve \\n (yeni satir) birer bosluk karakteri. split() bunlarin hepsine gore boler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-f1816b2bf7f0",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T40",
+   "T01"
+  ],
+  "title": "Kacis karakterleri",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'a\\tb'\nprint(len(s.split()))",
+  "options": [
+   "4",
+   "2",
+   "3",
+   "1"
+  ],
+  "answer_index": 1,
+  "explanation": "\\t (tab) ve \\n (yeni satir) birer bosluk karakteri. split() bunlarin hepsine gore boler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-f9f202480ed3",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T40",
+   "T01"
+  ],
+  "title": "Kacis karakterleri",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'x\\ny\\nz'\nprint(len(s.split()))",
+  "options": [
+   "1",
+   "3",
+   "4",
+   "2"
+  ],
+  "answer_index": 1,
+  "explanation": "\\t (tab) ve \\n (yeni satir) birer bosluk karakteri. split() bunlarin hepsine gore boler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-1da7d28dfcae",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T39"
+  ],
+  "title": "title / capitalize",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'device offline'\nprint(s.title(), s.capitalize())",
+  "options": [
+   "Device Offline Device offline",
+   "Device offline Device Offline",
+   "device offline device offline",
+   "DEVICE OFFLINE device offline"
+  ],
+  "answer_index": 0,
+  "explanation": "title her kelimenin ilk harfini buyutur; capitalize sadece ilk harfi buyutur, gerisini kucultur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-80502545c4d9",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T39"
+  ],
+  "title": "title / capitalize",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'SMOKE test'\nprint(s.title(), s.capitalize())",
+  "options": [
+   "SMOKE TEST SMOKE test",
+   "Smoke Test Smoke test",
+   "SMOKE test SMOKE test",
+   "Smoke test Smoke Test"
+  ],
+  "answer_index": 1,
+  "explanation": "title her kelimenin ilk harfini buyutur; capitalize sadece ilk harfi buyutur, gerisini kucultur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e524a5d075c5",
+  "qtype": "mcq",
+  "lang": "python",
+  "topics": [
+   "T39"
+  ],
+  "title": "title / capitalize",
+  "question": "Bu kod ne yazdirir?",
+  "code": "s = 'nightly'\nprint(s.title(), s.capitalize())",
+  "options": [
+   "NIGHTLY nightly",
+   "Nightly Nightly",
+   "Hata verir",
+   "nightly nightly"
+  ],
+  "answer_index": 1,
+  "explanation": "title her kelimenin ilk harfini buyutur; capitalize sadece ilk harfi buyutur, gerisini kucultur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-1458aad44d86",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S09"
+  ],
+  "title": "map",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a: string[] = [\" A \", \"b\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "options": [
+   " a ,b",
+   "undefined",
+   "a,b",
+   " A ,b"
+  ],
+  "answer_index": 2,
+  "explanation": "map her elemana ayni makineyi uygular ve yeni dizi verir: once trim, sonra toLowerCase.",
+  "tries": 0
+ },
+ {
+  "id": "seed-a4e29862dd43",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S09"
+  ],
+  "title": "map",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a: string[] = [\"Tablet \", \" PHONE\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "options": [
+   "tablet , phone",
+   "undefined",
+   "tablet,phone",
+   "Tablet , PHONE"
+  ],
+  "answer_index": 2,
+  "explanation": "map her elemana ayni makineyi uygular ve yeni dizi verir: once trim, sonra toLowerCase.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b53284812891",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S09"
+  ],
+  "title": "map",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a: string[] = [\"x\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "options": [
+   "undefined",
+   "x",
+   "None",
+   "Hata verir"
+  ],
+  "answer_index": 1,
+  "explanation": "map her elemana ayni makineyi uygular ve yeni dizi verir: once trim, sonra toLowerCase.",
+  "tries": 0
+ },
+ {
+  "id": "seed-3f366a74be9e",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S03",
+   "S02"
+  ],
+  "title": "Record sayac",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const d: Record<string, number> = {};\nfor (const s of [\"a\", \"b\", \"a\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['a']);",
+  "options": [
+   "undefined",
+   "3",
+   "1",
+   "2"
+  ],
+  "answer_index": 3,
+  "explanation": "?? 0 = yoksa 0 al (Python'daki d.get(k, 0)). Ilk gorulmede 0 + 1, sonra artar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-2c47ece268fc",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S03",
+   "S02"
+  ],
+  "title": "Record sayac",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const d: Record<string, number> = {};\nfor (const s of [\"cam\", \"cam\", \"cam\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['cam']);",
+  "options": [
+   "undefined",
+   "1",
+   "3",
+   "2"
+  ],
+  "answer_index": 2,
+  "explanation": "?? 0 = yoksa 0 al (Python'daki d.get(k, 0)). Ilk gorulmede 0 + 1, sonra artar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5423111d20d3",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S03",
+   "S02"
+  ],
+  "title": "Record sayac",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const d: Record<string, number> = {};\nfor (const s of [\"x\", \"y\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['x']);",
+  "options": [
+   "1",
+   "2",
+   "3",
+   "undefined"
+  ],
+  "answer_index": 0,
+  "explanation": "?? 0 = yoksa 0 al (Python'daki d.get(k, 0)). Ilk gorulmede 0 + 1, sonra artar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-1a0f0cfff71b",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02"
+  ],
+  "title": "map + Number",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const lines: string[] = [\"tablet-1,55\", \"phone-1,12\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "options": [
+   "2 551",
+   "undefined",
+   "2 56",
+   "1 56"
+  ],
+  "answer_index": 2,
+  "explanation": "Number sayiya cevirir; cevirmeseydin + yazi birlestirirdi ('55' + 1 = '551'). map eleman atmaz: uzunluk ayni.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e06538e98814",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02"
+  ],
+  "title": "map + Number",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const lines: string[] = [\"a,1\", \"b,2\", \"c,3\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "options": [
+   "1 2",
+   "3 11",
+   "undefined",
+   "3 2"
+  ],
+  "answer_index": 3,
+  "explanation": "Number sayiya cevirir; cevirmeseydin + yazi birlestirirdi ('55' + 1 = '551'). map eleman atmaz: uzunluk ayni.",
+  "tries": 0
+ },
+ {
+  "id": "seed-2bcf1cec9c46",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02"
+  ],
+  "title": "map + Number",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const lines: string[] = [\"job,300\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "options": [
+   "undefined",
+   "1 301",
+   "Hata verir",
+   "1 3001"
+  ],
+  "answer_index": 1,
+  "explanation": "Number sayiya cevirir; cevirmeseydin + yazi birlestirirdi ('55' + 1 = '551'). map eleman atmaz: uzunluk ayni.",
+  "tries": 0
+ },
+ {
+  "id": "seed-6ab54433591d",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S05"
+  ],
+  "title": "includes",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const jobs: string[] = [\"smoke\", \"api\"];\nconsole.log(jobs.includes('api'), 'api' in { api: 1 });",
+  "options": [
+   "false true",
+   "true true",
+   "true false",
+   "false false"
+  ],
+  "answer_index": 1,
+  "explanation": "includes dizide eleman arar. in sozlukte ANAHTAR arar. Python'da ikisi de 'in'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-a3845e8a9db7",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S05"
+  ],
+  "title": "includes",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const jobs: string[] = [\"tablet\"];\nconsole.log(jobs.includes('phone'), 'phone' in { phone: 1 });",
+  "options": [
+   "false true",
+   "true true",
+   "true false",
+   "false false"
+  ],
+  "answer_index": 0,
+  "explanation": "includes dizide eleman arar. in sozlukte ANAHTAR arar. Python'da ikisi de 'in'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b6b470d9a2cb",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S05"
+  ],
+  "title": "includes",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const jobs: string[] = [\"a\", \"b\"];\nconsole.log(jobs.includes('b'), 'b' in { b: 1 });",
+  "options": [
+   "false true",
+   "false false",
+   "true false",
+   "true true"
+  ],
+  "answer_index": 3,
+  "explanation": "includes dizide eleman arar. in sozlukte ANAHTAR arar. Python'da ikisi de 'in'.",
+  "tries": 0
+ },
+ {
+  "id": "seed-1c0ef3f18303",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S02"
+  ],
+  "title": "string metotlari",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'ERROR db down';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "options": [
+   "false 3",
+   "true 3",
+   "false 2",
+   "true 2"
+  ],
+  "answer_index": 1,
+  "explanation": "startsWith bastan bakar (buyuk-kucuk harf onemli). split(' ') her tek boslukta boler, cift bosluk bos parca uretir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e94610a657a5",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S02"
+  ],
+  "title": "string metotlari",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'info ok';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "options": [
+   "false 3",
+   "true 3",
+   "false 2",
+   "true 2"
+  ],
+  "answer_index": 2,
+  "explanation": "startsWith bastan bakar (buyuk-kucuk harf onemli). split(' ') her tek boslukta boler, cift bosluk bos parca uretir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-01613d752ad6",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S02"
+  ],
+  "title": "string metotlari",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'WARN  low';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "options": [
+   "true 2",
+   "true 3",
+   "false 3",
+   "false 2"
+  ],
+  "answer_index": 2,
+  "explanation": "startsWith bastan bakar (buyuk-kucuk harf onemli). split(' ') her tek boslukta boler, cift bosluk bos parca uretir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-fe28cc45772d",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "Yazi mi sayi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a = '55';\nconsole.log(a + 1, Number(a) + 1);",
+  "options": [
+   "551 551",
+   "551 56",
+   "56 56",
+   "56 551"
+  ],
+  "answer_index": 1,
+  "explanation": "Yazi + sayi = yazi birlestirme. Toplamak icin once Number ile sayiya cevir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-fd87c6676495",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "Yazi mi sayi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a = '7';\nconsole.log(a + 3, Number(a) + 3);",
+  "options": [
+   "10 73",
+   "73 73",
+   "73 10",
+   "10 10"
+  ],
+  "answer_index": 2,
+  "explanation": "Yazi + sayi = yazi birlestirme. Toplamak icin once Number ile sayiya cevir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5f444b7fdcd8",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "Yazi mi sayi mi?",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const a = '10';\nconsole.log(a + 10, Number(a) + 10);",
+  "options": [
+   "1010 1010",
+   "20 20",
+   "20 1010",
+   "1010 20"
+  ],
+  "answer_index": 3,
+  "explanation": "Yazi + sayi = yazi birlestirme. Toplamak icin once Number ile sayiya cevir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5ec40c12c699",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S07"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const xs: string[] = [\"t1\", \"t2\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(' - '));",
+  "options": [
+   "t1 - t2",
+   "undefined",
+   "T1 - T2",
+   "T1,T2"
+  ],
+  "answer_index": 2,
+  "explanation": "map ile buyuttuk, join ile aralarina ayrac koyup yaziya cevirdik.",
+  "tries": 0
+ },
+ {
+  "id": "seed-4ccb62305687",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S07"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const xs: string[] = [\"a\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(','));",
+  "options": [
+   "a",
+   "undefined",
+   "Hata verir",
+   "A"
+  ],
+  "answer_index": 3,
+  "explanation": "map ile buyuttuk, join ile aralarina ayrac koyup yaziya cevirdik.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b67f165d166e",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09",
+   "S07"
+  ],
+  "title": "join",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const xs: string[] = [\"x\", \"y\", \"z\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(''));",
+  "options": [
+   "X,Y,Z",
+   "XYZ",
+   "undefined",
+   "xyz"
+  ],
+  "answer_index": 1,
+  "explanation": "map ile buyuttuk, join ile aralarina ayrac koyup yaziya cevirdik.",
+  "tries": 0
+ },
+ {
+  "id": "seed-6055fa726b1e",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09"
+  ],
+  "title": "replace (TS)",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'a-b-c';\nconsole.log(s.replace('-', '+'));",
+  "options": [
+   "a-b-c",
+   "+",
+   "a+b-c",
+   "a+b+c"
+  ],
+  "answer_index": 2,
+  "explanation": "TS'te replace SADECE ILKINI degistirir (hepsi icin replaceAll). Python'da replace hepsini degistirir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-c6ae7eef3a5c",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09"
+  ],
+  "title": "replace (TS)",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'ERR ERR';\nconsole.log(s.replace('ERR', 'OK'));",
+  "options": [
+   "ERR ERR",
+   "OK ERR",
+   "OK",
+   "OK OK"
+  ],
+  "answer_index": 1,
+  "explanation": "TS'te replace SADECE ILKINI degistirir (hepsi icin replaceAll). Python'da replace hepsini degistirir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b27c056b7365",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S09"
+  ],
+  "title": "replace (TS)",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const s = 'x.y.z';\nconsole.log(s.replace('.', '/'));",
+  "options": [
+   "x/y.z",
+   "/",
+   "x/y/z",
+   "x.y.z"
+  ],
+  "answer_index": 0,
+  "explanation": "TS'te replace SADECE ILKINI degistirir (hepsi icin replaceAll). Python'da replace hepsini degistirir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-fa0c5bc5dfe7",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "for...of toplam",
+  "question": "Bu kod ne yazdirir?",
+  "code": "let total = 0;\nfor (const x of [3, 9, 4]) {\n  total += x;\n}\nconsole.log(total);",
+  "options": [
+   "0",
+   "394",
+   "16",
+   "3"
+  ],
+  "answer_index": 2,
+  "explanation": "for...of elemanlari gezer (for...in sira numarasini verirdi).",
+  "tries": 0
+ },
+ {
+  "id": "seed-5453e1097b31",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "for...of toplam",
+  "question": "Bu kod ne yazdirir?",
+  "code": "let total = 0;\nfor (const x of [10]) {\n  total += x;\n}\nconsole.log(total);",
+  "options": [
+   "10",
+   "1",
+   "0",
+   "Hata verir"
+  ],
+  "answer_index": 0,
+  "explanation": "for...of elemanlari gezer (for...in sira numarasini verirdi).",
+  "tries": 0
+ },
+ {
+  "id": "seed-b6c27e7451a8",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S02",
+   "S01"
+  ],
+  "title": "for...of toplam",
+  "question": "Bu kod ne yazdirir?",
+  "code": "let total = 0;\nfor (const x of [5, 5, 1]) {\n  total += x;\n}\nconsole.log(total);",
+  "options": [
+   "551",
+   "11",
+   "0",
+   "3"
+  ],
+  "answer_index": 1,
+  "explanation": "for...of elemanlari gezer (for...in sira numarasini verirdi).",
+  "tries": 0
+ },
+ {
+  "id": "seed-d6af9ffe55db",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S04",
+   "S02"
+  ],
+  "title": "Gruplama",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"cam,a\", \"tab,b\", \"cam,c\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['cam'].length);",
+  "options": [
+   "3",
+   "undefined",
+   "1",
+   "2"
+  ],
+  "answer_index": 3,
+  "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-08ff1ad499d8",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S04",
+   "S02"
+  ],
+  "title": "Gruplama",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"x,1\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['x'].length);",
+  "options": [
+   "2",
+   "3",
+   "undefined",
+   "1"
+  ],
+  "answer_index": 3,
+  "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-3be42041ed59",
+  "qtype": "mcq",
+  "lang": "ts",
+  "topics": [
+   "S04",
+   "S02"
+  ],
+  "title": "Gruplama",
+  "question": "Bu kod ne yazdirir?",
+  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"p,1\", \"p,2\", \"p,3\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['p'].length);",
+  "options": [
+   "2",
+   "3",
+   "undefined",
+   "1"
+  ],
+  "answer_index": 1,
+  "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-dd7036f58b26",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "B03"
+  ],
+  "title": "Smoke test",
+  "question": "Yeni bir build geldi. Uygulama aciliyor mu, giris yapiliyor mu diye 5 dakikalik hizli kontrol yapiyorsun. Bu hangi test turu?",
+  "code": "",
+  "options": [
+   "Exploratory test",
+   "Performance test",
+   "Regression test",
+   "Smoke test"
+  ],
+  "answer_index": 3,
+  "explanation": "Smoke: build test edilmeye deger mi diye en temel akislari hizlica kontrol etmek.",
+  "tries": 0
+ },
+ {
+  "id": "seed-4065ef428274",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "B03"
+  ],
+  "title": "Regression",
+  "question": "Bir hata duzeltildi. Duzeltmenin baska bir yeri bozmadigini gormek icin eski testlerin hepsini tekrar kosuyorsun. Bu hangisi?",
+  "code": "",
+  "options": [
+   "Smoke test",
+   "Unit test",
+   "Sanity test",
+   "Regression test"
+  ],
+  "answer_index": 3,
+  "explanation": "Regression: degisiklik sonrasi var olan ozelliklerin hala calistigini kontrol etmek.",
+  "tries": 0
+ },
+ {
+  "id": "seed-019f8570b4f9",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "B03"
+  ],
+  "title": "Sanity",
+  "question": "Sadece duzeltilen login hatasina ve hemen etrafina dar bir kontrol yapiyorsun. Bu hangisi?",
+  "code": "",
+  "options": [
+   "Load test",
+   "Smoke test",
+   "Sanity test",
+   "Regression test"
+  ],
+  "answer_index": 2,
+  "explanation": "Sanity: belirli bir degisikligin mantikli calistigini dar kapsamli kontrol etmek.",
+  "tries": 0
+ },
+ {
+  "id": "seed-a9dc6f8e9306",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P03"
+  ],
+  "title": "Locator",
+  "question": "Playwright'ta 'Giris' yazili butonu bulmanin onerilen yolu hangisi?",
+  "code": "",
+  "options": [
+   "page.getByText('div')",
+   "page.locator('div > div > button:nth-child(3)')",
+   "page.$('#btn123')",
+   "page.getByRole('button', { name: 'Giris' })"
+  ],
+  "answer_index": 3,
+  "explanation": "getByRole kullanicinin gordugu gibi bulur ve sayfa yapisi degisince kirilmaz. Uzun CSS yollari kirilgandir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-9aa2ade618a5",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P03"
+  ],
+  "title": "Strict mode",
+  "question": "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesirse Playwright ne yapar?",
+  "code": "",
+  "options": [
+   "Ikincisine tiklar",
+   "Ilkine tiklar",
+   "Rastgele birine tiklar",
+   "Hata verir (strict mode)"
+  ],
+  "answer_index": 3,
+  "explanation": "Strict mode: bir locator tek elemana isaret etmeli. Birden fazlaysa first(), nth() ya da daha net bir locator gerekir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-014bf0b0d222",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P04"
+  ],
+  "title": "Assertion",
+  "question": "Bu satirin sorunu ne?  expect(page.getByText('Hos geldin'));",
+  "code": "",
+  "options": [
+   "await eksik oldugu icin hata verir",
+   "Matcher yok, test her zaman gecer",
+   "Sorun yok",
+   "getByText yanlis"
+  ],
+  "answer_index": 1,
+  "explanation": "expect(...) tek basina bir sey kontrol etmez. toBeVisible() gibi bir matcher olmadan test hep gecer: sahte basari (false positive).",
+  "tries": 0
+ },
+ {
+  "id": "seed-00efa0bc93db",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P04"
+  ],
+  "title": "Guard assertion",
+  "question": "page.goto('/devices') sonrasi ilk is ne yapilmali?",
+  "code": "",
+  "options": [
+   "Sayfaya ozgu bir elemanin gorundugunu dogrula",
+   "Sayfayi yenile",
+   "Hemen tikla",
+   "5 saniye bekle"
+  ],
+  "answer_index": 0,
+  "explanation": "Guard assertion: dogru sayfada oldugunu kanitlar. Sabit bekleme (waitForTimeout) yerine kullanilir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-eb48b342f0e2",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P05"
+  ],
+  "title": "fill / press",
+  "question": "Arama kutusuna 'tablet' yazip Enter'a basmanin dogru yolu?",
+  "code": "",
+  "options": [
+   "await box.fill('tablet'); await box.press('Enter');",
+   "await box.fill('tablet Enter');",
+   "await box.click('tablet');",
+   "await box.type('tablet Enter');"
+  ],
+  "answer_index": 0,
+  "explanation": "fill metni yazar, press tusa basar. Tus adi 'Enter' yazi olarak yazilmaz.",
+  "tries": 0
+ },
+ {
+  "id": "seed-8bb702dc0b47",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "E01"
+  ],
+  "title": "Git",
+  "question": "Degisikliklerini GitHub'a gondermenin sirasi hangisi?",
+  "code": "",
+  "options": [
+   "git commit > git add > git push",
+   "git add > git commit > git push",
+   "git pull > git push",
+   "git push > git add > git commit"
+  ],
+  "answer_index": 1,
+  "explanation": "add: neyi kaydedecegini sec. commit: kaydet (yerel). push: GitHub'a gonder.",
+  "tries": 0
+ },
+ {
+  "id": "seed-ded629bb3114",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "E01"
+  ],
+  "title": "git status",
+  "question": "git status 'Your branch is up to date' dedi. GitHub'da yeni commit kesinlikle yok mu?",
+  "code": "",
+  "options": [
+   "git status her zaman GitHub'a sorar",
+   "Evet, kesinlikle yok",
+   "Hayir, git status internete bakmaz; once git fetch gerekir",
+   "Sadece push sonrasi dogru"
+  ],
+  "answer_index": 2,
+  "explanation": "git status son bildigi duruma gore konusur. GitHub'in guncel halini ogrenmek icin git fetch.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5633dec13f4a",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "B01"
+  ],
+  "title": "Test tasarimi",
+  "question": "Bir arama kutusunu test ederken ILK yazacagin test hangisi olmali?",
+  "code": "",
+  "options": [
+   "Emoji ile arama",
+   "Gecerli bir kelimeyle normal arama (happy path)",
+   "10.000 karakterlik metin",
+   "SQL enjeksiyonu"
+  ],
+  "answer_index": 1,
+  "explanation": "Once ana akis (happy path) calisiyor mu, sonra sinir degerler, bos girdi ve kotu niyetli girdiler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-453c02cb1ba7",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "B01"
+  ],
+  "title": "Sinir degeri",
+  "question": "Pil 20'nin ALTINDA ise uyari veriliyor. Sinir degeri testi icin en iyi degerler?",
+  "code": "",
+  "options": [
+   "50",
+   "19, 20, 21",
+   "-1 ve 1000",
+   "0 ve 100"
+  ],
+  "answer_index": 1,
+  "explanation": "Hatalar en cok sinirda cikar: sinirin bir alti, kendisi ve bir ustu.",
+  "tries": 0
+ },
+ {
+  "id": "seed-f0aa23e60366",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P13"
+  ],
+  "title": "first / nth",
+  "question": "Listede 5 cihaz satiri var. Ucuncusunu almak icin?",
+  "code": "",
+  "options": [
+   "rows.nth(2)",
+   "rows[3]",
+   "rows.first(3)",
+   "rows.nth(3)"
+  ],
+  "answer_index": 0,
+  "explanation": "nth sifirdan baslar: 0 birinci, 2 ucuncu.",
+  "tries": 0
+ },
+ {
+  "id": "seed-02e3c21b4bab",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P11"
+  ],
+  "title": "CI",
+  "question": "Her pull request'te Playwright testlerinin otomatik kosmasi neyi saglar?",
+  "code": "",
+  "options": [
+   "Sunucu maliyeti duser",
+   "Testler daha hizli yazilir",
+   "Manuel test tamamen biter",
+   "Hatali kod birlesmeden yakalanir"
+  ],
+  "answer_index": 3,
+  "explanation": "CI kalite kapisidir: kirmiziysa merge yok. Hata erken ve ucuz yakalanir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-777d6dcb52c0",
+  "qtype": "mcq",
+  "lang": "concept",
+  "topics": [
+   "P02"
+  ],
+  "title": "async/await",
+  "question": "Playwright testinde await unutulursa ne olur?",
+  "code": "",
+  "options": [
+   "Test daha hizli ve guvenli olur",
+   "Satir bitmeden sonraki satir calisir, test kararsizlasir",
+   "Derleme hatasi verir",
+   "Hicbir sey olmaz"
+  ],
+  "answer_index": 1,
+  "explanation": "Playwright islemleri Promise doner. await beklemezse sira bozulur: flaky test.",
+  "tries": 0
+ },
+ {
+  "id": "seed-357aef317aeb",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K01",
+   "T19",
+   "T16"
+  ],
+  "title": "Hata satiri say",
+  "task": "Kac satirin ERROR ile basladigini SAYI olarak dondur.",
+  "rules": [
+   "Ara: strip sonrasi 'ERROR' ile baslayan satir   ['ERROR x', 'INFO y'] -> 1",
+   "Dondur: bos liste -> 0"
+  ],
+  "function_name": "count_errors",
+  "solution": "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.strip().startswith('ERROR'):\n            count += 1\n    return count",
+  "template": "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.___().startswith('ERROR'):\n            count += ___\n    return count",
+  "signature": "def count_errors(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "ERROR db",
+      "INFO ok",
+      "ERROR api"
+     ]
+    ],
+    "expected": 2
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      "  ERROR x"
+     ]
+    ],
+    "expected": 1
+   },
+   {
+    "args": [
+     [
+      "INFO no ERROR"
+     ]
+    ],
+    "expected": 0
+   }
+  ],
+  "explanation": "Sayac kalibi: 0'dan basla, sart saglaninca 1 ekle, sonda dondur. startswith sadece bastan bakar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7caa5e5a2c33",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K01",
+   "T19",
+   "T16"
+  ],
+  "title": "Hata satiri say (2)",
+  "task": "Kac satirin ERROR ile basladigini SAYI olarak dondur.",
+  "rules": [
+   "Ara: strip sonrasi 'ERROR' ile baslayan satir   ['ERROR x', 'INFO y'] -> 1",
+   "Dondur: bos liste -> 0"
+  ],
+  "function_name": "count_errors",
+  "solution": "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.strip().startswith('ERROR'):\n            count += 1\n    return count",
+  "template": "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.___().startswith('ERROR'):\n            count += ___\n    return count",
+  "signature": "def count_errors(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "INFO no ERROR"
+     ]
+    ],
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      "  ERROR x"
+     ]
+    ],
+    "expected": 1
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      "ERROR db",
+      "INFO ok",
+      "ERROR api"
+     ]
+    ],
+    "expected": 2
+   }
+  ],
+  "explanation": "Sayac kalibi: 0'dan basla, sart saglaninca 1 ekle, sonda dondur. startswith sadece bastan bakar.",
+  "tries": 0
+ },
+ {
+  "id": "seed-19af66f8ea5b",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T17",
+   "T16"
+  ],
+  "title": "Offline cihazlar",
+  "task": "Durumu offline olan cihazlarin ID'lerini liste olarak dondur. Satir: 'id,durum'",
+  "rules": [
+   "Temizle: bosluklari sil   [' cam , offline '] -> ['cam']",
+   "Dondur: sira korunur, bos -> []"
+  ],
+  "function_name": "offline_ids",
+  "solution": "def offline_ids(lines):\n    return [l.split(',')[0].strip() for l in lines if l.split(',')[1].strip() == 'offline']",
+  "template": "def offline_ids(lines):\n    return [l.split(',')[___].strip() for l in lines if l.split(',')[1].strip() == '___']",
+  "signature": "def offline_ids(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "tab,online",
+      "cam,offline",
+      "pos,offline"
+     ]
+    ],
+    "expected": [
+     "cam",
+     "pos"
+    ]
+   },
+   {
+    "args": [
+     [
+      " cam , offline "
+     ]
+    ],
+    "expected": [
+     "cam"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "a,online"
+     ]
+    ],
+    "expected": []
+   }
+  ],
+  "explanation": "Comprehension: ne ekliyorum (ID), nereden (lines), hangi sartla (durum offline).",
+  "tries": 0
+ },
+ {
+  "id": "seed-b49a07c6b4be",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T17",
+   "T16"
+  ],
+  "title": "Offline cihazlar (2)",
+  "task": "Durumu offline olan cihazlarin ID'lerini liste olarak dondur. Satir: 'id,durum'",
+  "rules": [
+   "Temizle: bosluklari sil   [' cam , offline '] -> ['cam']",
+   "Dondur: sira korunur, bos -> []"
+  ],
+  "function_name": "offline_ids",
+  "solution": "def offline_ids(lines):\n    return [l.split(',')[0].strip() for l in lines if l.split(',')[1].strip() == 'offline']",
+  "template": "def offline_ids(lines):\n    return [l.split(',')[___].strip() for l in lines if l.split(',')[1].strip() == '___']",
+  "signature": "def offline_ids(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,online"
+     ]
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      " cam , offline "
+     ]
+    ],
+    "expected": [
+     "cam"
+    ]
+   },
+   {
+    "args": [
+     [
+      "tab,online",
+      "cam,offline",
+      "pos,offline"
+     ]
+    ],
+    "expected": [
+     "cam",
+     "pos"
+    ]
+   }
+  ],
+  "explanation": "Comprehension: ne ekliyorum (ID), nereden (lines), hangi sartla (durum offline).",
+  "tries": 0
+ },
+ {
+  "id": "seed-1706203afdad",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K05",
+   "T17",
+   "T07"
+  ],
+  "title": "En yavas test",
+  "task": "En yavas testin ADINI dondur. Satir: 'test,ms'",
+  "rules": [
+   "Ara: ms en buyuk olan; esitlikte ilk gelen   ['a,5', 'b,5'] -> 'a'",
+   "Dondur: bos -> ''"
+  ],
+  "function_name": "slowest_name",
+  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) > best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) ___ best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "signature": "def slowest_name(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "login,120",
+      "sync,900",
+      "boot,300"
+     ]
+    ],
+    "expected": "sync"
+   },
+   {
+    "args": [
+     [
+      "a,5",
+      "b,5"
+     ]
+    ],
+    "expected": "a"
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": ""
+   },
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": "x"
+   }
+  ],
+  "explanation": "Rekor iki degiskenle: best karsilastirmak icin, name dondurmek icin. -1'den basla, > ile esitlikte ilk kalir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-8ada39f9abb9",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K05",
+   "T17",
+   "T07"
+  ],
+  "title": "En yavas test (2)",
+  "task": "En yavas testin ADINI dondur. Satir: 'test,ms'",
+  "rules": [
+   "Ara: ms en buyuk olan; esitlikte ilk gelen   ['a,5', 'b,5'] -> 'a'",
+   "Dondur: bos -> ''"
+  ],
+  "function_name": "slowest_name",
+  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) > best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) ___ best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "signature": "def slowest_name(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": "x"
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": ""
+   },
+   {
+    "args": [
+     [
+      "a,5",
+      "b,5"
+     ]
+    ],
+    "expected": "a"
+   },
+   {
+    "args": [
+     [
+      "login,120",
+      "sync,900",
+      "boot,300"
+     ]
+    ],
+    "expected": "sync"
+   }
+  ],
+  "explanation": "Rekor iki degiskenle: best karsilastirmak icin, name dondurmek icin. -1'den basla, > ile esitlikte ilk kalir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-b61ecf08245e",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K02",
+   "T17",
+   "T09"
+  ],
+  "title": "Cihaza gore grupla",
+  "task": "Her cihazin hatalarini liste olarak tutan sozluk dondur. Satir: 'cihaz,hata'",
+  "rules": [
+   "Grupla: ayni cihazin hatalari ayni listede   ['cam,e1', 'cam,e2'] -> {'cam': ['e1', 'e2']}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "group_by_device",
+  "solution": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev not in g:\n            g[dev] = []\n        g[dev].append(err)\n    return g",
+  "template": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev ___ g:\n            g[dev] = []\n        g[dev].___(err)\n    return g",
+  "signature": "def group_by_device(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "cam,e1",
+      "tab,e2",
+      "cam,e3"
+     ]
+    ],
+    "expected": {
+     "cam": [
+      "e1",
+      "e3"
+     ],
+     "tab": [
+      "e2"
+     ]
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "a,x"
+     ]
+    ],
+    "expected": {
+     "a": [
+      "x"
+     ]
+    }
+   }
+  ],
+  "explanation": "Gruplama: anahtar yoksa bos liste ac (if not in), sonra append. Liste her satirda sifirlanmaz.",
+  "tries": 0
+ },
+ {
+  "id": "seed-f81903d370af",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K02",
+   "T17",
+   "T09"
+  ],
+  "title": "Cihaza gore grupla (2)",
+  "task": "Her cihazin hatalarini liste olarak tutan sozluk dondur. Satir: 'cihaz,hata'",
+  "rules": [
+   "Grupla: ayni cihazin hatalari ayni listede   ['cam,e1', 'cam,e2'] -> {'cam': ['e1', 'e2']}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "group_by_device",
+  "solution": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev not in g:\n            g[dev] = []\n        g[dev].append(err)\n    return g",
+  "template": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev ___ g:\n            g[dev] = []\n        g[dev].___(err)\n    return g",
+  "signature": "def group_by_device(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,x"
+     ]
+    ],
+    "expected": {
+     "a": [
+      "x"
+     ]
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "cam,e1",
+      "tab,e2",
+      "cam,e3"
+     ]
+    ],
+    "expected": {
+     "cam": [
+      "e1",
+      "e3"
+     ],
+     "tab": [
+      "e2"
+     ]
+    }
+   }
+  ],
+  "explanation": "Gruplama: anahtar yoksa bos liste ac (if not in), sonra append. Liste her satirda sifirlanmaz.",
+  "tries": 0
+ },
+ {
+  "id": "seed-248455888cd2",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K03",
+   "T17",
+   "T07"
+  ],
+  "title": "Job basina toplam sure",
+  "task": "Her job'in toplam milisaniyesini tutan sozluk dondur. Satir: 'job,ms'",
+  "rules": [
+   "Topla: ayni job'in sureleri toplanir   ['a,5', 'a,7'] -> {'a': 12}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "total_ms",
+  "solution": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, 0) + int(ms)\n    return d",
+  "template": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, ___) + ___(ms)\n    return d",
+  "signature": "def total_ms(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "smoke,120",
+      "nightly,300",
+      "smoke,80"
+     ]
+    ],
+    "expected": {
+     "smoke": 200,
+     "nightly": 300
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": {
+     "x": 0
+    }
+   }
+  ],
+  "explanation": "Toplama kalibi: d.get(k, 0) + tutar. int'e cevirmeyi unutursan yazilar birlesir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-28e9b91c3a14",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K03",
+   "T17",
+   "T07"
+  ],
+  "title": "Job basina toplam sure (2)",
+  "task": "Her job'in toplam milisaniyesini tutan sozluk dondur. Satir: 'job,ms'",
+  "rules": [
+   "Topla: ayni job'in sureleri toplanir   ['a,5', 'a,7'] -> {'a': 12}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "total_ms",
+  "solution": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, 0) + int(ms)\n    return d",
+  "template": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, ___) + ___(ms)\n    return d",
+  "signature": "def total_ms(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": {
+     "x": 0
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "smoke,120",
+      "nightly,300",
+      "smoke,80"
+     ]
+    ],
+    "expected": {
+     "smoke": 200,
+     "nightly": 300
+    }
+   }
+  ],
+  "explanation": "Toplama kalibi: d.get(k, 0) + tutar. int'e cevirmeyi unutursan yazilar birlesir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-03310c2c7b57",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K07",
+   "T07",
+   "T08"
+  ],
+  "title": "Ilk dusuk pil",
+  "task": "Pili 20'nin altindaki ILK satirin sirasini dondur. Satir: 'cihaz,pil'",
+  "rules": [
+   "Ara: pil < 20 (tam 20 sayilmaz)   ['a,20', 'b,5'] -> 1",
+   "Dondur: yoksa -1"
+  ],
+  "function_name": "first_low",
+  "solution": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return i\n    return -1",
+  "template": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return ___\n    return ___",
+  "signature": "def first_low(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,55",
+      "b,12",
+      "c,8"
+     ]
+    ],
+    "expected": 1
+   },
+   {
+    "args": [
+     [
+      "a,20",
+      "b,5"
+     ]
+    ],
+    "expected": 1
+   },
+   {
+    "args": [
+     [
+      "a,90"
+     ]
+    ],
+    "expected": -1
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": -1
+   }
+  ],
+  "explanation": "Kalip B: bulununca hemen return; return -1 dongunun DISINDA (butun cekmecelere bakmadan 'yok' denmez).",
+  "tries": 0
+ },
+ {
+  "id": "seed-f89038a4b391",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K07",
+   "T07",
+   "T08"
+  ],
+  "title": "Ilk dusuk pil (2)",
+  "task": "Pili 20'nin altindaki ILK satirin sirasini dondur. Satir: 'cihaz,pil'",
+  "rules": [
+   "Ara: pil < 20 (tam 20 sayilmaz)   ['a,20', 'b,5'] -> 1",
+   "Dondur: yoksa -1"
+  ],
+  "function_name": "first_low",
+  "solution": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return i\n    return -1",
+  "template": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return ___\n    return ___",
+  "signature": "def first_low(lines):",
+  "tests": [
+   {
+    "args": [
+     []
+    ],
+    "expected": -1
+   },
+   {
+    "args": [
+     [
+      "a,90"
+     ]
+    ],
+    "expected": -1
+   },
+   {
+    "args": [
+     [
+      "a,20",
+      "b,5"
+     ]
+    ],
+    "expected": 1
+   },
+   {
+    "args": [
+     [
+      "a,55",
+      "b,12",
+      "c,8"
+     ]
+    ],
+    "expected": 1
+   }
+  ],
+  "explanation": "Kalip B: bulununca hemen return; return -1 dongunun DISINDA (butun cekmecelere bakmadan 'yok' denmez).",
+  "tries": 0
+ },
+ {
+  "id": "seed-93c29e67edf6",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K06",
+   "T16",
+   "T02"
+  ],
+  "title": "Hepsi gecti mi",
+  "task": "Butun sonuclar PASS ise True, degilse False dondur.",
+  "rules": [
+   "Temizle: bosluk ve harf farki onemsiz   [' pass '] -> True",
+   "Dondur: bos liste -> True"
+  ],
+  "function_name": "all_passed",
+  "solution": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return False\n    return True",
+  "template": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return ___\n    return ___",
+  "signature": "def all_passed(results):",
+  "tests": [
+   {
+    "args": [
+     [
+      "PASS",
+      "pass"
+     ]
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     [
+      "PASS",
+      "FAIL"
+     ]
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     [
+      " pass "
+     ]
+    ],
+    "expected": true
+   }
+  ],
+  "explanation": "Kalip A: kurali bozan ilk elemanda False; dongu bitti ise True. Bos listede True.",
+  "tries": 0
+ },
+ {
+  "id": "seed-9bdb31be19b9",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K06",
+   "T16",
+   "T02"
+  ],
+  "title": "Hepsi gecti mi (2)",
+  "task": "Butun sonuclar PASS ise True, degilse False dondur.",
+  "rules": [
+   "Temizle: bosluk ve harf farki onemsiz   [' pass '] -> True",
+   "Dondur: bos liste -> True"
+  ],
+  "function_name": "all_passed",
+  "solution": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return False\n    return True",
+  "template": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return ___\n    return ___",
+  "signature": "def all_passed(results):",
+  "tests": [
+   {
+    "args": [
+     [
+      " pass "
+     ]
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     [
+      "PASS",
+      "FAIL"
+     ]
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [
+      "PASS",
+      "pass"
+     ]
+    ],
+    "expected": true
+   }
+  ],
+  "explanation": "Kalip A: kurali bozan ilk elemanda False; dongu bitti ise True. Bos listede True.",
+  "tries": 0
+ },
+ {
+  "id": "seed-29e227ea53c7",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K08",
+   "T09",
+   "T16"
+  ],
+  "title": "Tekrarsiz ID'ler",
+  "task": "ID'leri tekrarsiz ve ilk gorulme sirasiyla liste olarak dondur.",
+  "rules": [
+   "Temizle: bosluklari sil   [' a', 'a'] -> ['a']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "unique_ids",
+  "solution": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x not in seen:\n            seen.append(x)\n    return seen",
+  "template": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x ___ seen:\n            seen.___(x)\n    return seen",
+  "signature": "def unique_ids(ids):",
+  "tests": [
+   {
+    "args": [
+     [
+      "cam",
+      "tab",
+      "cam"
+     ]
+    ],
+    "expected": [
+     "cam",
+     "tab"
+    ]
+   },
+   {
+    "args": [
+     [
+      " a",
+      "a "
+     ]
+    ],
+    "expected": [
+     "a"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   }
+  ],
+  "explanation": "not in + append: sira korunur. (set sirayi bozar ve henuz ogrenmedik.)",
+  "tries": 0
+ },
+ {
+  "id": "seed-d23483847103",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K08",
+   "T09",
+   "T16"
+  ],
+  "title": "Tekrarsiz ID'ler (2)",
+  "task": "ID'leri tekrarsiz ve ilk gorulme sirasiyla liste olarak dondur.",
+  "rules": [
+   "Temizle: bosluklari sil   [' a', 'a'] -> ['a']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "unique_ids",
+  "solution": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x not in seen:\n            seen.append(x)\n    return seen",
+  "template": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x ___ seen:\n            seen.___(x)\n    return seen",
+  "signature": "def unique_ids(ids):",
+  "tests": [
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      " a",
+      "a "
+     ]
+    ],
+    "expected": [
+     "a"
+    ]
+   },
+   {
+    "args": [
+     [
+      "cam",
+      "tab",
+      "cam"
+     ]
+    ],
+    "expected": [
+     "cam",
+     "tab"
+    ]
+   }
+  ],
+  "explanation": "not in + append: sira korunur. (set sirayi bozar ve henuz ogrenmedik.)",
+  "tries": 0
+ },
+ {
+  "id": "seed-ca611d98c299",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "T16",
+   "T03",
+   "T39"
+  ],
+  "title": "Cihaz adini temizle",
+  "task": "Cihaz adini temizleyip donustur: bosluklari sil, '_' yerine bosluk koy, kelimelerin ilk harfini buyut.",
+  "rules": [
+   "Ornek   '  lobby_screen ' -> 'Lobby Screen'",
+   "Dondur: bos yazi -> ''"
+  ],
+  "function_name": "clean_name",
+  "solution": "def clean_name(s):\n    return s.strip().replace('_', ' ').title()",
+  "template": "def clean_name(s):\n    return s.___().replace('_', ' ').___()",
+  "signature": "def clean_name(s):",
+  "tests": [
+   {
+    "args": [
+     "  lobby_screen "
+    ],
+    "expected": "Lobby Screen"
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expected": ""
+   },
+   {
+    "args": [
+     "door_cam_2"
+    ],
+    "expected": "Door Cam 2"
+   }
+  ],
+  "explanation": "Zincir: strip > replace > title. Her metot YENI yazi dondurur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-c50f8e237126",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "T16",
+   "T03",
+   "T39"
+  ],
+  "title": "Cihaz adini temizle (2)",
+  "task": "Cihaz adini temizleyip donustur: bosluklari sil, '_' yerine bosluk koy, kelimelerin ilk harfini buyut.",
+  "rules": [
+   "Ornek   '  lobby_screen ' -> 'Lobby Screen'",
+   "Dondur: bos yazi -> ''"
+  ],
+  "function_name": "clean_name",
+  "solution": "def clean_name(s):\n    return s.strip().replace('_', ' ').title()",
+  "template": "def clean_name(s):\n    return s.___().replace('_', ' ').___()",
+  "signature": "def clean_name(s):",
+  "tests": [
+   {
+    "args": [
+     "door_cam_2"
+    ],
+    "expected": "Door Cam 2"
+   },
+   {
+    "args": [
+     ""
+    ],
+    "expected": ""
+   },
+   {
+    "args": [
+     "  lobby_screen "
+    ],
+    "expected": "Lobby Screen"
+   }
+  ],
+  "explanation": "Zincir: strip > replace > title. Her metot YENI yazi dondurur.",
+  "tries": 0
+ },
+ {
+  "id": "seed-fcdbba88fc6b",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T19",
+   "T17"
+  ],
+  "title": "5xx kodlari",
+  "task": "Sunucu hatasi (5 ile baslayan) kodlarini liste olarak dondur. Satir: 'adres,kod'",
+  "rules": [
+   "Ara: kod '5' ile baslar   ['/a,503'] -> ['503']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "error_codes",
+  "solution": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].startswith('5')]",
+  "template": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].___('5')]",
+  "signature": "def error_codes(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "/a,200",
+      "/b,503",
+      "/c,500"
+     ]
+    ],
+    "expected": [
+     "503",
+     "500"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "/x,404"
+     ]
+    ],
+    "expected": []
+   }
+  ],
+  "explanation": "Comprehension + startswith. Kod yazi olarak kalir; sayiya cevirmeye gerek yok.",
+  "tries": 0
+ },
+ {
+  "id": "seed-7839728aac54",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "K09",
+   "T19",
+   "T17"
+  ],
+  "title": "5xx kodlari (2)",
+  "task": "Sunucu hatasi (5 ile baslayan) kodlarini liste olarak dondur. Satir: 'adres,kod'",
+  "rules": [
+   "Ara: kod '5' ile baslar   ['/a,503'] -> ['503']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "error_codes",
+  "solution": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].startswith('5')]",
+  "template": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].___('5')]",
+  "signature": "def error_codes(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "/x,404"
+     ]
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "/a,200",
+      "/b,503",
+      "/c,500"
+     ]
+    ],
+    "expected": [
+     "503",
+     "500"
+    ]
+   }
+  ],
+  "explanation": "Comprehension + startswith. Kod yazi olarak kalir; sayiya cevirmeye gerek yok.",
+  "tries": 0
+ },
+ {
+  "id": "seed-62be44cd2576",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "T20",
+   "T17",
+   "T07"
+  ],
+  "title": "Ortalama pil",
+  "task": "Pil degerlerinin ortalamasini dondur. Satir: 'cihaz,pil'",
+  "rules": [
+   "Hesapla: toplam / adet   ['a,50', 'b,70'] -> 60.0",
+   "Dondur: bos -> 0"
+  ],
+  "function_name": "avg_battery",
+  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(l.split(',')[1]) for l in lines]\n    return sum(vals) / len(vals)",
+  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(l.split(',')[1]) for l in lines]\n    return ___(vals) / len(vals)",
+  "signature": "def avg_battery(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,50",
+      "b,70"
+     ]
+    ],
+    "expected": 60.0
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      "x,33"
+     ]
+    ],
+    "expected": 33.0
+   }
+  ],
+  "explanation": "sum(liste) / len(liste). Bos listede sifira bolme olmasin diye once kontrol.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e114a746506d",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "T20",
+   "T17",
+   "T07"
+  ],
+  "title": "Ortalama pil (2)",
+  "task": "Pil degerlerinin ortalamasini dondur. Satir: 'cihaz,pil'",
+  "rules": [
+   "Hesapla: toplam / adet   ['a,50', 'b,70'] -> 60.0",
+   "Dondur: bos -> 0"
+  ],
+  "function_name": "avg_battery",
+  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(l.split(',')[1]) for l in lines]\n    return sum(vals) / len(vals)",
+  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(l.split(',')[1]) for l in lines]\n    return ___(vals) / len(vals)",
+  "signature": "def avg_battery(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "x,33"
+     ]
+    ],
+    "expected": 33.0
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": 0
+   },
+   {
+    "args": [
+     [
+      "a,50",
+      "b,70"
+     ]
+    ],
+    "expected": 60.0
+   }
+  ],
+  "explanation": "sum(liste) / len(liste). Bos listede sifira bolme olmasin diye once kontrol.",
+  "tries": 0
+ },
+ {
+  "id": "seed-8d1add83b41b",
+  "qtype": "scratch",
+  "lang": "python",
+  "topics": [
+   "T18",
+   "K01",
+   "T19"
+  ],
+  "title": "Basarisiz rapor satiri",
+  "task": "Kac testin FAIL oldugunu 'FAIL: n' yazisi olarak dondur.",
+  "rules": [
+   "Ara: 'FAIL' ile baslayan satir   ['FAIL a', 'PASS b'] -> 'FAIL: 1'",
+   "Dondur: bos -> 'FAIL: 0'"
+  ],
+  "function_name": "fail_report",
+  "solution": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {n}'",
+  "template": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {___}'",
+  "signature": "def fail_report(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "FAIL a",
+      "PASS b",
+      "FAIL c"
+     ]
+    ],
+    "expected": "FAIL: 2"
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": "FAIL: 0"
+   },
+   {
+    "args": [
+     [
+      "PASS x",
+      "FAILED y"
+     ]
+    ],
+    "expected": "FAIL: 1"
+   }
+  ],
+  "explanation": "Sayac + f-string. f'...{n}...' degiskeni yazinin icine yerlestirir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-570d1b75e7f0",
+  "qtype": "fill",
+  "lang": "python",
+  "topics": [
+   "T18",
+   "K01",
+   "T19"
+  ],
+  "title": "Basarisiz rapor satiri (2)",
+  "task": "Kac testin FAIL oldugunu 'FAIL: n' yazisi olarak dondur.",
+  "rules": [
+   "Ara: 'FAIL' ile baslayan satir   ['FAIL a', 'PASS b'] -> 'FAIL: 1'",
+   "Dondur: bos -> 'FAIL: 0'"
+  ],
+  "function_name": "fail_report",
+  "solution": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {n}'",
+  "template": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {___}'",
+  "signature": "def fail_report(lines):",
+  "tests": [
+   {
+    "args": [
+     [
+      "PASS x",
+      "FAILED y"
+     ]
+    ],
+    "expected": "FAIL: 1"
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": "FAIL: 0"
+   },
+   {
+    "args": [
+     [
+      "FAIL a",
+      "PASS b",
+      "FAIL c"
+     ]
+    ],
+    "expected": "FAIL: 2"
+   }
+  ],
+  "explanation": "Sayac + f-string. f'...{n}...' degiskeni yazinin icine yerlestirir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-2c9d15f160bf",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S09"
+  ],
+  "title": "ID temizle",
+  "task": "Cihaz ID'lerini temizleyip buyuk harfli yeni dizi dondur. map ile yaz.",
+  "rules": [
+   "Donustur: trim + toUpperCase   [' tab '] -> ['TAB']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "cleanIds",
+  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(x => x.trim().toUpperCase());\n}",
+  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(x => x.trim().___());\n}",
+  "signature": "function cleanIds(ids: string[]): string[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      " tab ",
+      "cam"
+     ]
+    ],
+    "expected": [
+     "TAB",
+     "CAM"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "a"
+     ]
+    ],
+    "expected": [
+     "A"
+    ]
+   }
+  ],
+  "explanation": "map her elemana ayni islemi uygular ve yeni dizi verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-5b30926d843e",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S09"
+  ],
+  "title": "ID temizle (2)",
+  "task": "Cihaz ID'lerini temizleyip buyuk harfli yeni dizi dondur. map ile yaz.",
+  "rules": [
+   "Donustur: trim + toUpperCase   [' tab '] -> ['TAB']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "cleanIds",
+  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(x => x.trim().toUpperCase());\n}",
+  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(x => x.trim().___());\n}",
+  "signature": "function cleanIds(ids: string[]): string[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      "a"
+     ]
+    ],
+    "expected": [
+     "A"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      " tab ",
+      "cam"
+     ]
+    ],
+    "expected": [
+     "TAB",
+     "CAM"
+    ]
+   }
+  ],
+  "explanation": "map her elemana ayni islemi uygular ve yeni dizi verir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-baf0a60bafb4",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02",
+   "S09"
+  ],
+  "title": "Job adlari",
+  "task": "Build satirlarindan job adlarini dizi olarak dondur. Satir: 'job,saniye'",
+  "rules": [
+   "Donustur: ilk parca, bosluksuz   [' nightly ,300'] -> ['nightly']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "jobNames",
+  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[0].trim());\n}",
+  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[___].___());\n}",
+  "signature": "function jobNames(lines: string[]): string[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      "smoke,15",
+      " nightly ,300"
+     ]
+    ],
+    "expected": [
+     "smoke",
+     "nightly"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "a,1"
+     ]
+    ],
+    "expected": [
+     "a"
+    ]
+   }
+  ],
+  "explanation": "split ile parcala, [0] ilk parca, trim bosluklari siler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-29de1ed3afc6",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02",
+   "S09"
+  ],
+  "title": "Job adlari (2)",
+  "task": "Build satirlarindan job adlarini dizi olarak dondur. Satir: 'job,saniye'",
+  "rules": [
+   "Donustur: ilk parca, bosluksuz   [' nightly ,300'] -> ['nightly']",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "jobNames",
+  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[0].trim());\n}",
+  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[___].___());\n}",
+  "signature": "function jobNames(lines: string[]): string[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,1"
+     ]
+    ],
+    "expected": [
+     "a"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "smoke,15",
+      " nightly ,300"
+     ]
+    ],
+    "expected": [
+     "smoke",
+     "nightly"
+    ]
+   }
+  ],
+  "explanation": "split ile parcala, [0] ilk parca, trim bosluklari siler.",
+  "tries": 0
+ },
+ {
+  "id": "seed-d9ac06f52a7f",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S03",
+   "S02"
+  ],
+  "title": "Durum sayaci",
+  "task": "Her durumun kac kez gectigini sayan Record dondur.",
+  "rules": [
+   "Say: ['ON','OFF','ON'] -> {ON: 2, OFF: 1}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "countStates",
+  "solution": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s of states) {\n    d[s] = (d[s] ?? 0) + 1;\n  }\n  return d;\n}",
+  "template": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s ___ states) {\n    d[s] = (d[s] ?? ___) + 1;\n  }\n  return d;\n}",
+  "signature": "function countStates(states: string[]): Record<string, number> {",
+  "tests": [
+   {
+    "args": [
+     [
+      "ON",
+      "OFF",
+      "ON"
+     ]
+    ],
+    "expected": {
+     "ON": 2,
+     "OFF": 1
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "X"
+     ]
+    ],
+    "expected": {
+     "X": 1
+    }
+   }
+  ],
+  "explanation": "?? 0 = yoksa 0 al. for...of elemanlari gezer.",
+  "tries": 0
+ },
+ {
+  "id": "seed-2f72ad802aa6",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S03",
+   "S02"
+  ],
+  "title": "Durum sayaci (2)",
+  "task": "Her durumun kac kez gectigini sayan Record dondur.",
+  "rules": [
+   "Say: ['ON','OFF','ON'] -> {ON: 2, OFF: 1}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "countStates",
+  "solution": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s of states) {\n    d[s] = (d[s] ?? 0) + 1;\n  }\n  return d;\n}",
+  "template": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s ___ states) {\n    d[s] = (d[s] ?? ___) + 1;\n  }\n  return d;\n}",
+  "signature": "function countStates(states: string[]): Record<string, number> {",
+  "tests": [
+   {
+    "args": [
+     [
+      "X"
+     ]
+    ],
+    "expected": {
+     "X": 1
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "ON",
+      "OFF",
+      "ON"
+     ]
+    ],
+    "expected": {
+     "ON": 2,
+     "OFF": 1
+    }
+   }
+  ],
+  "explanation": "?? 0 = yoksa 0 al. for...of elemanlari gezer.",
+  "tries": 0
+ },
+ {
+  "id": "seed-a0750c6b2a1b",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02"
+  ],
+  "title": "Milisaniyeden saniyeye",
+  "task": "Test surelerini saniye olarak sayi dizisi dondur. Satir: 'test,ms'",
+  "rules": [
+   "Donustur: Number(ms) / 1000   ['t,1500'] -> [1.5]",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "secs",
+  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(l => Number(l.split(',')[1]) / 1000);\n}",
+  "template": "function secs(lines: string[]): number[] {\n  return lines.map(l => ___(l.split(',')[1]) / 1000);\n}",
+  "signature": "function secs(lines: string[]): number[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      "login,1500",
+      "sync,250"
+     ]
+    ],
+    "expected": [
+     1.5,
+     0.25
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": [
+     0
+    ]
+   }
+  ],
+  "explanation": "Number olmadan '1500' / 1000 da calisir ama yazi + sayi tuzagina dusmemek icin cevir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-521a326fcaf0",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S07",
+   "S02"
+  ],
+  "title": "Milisaniyeden saniyeye (2)",
+  "task": "Test surelerini saniye olarak sayi dizisi dondur. Satir: 'test,ms'",
+  "rules": [
+   "Donustur: Number(ms) / 1000   ['t,1500'] -> [1.5]",
+   "Dondur: bos -> []"
+  ],
+  "function_name": "secs",
+  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(l => Number(l.split(',')[1]) / 1000);\n}",
+  "template": "function secs(lines: string[]): number[] {\n  return lines.map(l => ___(l.split(',')[1]) / 1000);\n}",
+  "signature": "function secs(lines: string[]): number[] {",
+  "tests": [
+   {
+    "args": [
+     [
+      "x,0"
+     ]
+    ],
+    "expected": [
+     0
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "login,1500",
+      "sync,250"
+     ]
+    ],
+    "expected": [
+     1.5,
+     0.25
+    ]
+   }
+  ],
+  "explanation": "Number olmadan '1500' / 1000 da calisir ama yazi + sayi tuzagina dusmemek icin cevir.",
+  "tries": 0
+ },
+ {
+  "id": "seed-e15f948ef266",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S04",
+   "S02"
+  ],
+  "title": "Hatalari grupla",
+  "task": "Her cihazin hatalarini dizi olarak tutan Record dondur. Satir: 'cihaz,hata'",
+  "rules": [
+   "Grupla: ['cam,e1','cam,e2'] -> {cam: ['e1','e2']}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "groupErrors",
+  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] in g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].push(parts[1]);\n  }\n  return g;\n}",
+  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] ___ g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].___(parts[1]);\n  }\n  return g;\n}",
+  "signature": "function groupErrors(lines: string[]): Record<string, string[]> {",
+  "tests": [
+   {
+    "args": [
+     [
+      "cam,e1",
+      "tab,e2",
+      "cam,e3"
+     ]
+    ],
+    "expected": {
+     "cam": [
+      "e1",
+      "e3"
+     ],
+     "tab": [
+      "e2"
+     ]
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "a,x"
+     ]
+    ],
+    "expected": {
+     "a": [
+      "x"
+     ]
+    }
+   }
+  ],
+  "explanation": "Gruplama: !(k in g) ise bos dizi ac, sonra push.",
+  "tries": 0
+ },
+ {
+  "id": "seed-c6541c00503a",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S04",
+   "S02"
+  ],
+  "title": "Hatalari grupla (2)",
+  "task": "Her cihazin hatalarini dizi olarak tutan Record dondur. Satir: 'cihaz,hata'",
+  "rules": [
+   "Grupla: ['cam,e1','cam,e2'] -> {cam: ['e1','e2']}",
+   "Dondur: bos -> {}"
+  ],
+  "function_name": "groupErrors",
+  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] in g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].push(parts[1]);\n  }\n  return g;\n}",
+  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] ___ g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].___(parts[1]);\n  }\n  return g;\n}",
+  "signature": "function groupErrors(lines: string[]): Record<string, string[]> {",
+  "tests": [
+   {
+    "args": [
+     [
+      "a,x"
+     ]
+    ],
+    "expected": {
+     "a": [
+      "x"
+     ]
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "cam,e1",
+      "tab,e2",
+      "cam,e3"
+     ]
+    ],
+    "expected": {
+     "cam": [
+      "e1",
+      "e3"
+     ],
+     "tab": [
+      "e2"
+     ]
+    }
+   }
+  ],
+  "explanation": "Gruplama: !(k in g) ise bos dizi ac, sonra push.",
+  "tries": 0
+ },
+ {
+  "id": "seed-621320ffc4f0",
+  "qtype": "scratch",
+  "lang": "ts",
+  "topics": [
+   "S05",
+   "S09"
+  ],
+  "title": "Cihaz listede mi",
+  "task": "Aranan cihaz listede varsa true dondur. Buyuk-kucuk harf ayni sayilir.",
+  "rules": [
+   "Ara: ['Tab','cam'], 'TAB' -> true",
+   "Dondur: bos liste -> false"
+  ],
+  "function_name": "hasDevice",
+  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).includes(target.toLowerCase());\n}",
+  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).___(target.toLowerCase());\n}",
+  "signature": "function hasDevice(ids: string[], target: string): boolean {",
+  "tests": [
+   {
+    "args": [
+     [
+      "Tab",
+      "cam"
+     ],
+     "TAB"
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     [],
+     "x"
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [
+      "a"
+     ],
+     "b"
+    ],
+    "expected": false
+   }
+  ],
+  "explanation": "Once hepsini kucuk harfe cevir (map), sonra includes ile ara.",
+  "tries": 0
+ },
+ {
+  "id": "seed-42d8caab9195",
+  "qtype": "fill",
+  "lang": "ts",
+  "topics": [
+   "S05",
+   "S09"
+  ],
+  "title": "Cihaz listede mi (2)",
+  "task": "Aranan cihaz listede varsa true dondur. Buyuk-kucuk harf ayni sayilir.",
+  "rules": [
+   "Ara: ['Tab','cam'], 'TAB' -> true",
+   "Dondur: bos liste -> false"
+  ],
+  "function_name": "hasDevice",
+  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).includes(target.toLowerCase());\n}",
+  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).___(target.toLowerCase());\n}",
+  "signature": "function hasDevice(ids: string[], target: string): boolean {",
+  "tests": [
+   {
+    "args": [
+     [
+      "a"
+     ],
+     "b"
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [],
+     "x"
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [
+      "Tab",
+      "cam"
+     ],
+     "TAB"
+    ],
+    "expected": true
+   }
+  ],
+  "explanation": "Once hepsini kucuk harfe cevir (map), sonra includes ile ara.",
+  "tries": 0
+ }
+]
