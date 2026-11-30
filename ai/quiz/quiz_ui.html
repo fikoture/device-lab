@@ -169,7 +169,7 @@ function render() {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
     if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
     h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea>
-          <div class="row"><button class="main" id="check">Check</button><span class="note">Shortcut: Cmd/Ctrl + Enter</span></div><div id="fb"></div>`;
+          <div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Enter after ":" indents · Backspace removes one level · Shift+Tab: unindent</span></div><div id="fb"></div>`;
   }
   $("q").innerHTML = h;
   texts();
@@ -179,11 +179,41 @@ function render() {
   else {
     const ta = $("code");
     ta.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText("    ", s, ta.selectionEnd, "end"); }
+      editorKeys(e, ta);
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); check(); }
     });
     $("check").onclick = check;
     ta.focus();
+  }
+}
+
+// Editor like PyCharm/WebStorm: Enter keeps the indent and adds 4 spaces after ":" or "{"; Backspace in the indent
+// removes one level (4 spaces); Tab / Shift+Tab indent or unindent the line (or every selected line); "}" goes back
+// one level by itself.
+function editorKeys(e, ta) {
+  const v = ta.value, s = ta.selectionStart, end = ta.selectionEnd;
+  const lineStart = v.lastIndexOf("\n", s - 1) + 1;
+  const before = v.slice(lineStart, s);
+  const indent = (v.slice(lineStart).match(/^ */) || [""])[0];
+  if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    let add = before.match(/^ */)[0];
+    if (/[:{\[(]\s*$/.test(before)) add += "    ";
+    ta.setRangeText("\n" + add, s, end, "end");
+  } else if (e.key === "Tab") {
+    e.preventDefault();
+    const blockStart = lineStart, blockEnd = v.indexOf("\n", end) === -1 ? v.length : v.indexOf("\n", end);
+    const lines = v.slice(blockStart, blockEnd).split("\n");
+    if (!e.shiftKey && s === end) { ta.setRangeText("    ", s, end, "end"); return; }
+    const out = lines.map((l) => (e.shiftKey ? l.replace(/^ {1,4}/, "") : "    " + l)).join("\n");
+    ta.setRangeText(out, blockStart, blockEnd, "select");
+  } else if (e.key === "Backspace" && s === end && before.length > 0 && /^ +$/.test(before)) {
+    e.preventDefault();
+    const cut = before.length % 4 || 4;
+    ta.setRangeText("", s - cut, s, "end");
+  } else if (e.key === "}" && /^ +$/.test(before) && before.length >= 4) {
+    e.preventDefault();
+    ta.setRangeText(before.slice(4) + "}", lineStart, s, "end");
   }
 }
 
