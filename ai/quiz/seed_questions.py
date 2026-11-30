@@ -455,6 +455,144 @@ for k, (fn, topics, title, task, rules, sol, tmpl, args, expl) in enumerate(TS):
     coding("ts", "scratch" if k % 2 == 0 else "fill", topics, title + " (2)", task, rules, fn, sol, tmpl, sig,
            list(reversed(args)), expl)
 
+# ---------------------------------------------------------------- PREVIEW: writing tests (Python) and SQL
+# Written in English with the Turkish text alongside (q["tr"]). Shown only when picked on purpose
+# ("Write tests" type, "SQL" language): these topics are not taught yet.
+def testwrite(title, task, rules, fn, solution, mutants, args_list, explanation, tr):
+    tests = [{"args": a, "expected": None} for a in args_list]
+    for t, r in zip(tests, quiz_app.run_tests("python", solution, fn, tests)):
+        t["expected"] = r["got"]
+    OUT.append({"id": qid("testwrite", solution), "qtype": "testwrite", "lang": "python", "topics": ["C00", "K01"],
+                "title": title, "task": task, "rules": rules, "function_name": fn, "solution": solution,
+                "mutants": mutants, "tests": tests, "explanation": explanation, "tr": tr, "tries": 0})
+
+
+def sqlq(title, task, rules, schema, solution, explanation, tr):
+    OUT.append({"id": qid("sql", solution), "qtype": "query", "lang": "sql", "topics": ["D00"], "title": title,
+                "task": task, "rules": rules, "schema": schema, "solution": solution, "explanation": explanation,
+                "tr": tr, "tries": 0})
+
+
+testwrite("Test the error counter", "count_errors(lines) returns how many lines start with ERROR (after strip).",
+          ["['ERROR db', 'INFO ok'] -> 1", "[] -> 0", "['  ERROR x'] -> 1 (spaces at the start do not matter)"],
+          "count_errors",
+          "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.strip().startswith('ERROR'):\n            count += 1\n    return count",
+          ["def count_errors(lines):\n    count = 0\n    for line in lines:\n        if line.startswith('ERROR'):\n            count += 1\n    return count",
+           "def count_errors(lines):\n    count = 0\n    for line in lines:\n        if 'ERROR' in line:\n            count += 1\n    return count",
+           "def count_errors(lines):\n    count = 1\n    for line in lines:\n        if line.strip().startswith('ERROR'):\n            count += 1\n    return count"],
+          [[["ERROR db", "INFO ok"]], [[]], [["  ERROR x"]], [["INFO no ERROR"]]],
+          "Bug 1 forgets strip (misses '  ERROR x'). Bug 2 uses 'in' (counts 'INFO no ERROR'). Bug 3 starts the counter at 1 (empty list gives 1).",
+          {"title": "Hata sayacini test et", "task": "count_errors(lines) ERROR ile baslayan satir sayisini dondurur (strip sonrasi).",
+           "rules": ["['ERROR db', 'INFO ok'] -> 1", "[] -> 0", "['  ERROR x'] -> 1 (bastaki bosluk onemsiz)"],
+           "explanation": "1. hata strip'i unutur. 2. hata 'in' kullanir ('INFO no ERROR' sayilir). 3. hata sayaci 1'den baslatir (bos liste 1 verir)."})
+testwrite("Test the low-battery finder", "first_low(lines) returns the index of the FIRST line 'device,battery' with battery below 20, or -1.",
+          ["['a,55', 'b,12'] -> 1", "['a,20'] -> -1 (exactly 20 is not low)", "[] -> -1"], "first_low",
+          "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return index\n    return -1",
+          ["def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) <= 20:\n            return index\n    return -1",
+           "def first_low(lines):\n    found = -1\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            found = index\n    return found",
+           "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return index\n        return -1\n    return -1"],
+          [[["a,55", "b,12"]], [["a,20"]], [[]], [["a,5", "b,3"]], [["a,50", "b,40", "c,1"]]],
+          "Bug 1 uses <= (20 counts as low). Bug 2 returns the LAST low line. Bug 3 has return -1 inside the loop (only looks at the first line).",
+          {"title": "Dusuk pil bulucuyu test et", "task": "first_low(lines) pili 20'nin altindaki ILK 'cihaz,pil' satirinin sirasini dondurur, yoksa -1.",
+           "rules": ["['a,55', 'b,12'] -> 1", "['a,20'] -> -1 (tam 20 dusuk degil)", "[] -> -1"],
+           "explanation": "1. hata <= kullanir (20 dusuk sayilir). 2. hata SON dusuk satiri dondurur. 3. hatada return -1 dongunun icinde (sadece ilk satira bakar)."})
+testwrite("Test the unique IDs", "unique_ids(ids) returns IDs without duplicates, first-seen order, spaces removed.",
+          ["['cam', 'tab', 'cam'] -> ['cam', 'tab']", "[' a', 'a '] -> ['a']", "[] -> []"], "unique_ids",
+          "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id not in seen:\n            seen.append(device_id)\n    return seen",
+          ["def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        if device_id not in seen:\n            seen.append(device_id)\n    return seen",
+           "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        seen.append(device_id)\n    return seen",
+           "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id not in seen:\n            seen.append(device_id)\n    return seen[::-1]"],
+          [[["cam", "tab", "cam"]], [[" a", "a "]], [[]], [["x", "y"]]],
+          "Bug 1 forgets strip. Bug 2 keeps duplicates. Bug 3 returns the list reversed (order is wrong).",
+          {"title": "Tekrarsiz ID'leri test et", "task": "unique_ids(ids) ID'leri tekrarsiz, ilk gorulme sirasiyla, bosluksuz dondurur.",
+           "rules": ["['cam', 'tab', 'cam'] -> ['cam', 'tab']", "[' a', 'a '] -> ['a']", "[] -> []"],
+           "explanation": "1. hata strip'i unutur. 2. hata tekrarlari birakir. 3. hata listeyi ters dondurur (sira yanlis)."})
+testwrite("Test all-passed", "all_passed(results) returns True if every result is PASS (spaces and case do not matter). Empty list: True.",
+          ["['PASS', 'pass'] -> True", "['PASS', 'FAIL'] -> False", "[] -> True"], "all_passed",
+          "def all_passed(results):\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return False\n    return True",
+          ["def all_passed(results):\n    for result in results:\n        if result != 'PASS':\n            return False\n    return True",
+           "def all_passed(results):\n    if len(results) == 0:\n        return False\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return False\n    return True",
+           "def all_passed(results):\n    for result in results:\n        if result.strip().upper() == 'PASS':\n            return True\n    return False"],
+          [[["PASS", "pass"]], [["PASS", "FAIL"]], [[]], [[" pass "]], [["FAIL", "PASS"]]],
+          "Bug 1 does not clean case/spaces. Bug 2 says False for an empty list. Bug 3 returns True at the first PASS (pattern A turned upside down).",
+          {"title": "Hepsi gecti mi'yi test et", "task": "all_passed(results) her sonuc PASS ise True dondurur (bosluk/harf onemsiz). Bos liste: True.",
+           "rules": ["['PASS', 'pass'] -> True", "['PASS', 'FAIL'] -> False", "[] -> True"],
+           "explanation": "1. hata harf/bosluk temizlemez. 2. hata bos listeye False der. 3. hata ilk PASS'te True dondurur (kalip A ters cevrilmis)."})
+testwrite("Test the total time per job", "total_ms(lines) returns a dict with each job's total milliseconds. Line: 'job,ms'.",
+          ["['a,5', 'a,7'] -> {'a': 12}", "[] -> {}"], "total_ms",
+          "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, 0) + int(ms)\n    return totals",
+          ["def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = int(ms)\n    return totals",
+           "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, 0) + 1\n    return totals",
+           "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, 1) + int(ms)\n    return totals"],
+          [[["a,5", "a,7"]], [[]], [["smoke,120", "nightly,300", "smoke,80"]]],
+          "Bug 1 keeps only the last time (no sum). Bug 2 counts lines instead of adding ms. Bug 3 starts each job at 1.",
+          {"title": "Job basina toplam sureyi test et", "task": "total_ms(lines) her job'in toplam milisaniyesini sozluk olarak dondurur. Satir: 'job,ms'.",
+           "rules": ["['a,5', 'a,7'] -> {'a': 12}", "[] -> {}"],
+           "explanation": "1. hata sadece son sureyi tutar (toplamaz). 2. hata ms yerine satir sayar. 3. hata her job'i 1'den baslatir."})
+testwrite("Test the palindrome check", "is_palindrome(word) returns True if the word reads the same backwards after strip and lower.",
+          ["'Level' -> True", "'abc' -> False", "' abba' -> True"], "is_palindrome",
+          "def is_palindrome(word):\n    clean = word.strip().lower()\n    return clean == clean[::-1]",
+          ["def is_palindrome(word):\n    return word == word[::-1]",
+           "def is_palindrome(word):\n    clean = word.lower()\n    return clean == clean[::-1]",
+           "def is_palindrome(word):\n    clean = word.strip().lower()\n    return clean[0] == clean[-1]"],
+          [["Level"], ["abc"], [" abba"], ["abca"], ["Noon"]],
+          "Bug 1 does not normalize (Level fails). Bug 2 forgets strip. Bug 3 compares only the first and last letter ('abca' looks like a palindrome).",
+          {"title": "Palindrom kontrolunu test et", "task": "is_palindrome(word) strip ve lower sonrasi kelime tersiyle ayniysa True dondurur.",
+           "rules": ["'Level' -> True", "'abc' -> False", "' abba' -> True"],
+           "explanation": "1. hata normallestirmez (Level kalir). 2. hata strip'i unutur. 3. hata sadece ilk ve son harfe bakar ('abca' palindrom gibi gorunur)."})
+
+RUNS = ("CREATE TABLE test_runs (id INTEGER PRIMARY KEY, test_name TEXT, status TEXT, duration_ms INTEGER, device TEXT);\n"
+        "INSERT INTO test_runs (test_name, status, duration_ms, device) VALUES\n"
+        " ('login', 'PASS', 1200, 'tablet-1'), ('login', 'FAIL', 900, 'phone-1'), ('sync', 'PASS', 3400, 'tablet-1'),\n"
+        " ('sync', 'PASS', 3100, 'phone-1'), ('boot', 'FAIL', 15000, 'cam-2'), ('boot', 'PASS', 14000, 'tablet-1'),\n"
+        " ('search', 'PASS', 800, 'phone-1'), ('search', 'FAIL', 950, 'cam-2');")
+DEVICES_SQL = ("CREATE TABLE devices (name TEXT PRIMARY KEY, model TEXT, battery INTEGER, online INTEGER);\n"
+               "CREATE TABLE builds (id INTEGER PRIMARY KEY, device_name TEXT, version TEXT, result TEXT);\n"
+               "INSERT INTO devices VALUES ('tablet-1', 'Tab S9', 55, 1), ('phone-1', 'Pixel 8', 12, 1), ('cam-2', 'Cam X', 8, 0), ('panel-3', 'Panel 10', 90, 1);\n"
+               "INSERT INTO builds (device_name, version, result) VALUES ('tablet-1', '2.4.0', 'PASS'), ('phone-1', '2.4.0', 'FAIL'),\n"
+               " ('cam-2', '2.4.0', 'FAIL'), ('tablet-1', '2.4.1', 'PASS'), ('panel-3', '2.4.1', 'PASS');")
+sqlq("Failed runs", "Return the test_name and device of every FAIL run.", ["Table: test_runs", "Any order"], RUNS,
+     "SELECT test_name, device FROM test_runs WHERE status = 'FAIL'",
+     "WHERE keeps only the rows that match. Text values go in single quotes: status = 'FAIL'.",
+     {"title": "Basarisiz kosular", "task": "Her FAIL kosusunun test_name ve device bilgisini dondur.", "rules": ["Tablo: test_runs", "Sira onemsiz"],
+      "explanation": "WHERE sadece uyan satirlari tutar. Yazi degerleri tek tirnak icinde: status = 'FAIL'."})
+sqlq("Slowest first", "Return test_name and duration_ms of all runs, slowest first.", ["Table: test_runs", "Order: duration_ms from big to small"], RUNS,
+     "SELECT test_name, duration_ms FROM test_runs ORDER BY duration_ms DESC",
+     "ORDER BY sorts the rows; DESC means big to small (ASC, the default, is small to big).",
+     {"title": "En yavas once", "task": "Butun kosularin test_name ve duration_ms degerini en yavastan baslayarak dondur.", "rules": ["Tablo: test_runs", "Sira: duration_ms buyukten kucuge"],
+      "explanation": "ORDER BY satirlari siralar; DESC buyukten kucuge demek (varsayilan ASC kucukten buyuge)."})
+sqlq("Fails per test", "Return each test_name with how many times it failed (column name: fails).", ["Table: test_runs", "Only tests that failed at least once", "Any order"], RUNS,
+     "SELECT test_name, COUNT(*) AS fails FROM test_runs WHERE status = 'FAIL' GROUP BY test_name",
+     "This is the counter pattern in SQL: WHERE picks FAIL rows, GROUP BY makes one group per test, COUNT(*) counts each group.",
+     {"title": "Test basina hata", "task": "Her test_name'i kac kez FAIL oldugu ile dondur (sutun adi: fails).", "rules": ["Tablo: test_runs", "Sadece en az bir kez FAIL olan testler", "Sira onemsiz"],
+      "explanation": "Bu, SQL'deki sayac kalibi: WHERE FAIL satirlari secer, GROUP BY her test icin bir grup yapar, COUNT(*) her grubu sayar."})
+sqlq("Average time per device", "Return each device with its average duration_ms (column name: avg_ms).", ["Table: test_runs", "Any order"], RUNS,
+     "SELECT device, AVG(duration_ms) AS avg_ms FROM test_runs GROUP BY device",
+     "GROUP BY device makes one row per device; AVG() takes the average inside each group.",
+     {"title": "Cihaz basina ortalama sure", "task": "Her cihazi ortalama duration_ms degeriyle dondur (sutun adi: avg_ms).", "rules": ["Tablo: test_runs", "Sira onemsiz"],
+      "explanation": "GROUP BY device her cihaz icin bir satir yapar; AVG() her grubun ortalamasini alir."})
+sqlq("Low battery devices", "Return the name and battery of online devices with battery below 20.", ["Table: devices (online: 1 = yes, 0 = no)", "Any order"], DEVICES_SQL,
+     "SELECT name, battery FROM devices WHERE battery < 20 AND online = 1",
+     "AND needs both conditions. cam-2 has a low battery but is offline, so it is not in the result.",
+     {"title": "Pili dusuk cihazlar", "task": "Pili 20'nin altinda olan ve online olan cihazlarin name ve battery bilgisini dondur.", "rules": ["Tablo: devices (online: 1 = evet, 0 = hayir)", "Sira onemsiz"],
+      "explanation": "AND iki sartin ikisini de ister. cam-2'nin pili dusuk ama offline, o yuzden sonucta yok."})
+sqlq("Builds with device model", "Return the device_name, model and result of every build of version 2.4.0.", ["Tables: builds, devices (builds.device_name = devices.name)", "Any order"], DEVICES_SQL,
+     "SELECT builds.device_name, devices.model, builds.result FROM builds JOIN devices ON builds.device_name = devices.name WHERE builds.version = '2.4.0'",
+     "JOIN puts two tables side by side where the ON condition matches. Write table.column so it is clear which table a column comes from.",
+     {"title": "Cihaz modeliyle build'ler", "task": "2.4.0 surumundeki her build icin device_name, model ve result dondur.", "rules": ["Tablolar: builds, devices (builds.device_name = devices.name)", "Sira onemsiz"],
+      "explanation": "JOIN, ON sarti uyan yerde iki tabloyu yan yana koyar. Sutunun hangi tablodan geldigi belli olsun diye tablo.sutun yaz."})
+sqlq("How many runs", "Return how many runs each status has (columns: status, runs), most runs first.", ["Table: test_runs", "Order: runs from big to small"], RUNS,
+     "SELECT status, COUNT(*) AS runs FROM test_runs GROUP BY status ORDER BY runs DESC",
+     "GROUP BY status gives one row for PASS and one for FAIL; ORDER BY runs DESC puts the bigger count first.",
+     {"title": "Kac kosu", "task": "Her status'un kac kosusu oldugunu dondur (sutunlar: status, runs), en cok olan once.", "rules": ["Tablo: test_runs", "Sira: runs buyukten kucuge"],
+      "explanation": "GROUP BY status PASS ve FAIL icin birer satir verir; ORDER BY runs DESC buyuk sayiyi once koyar."})
+sqlq("Devices that never failed", "Return the names of devices that have no FAIL build.", ["Tables: devices, builds", "Any order"], DEVICES_SQL,
+     "SELECT name FROM devices WHERE name NOT IN (SELECT device_name FROM builds WHERE result = 'FAIL')",
+     "The inner SELECT finds devices with a FAIL; NOT IN keeps the others. Same idea as 'not in' in Python.",
+     {"title": "Hic FAIL olmayan cihazlar", "task": "Hic FAIL build'i olmayan cihazlarin adlarini dondur.", "rules": ["Tablolar: devices, builds", "Sira onemsiz"],
+      "explanation": "Icteki SELECT FAIL'i olan cihazlari bulur; NOT IN digerlerini tutar. Python'daki 'not in' ile ayni fikir."})
+
+
 # ---------------------------------------------------------------- verify everything, write seed.json
 good, bad = [], []
 seen = set()
@@ -481,6 +619,10 @@ def en(text):
 
 final = []
 for q, _ in good:
+    if q.get("tr"):                       # written in English already, Turkish given by hand
+        q["id"] = q["id"].replace("seed-", "seeden-")
+        final.append(q)
+        continue
     tr = {k: q[k] for k in ("title", "question", "task", "rules", "explanation", "options") if q.get(k)}
     for k in ("title", "question", "task", "explanation"):
         if q.get(k):

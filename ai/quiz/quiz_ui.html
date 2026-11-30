@@ -36,6 +36,16 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .quick { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .quick button { font-size:12px; padding:4px 8px; }
 .ac { min-height:22px; font:13px ui-monospace,Menlo,monospace; color:var(--soft); margin-top:4px; }
 .ac b { color:var(--ink); background:color-mix(in srgb, var(--acc) 30%, var(--card)); padding:1px 5px; border-radius:6px; }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; border-bottom:1px solid var(--line); padding-bottom:10px; }
+.tabs button { border-radius:999px; padding:6px 14px; }
+.tabs button[aria-selected="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.badge { display:inline-block; min-width:18px; padding:0 6px; border-radius:999px; background:var(--bad); color:#fff; font-size:12px; margin-left:4px; }
+.review-tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--acc) 30%, var(--card)); margin-left:6px; }
+.timer { font:600 15px ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:8px; background:color-mix(in srgb, var(--acc) 25%, var(--card)); }
+.timer.late { background:color-mix(in srgb, var(--bad) 30%, var(--card)); }
+.grid { width:100%; border-collapse:collapse; font-size:14px; } .grid td, .grid th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+.lp textarea { min-height:200px; background:var(--card); color:var(--ink); border:1px solid var(--line); font-family:inherit; font-size:15px; }
+.pre-wrap { white-space:pre-wrap; }
 .loginbox { max-width:360px; margin:60px auto; display:flex; flex-direction:column; gap:12px; }
 .loginbox input { font:inherit; padding:9px 11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
 button.link { border:0; background:none; padding:0 4px; color:var(--soft); text-decoration:underline; font-size:14px; }
@@ -87,6 +97,16 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
 </form>
 <div id="app">
 <main>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="practice" aria-selected="true">Practice</button>
+    <button role="tab" data-tab="mistakes">Mistakes <span class="badge" id="mbadge" hidden></span></button>
+    <button role="tab" data-tab="interview">Interview mode</button>
+    <button role="tab" data-tab="lp">Leadership Principles</button>
+    <button role="tab" data-tab="review">My review</button>
+    <button role="tab" data-tab="admin" id="admintab" hidden>Admin</button>
+  </nav>
+  <section class="card" id="panel" hidden></section>
+  <div id="practice">
   <div class="controls">
     <label>Type
       <select id="qtype">
@@ -95,6 +115,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
         <option value="mcq">Multiple choice</option>
         <option value="fill">Fill in the blanks</option>
         <option value="scratch">Write from scratch</option>
+        <option value="testwrite">Write tests (preview)</option>
       </select></label>
     <label>Language
       <select id="lang">
@@ -103,10 +124,12 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
         <option value="python">Python</option>
         <option value="ts">TypeScript</option>
         <option value="concept">Concept (Playwright, Git, testing)</option>
+        <option value="sql">SQL (preview)</option>
       </select></label>
     <label>Focus topic
       <select id="focus"><option value="">Any</option></select></label>
     <button class="main" id="go">New question</button>
+    <span class="timer" id="timer" hidden></span>
   </div>
   <div class="layout">
   <div class="card" id="q"><div class="empty">Smart mode is the recommended mode: it puts new, due and weak topics first, mixes Python and TypeScript, and picks the question type from how well the topic is going.<br><br>Press "New question". Didn't understand something? Press "Türkçe" on the question.</div></div>
@@ -123,6 +146,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
     </div>
     <div class="chatin"><textarea id="ask" placeholder="Type your question, Enter to send"></textarea><button class="main" id="send">Send</button></div>
   </aside>
+  </div>
   </div>
 </main>
 </div>
@@ -160,6 +184,7 @@ async function start() {
   const me = await api("/api/me");
   $("login").hidden = true; $("app").hidden = false;
   $("who").textContent = me.name;
+  $("admintab").hidden = !me.admin;
   if (!me.can_run_code) {           // no sandbox on the server: only questions that run no code
     for (const v of ["fill", "scratch", "random"]) $("qtype").querySelector(`option[value="${v}"]`)?.remove();
   }
@@ -175,6 +200,7 @@ async function loadStats() {
   try {
     const s = await api("/api/stats");
     const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} ${w.rate}%`).join(", ") : "none";
+    $("mbadge").hidden = !s.mistakes_due; $("mbadge").textContent = s.mistakes_due || "";
     $("stats").innerHTML = `Today <b>${s.today_correct}/${s.today}</b> · Streak <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Weak: <b>${esc(weak)}</b> · Ready: <b>${s.bank}</b>`;
   } catch (e) { $("stats").textContent = ""; }
 }
@@ -187,20 +213,26 @@ async function loadTopics() {
 }
 
 async function newQ() {
+  if (iv && iv.start && !iv.answered) ivRecord(false);      // skipped in an interview = not answered
+  if (iv && iv.done) { ivFinish(); return; }
   $("go").disabled = true;
   $("q").innerHTML = `<div class="empty"><span class="spin"></span>Preparing and checking a question…</div>`;
   try {
-    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en", prev: cur ? cur.id : null });
+    const body = iv ? { qtype: "auto", lang: "auto", focus: null, qlang: "en" }
+                    : { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" };
+    cur = await api("/api/question", body);
     trOn = false; trd = null; render();
+    if (iv) ivStartQuestion();
   } catch (e) { $("q").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   $("go").disabled = false;
 }
 
 function render() {
-  const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Concept" }[q.lang];
-  const typeName = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch" }[q.qtype];
+  const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Concept", sql: "SQL" }[q.lang];
+  const typeName = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch",
+                     testwrite: "Write tests", query: "SQL query" }[q.qtype];
   talk = []; $("msgs").innerHTML = `<div class="note">Ask anything about this question.</div>`;
-  let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · topics: ${esc(q.topics.join(", "))}</div>
+  let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · topics: ${esc(q.topics.join(", "))}${q.review ? '<span class="review-tag">Review of a past mistake</span>' : ""}${iv ? ` · <b>Interview ${iv.i + 1}/${iv.n}</b>` : ""}</div>
            <div><button id="trbtn" title="Show the texts in Turkish. Code stays the same.">Türkçe</button>
            <button id="bad" title="Saves the question for review, does not count as wrong, brings a new one">Report question</button></div></div>
            <h2 id="t_title"></h2>`;
@@ -210,6 +242,8 @@ function render() {
     h += `<div class="opts">` + q.options.map((o, i) => `<button data-i="${i}"></button>`).join("") + `</div><div id="fb"></div>`;
   } else {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
+    if (q.qtype === "query") h += `<p class="note">Database (SQLite):</p><pre>${esc(q.schema)}</pre>`;
+    if (q.qtype === "testwrite") h += `<p class="note">Write <b>test_</b> functions with <b>assert</b>. A good test file passes on the correct ${esc(q.function_name)} and fails on each of the ${q.bugs} hidden buggy versions.</p>`;
     if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
     h += (useMonaco() ? `<div id="editor"></div>` : `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea><div class="ac" id="ac"></div>`)
       + `<div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Tab completes · drag the bottom edge to make the editor taller</span></div><div id="fb"></div>`;
@@ -267,10 +301,10 @@ if (window.require && window.require.config) {
   }, () => {});
 }
 function makeEditor(q) {
-  if (ed) { ed.dispose(); ed = null; }
+  if (ed) { const old = ed.getModel(); ed.dispose(); if (old) old.dispose(); ed = null; }
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   ed = monaco.editor.create($("editor"), {
-    value: q.starter, language: q.lang === "ts" ? "typescript" : "python", theme: dark ? "vs-dark" : "vs",
+    value: q.starter, language: { ts: "typescript", sql: "sql" }[q.lang] || "python", theme: dark ? "vs-dark" : "vs",
     fontSize: 15, minimap: { enabled: false }, automaticLayout: true, scrollBeyondLastLine: false,
     tabSize: q.lang === "ts" ? 2 : 4, insertSpaces: true, tabCompletion: "on", wordBasedSuggestions: "currentDocument",
     quickSuggestions: { other: true, comments: false, strings: false }, renderLineHighlight: "line",
@@ -381,6 +415,7 @@ async function loadTr() {      // ask again after an answer so the explanation c
   trd = await api("/api/translate", { id: cur.id });
 }
 async function toggleTr() {
+  if (iv) iv.help = true;
   if (trOn) { trOn = false; texts(); return; }
   const b = $("trbtn"); b.disabled = true; b.textContent = "…";
   try { await loadTr(); trOn = true; } catch (e) { alertNote(e.message); }
@@ -401,8 +436,10 @@ async function pick(i) {
   });
   $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Correct! ⚽" : "Not this time."}</div>`
     + (r.correct ? "" : `<p><b>Correct answer:</b> <code>${esc(r.answer_text)}</code></p>`)
+    + (r.mistake ? `<p class="note">${esc(r.mistake)}</p>` : "")
     + `<p class="note" id="t_expl"></p>` + nextBtn();
   await afterAnswer(r);
+  ivRecord(r.correct);
   bindNext(); loadStats();
 }
 
@@ -411,24 +448,36 @@ async function check() {
   try {
     const r = await api("/api/answer", { id: cur.id, code: getCode() });
     if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
-    let h = `<table class="res"><tr><th></th><th>input</th><th>expected</th><th>yours</th></tr>` + r.results.map((t) =>
-      `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
-    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "All tests passed! ⚽" : "Some tests failed."}</div>`;
+    let h = "";
+    if (r.rows) {          // test-writing
+      h = `<table class="res"><tr><th></th><th>check</th><th>detail</th></tr>` + r.rows.map((t) =>
+        `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${esc(t.case)}</td><td>${esc(t.detail || "")}</td></tr>`).join("") + `</table>`;
+    } else if (r.sql) {     // SQL
+      const tbl = (x) => x.error ? `<p class="note">${esc(x.error)}</p>` : `<table class="res"><tr>${(x.cols || []).map((c) => `<th>${esc(c)}</th>`).join("")}</tr>` +
+        (x.rows || []).slice(0, 12).map((row) => `<tr>${row.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("") + `</table>`;
+      h = `<p class="note">Expected${r.sql.ordered ? " (order matters)" : " (any order)"}:</p>${tbl(r.sql.expected)}<p class="note">Your result:</p>${tbl(r.sql.got)}`;
+    } else {
+      h = `<table class="res"><tr><th></th><th>input</th><th>expected</th><th>yours</th></tr>` + r.results.map((t) =>
+        `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
+    }
+    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "All checks passed! ⚽" : "Not yet."}</div>`;
+    if (r.mistake) h += `<p class="note">${esc(r.mistake)}</p>`;
     if (!r.correct && r.solution) h += `<p><b>Working solution:</b></p><pre>${esc(r.solution)}</pre>`;
     h += `<p class="note" id="t_expl"></p>`;
     if (!r.correct) h += `<p class="note">You can fix your code above and press "Check" again. The score counts your first try.</p>`;
     h += nextBtn();
     $("fb").innerHTML = h;
     await afterAnswer(r);
+    ivRecord(r.correct);
     bindNext(); loadStats();
   } catch (e) { $("fb").innerHTML = `<div class="verdict bad">${esc(e.message)}</div>`; }
   finally { $("check").disabled = false; }
 }
 
 function nextBtn() { return `<div class="row"><button class="main" id="next">Next question →</button><span class="note">or press Enter</span></div>`; }
-function bindNext() { const b = $("next"); if (b) { b.onclick = newQ; b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
+function bindNext() { const b = $("next"); if (b) { b.onclick = iv && iv.done ? ivFinish : newQ; if (iv && iv.done) b.textContent = "See my interview score →"; b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && $("next") && !["code", "ask"].includes(document.activeElement?.id) && !document.activeElement?.closest?.("#editor")) { e.preventDefault(); newQ(); }
+  if (e.key === "Enter" && $("next") && $("panel").hidden && !["code", "ask"].includes(document.activeElement?.id) && !document.activeElement?.closest?.("#editor")) { e.preventDefault(); $("next").click(); }
 });
 function warm() {
   api("/api/warm", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" }).catch(() => {});
@@ -442,6 +491,7 @@ function addMsg(who, text) {
 async function send(text) {
   text = (text ?? $("ask").value).trim();
   if (!text || !cur) return;
+  if (iv && !iv.done) { addMsg("ai", "Chat is off during interview mode, like a real interview. It comes back when the interview ends."); return; }
   $("ask").value = ""; addMsg("me", text); talk.push({ role: "user", content: text });
   const wait = addMsg("ai", "thinking…"); $("send").disabled = true;
   try {
@@ -483,6 +533,145 @@ function restore() {
     try { const v = localStorage.getItem("quiz_" + id); if (v !== null && [...$(id).options].some((o) => o.value === v)) $(id).value = v; } catch (e) {}
   }
 }
+// ---------- sections (tabs)
+function showTab(name, load = true) {
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  $("practice").hidden = name !== "practice"; $("panel").hidden = name === "practice";
+  if (load) ({ mistakes: showMistakes, interview: showInterview, lp: showLP, review: showReview, admin: showAdmin }[name] || (() => {}))();
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+const P = (html) => { $("panel").innerHTML = html; };
+
+// ---------- mistakes notebook
+async function showMistakes() {
+  P(`<div class="empty"><span class="spin"></span>Loading…</div>`);
+  try {
+    const m = await api("/api/mistakes");
+    P(`<h2>My mistakes</h2><p class="note">A question you get wrong comes back after 1, 3 and 7 days. Right 3 times in a row = learned and removed. Due ones come first in Practice, marked "Review of a past mistake".</p>
+       <p><b>${m.due}</b> due now · <b>${m.items.length}</b> in the notebook</p>
+       ${m.items.length ? `<table class="grid"><tr><th>topic</th><th>question</th><th>step</th><th>comes back</th></tr>` + m.items.map((x) =>
+         `<tr><td>${esc(x.topic)}</td><td>${esc(x.title)}</td><td>${esc(x.step)}</td><td>${x.due_in_days <= 0 ? "<b>now</b>" : "in " + x.due_in_days + " days"}</td></tr>`).join("") + `</table>` : `<p class="note">Empty. Nice.</p>`}
+       ${m.due ? `<div class="row"><button class="main" id="mgo">Practice due mistakes →</button></div>` : ""}`);
+    if ($("mgo")) $("mgo").onclick = () => { $("qtype").value = "auto"; $("lang").value = "auto"; $("focus").value = ""; showTab("practice"); newQ(); };
+  } catch (e) { P(`<p>${esc(e.message)}</p>`); }
+}
+
+// ---------- interview mode: 5 timed questions, no chat; score 60 right / 20 speed / 20 no help
+const TARGET = { mcq: 90, fill: 300, scratch: 600, testwrite: 600, query: 300 };
+let iv = null, ivTick = null;
+async function showInterview() {
+  let hist = [];
+  try { hist = (await api("/api/interview")).history; } catch (e) {}
+  P(`<h2>Interview mode</h2>
+     <p>5 questions in a row, with a clock for each (multiple choice 1.5 min, fill 5 min, write from scratch 10 min). Chat is off, like a real interview. The Türkçe button works but counts as help.</p>
+     <p class="note">Score: 60 points for right answers, 20 for right answers inside the time, 20 for right answers with no help. Same scoring as the lessons. Skipping a question counts as not answered.</p>
+     <div class="row"><button class="main" id="ivgo">Start the interview</button></div>
+     ${hist.length ? `<h3>Last scores</h3><table class="grid"><tr><th>date</th><th>score</th></tr>` + hist.map((x) => `<tr><td>${esc(x.date)}</td><td><b>${x.score}</b>/100</td></tr>`).join("") + `</table>` : ""}`);
+  $("ivgo").onclick = () => { iv = { i: 0, n: 5, items: [], done: false }; showTab("practice"); newQ(); };
+}
+function ivStartQuestion() {
+  iv.start = Date.now(); iv.help = false; iv.answered = false; iv.target = TARGET[cur.qtype] || 300;
+  clearInterval(ivTick); $("timer").hidden = false;
+  const draw = () => { const left = Math.round(iv.target - (Date.now() - iv.start) / 1000);
+    $("timer").textContent = (left < 0 ? "-" : "") + Math.floor(Math.abs(left) / 60) + ":" + String(Math.abs(left) % 60).padStart(2, "0");
+    $("timer").classList.toggle("late", left < 0); };
+  draw(); ivTick = setInterval(draw, 1000);
+}
+function ivRecord(correct) {
+  if (!iv || iv.answered) return;
+  iv.answered = true; clearInterval(ivTick);
+  const secs = Math.round((Date.now() - iv.start) / 1000);
+  iv.items.push({ title: cur.title, type: cur.qtype, correct: !!correct, secs, target: iv.target, help: iv.help });
+  iv.i += 1; if (iv.i >= iv.n) iv.done = true;
+}
+async function ivFinish() {
+  const items = iv.items, n = items.length || 1;
+  // like the lessons: speed and independence points only for right answers
+  const right = items.filter((x) => x.correct).length, fast = items.filter((x) => x.correct && x.secs <= x.target).length,
+        alone = items.filter((x) => x.correct && !x.help).length;
+  const score = Math.round(60 * right / n + 20 * fast / n + 20 * alone / n);
+  iv = null; clearInterval(ivTick); $("timer").hidden = true;
+  let hist = [];
+  try { hist = (await api("/api/interview", { score, items })).history; } catch (e) {}
+  showTab("interview", false);
+  P(`<h2>Interview score: ${score}/100</h2>
+     <p>Right: <b>${right}/${n}</b> (${Math.round(60 * right / n)} pts) · In time: <b>${fast}/${n}</b> (${Math.round(20 * fast / n)} pts) · No help: <b>${alone}/${n}</b> (${Math.round(20 * alone / n)} pts)</p>
+     <table class="grid"><tr><th>question</th><th>type</th><th>result</th><th>time</th></tr>` + items.map((x) =>
+       `<tr><td>${esc(x.title)}</td><td>${esc(x.type)}</td><td>${x.correct ? "✅" : "❌"}${x.help ? " (help)" : ""}</td><td>${Math.floor(x.secs / 60)}:${String(x.secs % 60).padStart(2, "0")} / ${x.target / 60} min</td></tr>`).join("") + `</table>
+     <div class="row"><button class="main" id="ivagain">Another interview</button></div>
+     ${hist.length > 1 ? `<p class="note">Last scores: ${hist.map((x) => x.score).join(", ")}</p>` : ""}`);
+  $("ivagain").onclick = () => { iv = { i: 0, n: 5, items: [], done: false }; showTab("practice"); newQ(); };
+}
+
+// ---------- Leadership Principles practice (STAR answers, English feedback)
+async function showLP() {
+  P(`<div class="empty"><span class="spin"></span>Loading…</div>`);
+  const d = await api("/api/lp/prompts");
+  P(`<h2>Leadership Principles</h2><p class="note">Pick a question, write your story in English with STAR: Situation, Task, Action, Result. You get a score and concrete tips.</p>
+     <div class="lp"><label>Question <select id="lpq">${d.prompts.map((x) => `<option value="${x.id}">${esc(x.principle)}${x.best ? " (best " + x.best + "/10)" : ""}</option>`).join("")}</select></label>
+     <p id="lptext"></p><textarea id="lpans" placeholder="Situation: ... Task: ... Action: ... Result: ..."></textarea>
+     <div class="row"><button class="main" id="lpgo">Get feedback</button><button id="lptr">Türkçe</button></div><div id="lpfb"></div></div>`);
+  const sync = () => { $("lptext").innerHTML = "<b>" + esc(d.prompts.find((x) => x.id === $("lpq").value).question) + "</b>"; };
+  $("lpq").onchange = sync; sync();
+  $("lpgo").onclick = async () => {
+    $("lpgo").disabled = true; $("lpfb").innerHTML = `<p class="note"><span class="spin"></span>Reading your answer…</p>`;
+    try {
+      const f = await api("/api/lp/feedback", { prompt_id: $("lpq").value, answer: $("lpans").value });
+      const star = f.star || {}; const tick = (k) => (star[k] ? "✅" : "❌") + " " + k;
+      const list = (a) => (Array.isArray(a) ? a : []).map((x) => `<li>${esc(x)}</li>`).join("");
+      $("lpfb").innerHTML = `<h3>Score: ${esc(f.score)}/10</h3><p>${["situation", "task", "action", "result"].map(tick).join(" · ")}</p>
+        <p><b>Strong:</b></p><ul>${list(f.strengths)}</ul><p><b>Improve:</b></p><ul>${list(f.improve)}</ul>
+        ${f.english && f.english.length ? `<p><b>Better English:</b></p><ul>${list(f.english)}</ul>` : ""}
+        ${f.better_opening ? `<p><b>Stronger first sentence:</b> ${esc(f.better_opening)}</p>` : ""}`;
+    } catch (e) { $("lpfb").innerHTML = `<p class="verdict bad">${esc(e.message)}</p>`; }
+    $("lpgo").disabled = false;
+  };
+  $("lptr").onclick = async () => {
+    const box = $("lpfb"); if (!box.textContent.trim()) return;
+    $("lptr").disabled = true;
+    try { const t = await api("/api/translate-text", { text: box.innerText }); box.innerHTML = `<div class="pre-wrap">${esc(t.text)}</div>`; } catch (e) {}
+    $("lptr").disabled = false;
+  };
+}
+
+// ---------- my review
+async function showReview() {
+  P(`<div class="empty"><span class="spin"></span>Looking at your answers…</div>`);
+  try {
+    const r = await api("/api/review", {});
+    P(`<h2>My review</h2><div class="pre-wrap" id="revtext">${esc(r.text)}</div>
+       <div class="row"><button id="revtr">Türkçe</button><button class="main" id="revgo">Practise my weakest topic →</button></div>
+       ${r.topics.length ? `<h3>By topic (worst first)</h3><table class="grid"><tr><th>topic</th><th>right first try</th><th>questions</th><th>open mistakes</th><th>last</th></tr>` +
+         r.topics.map((x) => `<tr><td>${esc(x.topic)} · ${esc(x.name)}</td><td><b>${x.rate}%</b></td><td>${x.n}</td><td>${x.open_mistakes}</td><td>${x.days_ago} days ago</td></tr>`).join("") + `</table>` : ""}`);
+    let tr = null, on = false;
+    $("revtr").onclick = async () => {
+      if (!tr) { $("revtr").disabled = true; try { tr = (await api("/api/translate-text", { text: r.text })).text; } catch (e) { $("revtr").disabled = false; return; } $("revtr").disabled = false; }
+      on = !on; $("revtext").textContent = on ? tr : r.text; $("revtr").textContent = on ? "English" : "Türkçe";
+    };
+    const weakest = (r.topics.find((x) => x.n >= 2) || {}).topic;
+    $("revgo").hidden = !weakest;
+    $("revgo").onclick = () => { if ([...$("focus").options].some((o) => o.value === weakest)) $("focus").value = weakest; $("qtype").value = "auto"; $("lang").value = "auto"; showTab("practice"); newQ(); };
+  } catch (e) { P(`<p>${esc(e.message)}</p>`); }
+}
+
+// ---------- admin
+async function showAdmin() {
+  P(`<div class="empty"><span class="spin"></span>Loading…</div>`);
+  try {
+    const a = await api("/api/admin/overview");
+    P(`<h2>Admin</h2><p class="note">Bank: <b>${a.bank}</b> questions · Code sandbox: <b>${a.sandbox ? "ON" : "OFF"}</b> · Add users on the server: <code>sudo ryanai-quiz-user add &lt;name&gt;</code></p>
+       <h3>Users</h3><table class="grid"><tr><th>name</th><th>questions</th><th>this week</th><th>right this week</th><th>open mistakes</th><th>last active</th></tr>` +
+       a.users.map((x) => `<tr><td>${esc(x.name)}${x.admin ? " (admin)" : ""}</td><td>${x.total}</td><td>${x.week}</td><td>${x.week_rate === null ? "-" : x.week_rate + "%"}</td><td>${x.open_mistakes}</td><td>${esc(x.last)}</td></tr>`).join("") + `</table>
+       <h3>Reported questions (${a.reports.length})</h3>` + (a.reports.length ? a.reports.map((x) => `<div class="card" style="margin:10px 0">
+         <div class="meta">${esc(x.date)} · ${esc(x.user)} · ${esc(x.type)}</div><b>${esc(x.title)}</b><p>${esc(x.question)}</p>${x.code ? `<pre>${esc(x.code)}</pre>` : ""}
+         ${x.note ? `<p class="note">Note: ${esc(x.note)}</p>` : ""}
+         <div class="row"><button data-r="${x.id}" data-a="remove">Remove from bank</button><button data-r="${x.id}" data-a="dismiss">Question is fine</button></div></div>`).join("") : `<p class="note">None.</p>`));
+    document.querySelectorAll("#panel button[data-r]").forEach((b) => b.onclick = async () => {
+      b.disabled = true; try { await api(`/api/admin/report/${b.dataset.r}/${b.dataset.a}`, {}); } catch (e) {} showAdmin();
+    });
+  } catch (e) { P(`<p>${esc(e.message)}</p>`); }
+}
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("go").onclick = newQ;
 $("login").addEventListener("submit", doLogin);

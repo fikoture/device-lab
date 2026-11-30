@@ -153,8 +153,18 @@ def db() -> sqlite3.Connection:
         con.execute("""CREATE TABLE IF NOT EXISTS seen (user_id INTEGER, qid TEXT, state TEXT, later REAL,
             PRIMARY KEY (user_id, qid))""")
         con.execute("CREATE TABLE IF NOT EXISTS reports (ts REAL, qid TEXT, note TEXT, data TEXT)")
-        if "user_id" not in [r[1] for r in con.execute("PRAGMA table_info(reports)").fetchall()]:
+        # mistakes notebook: a wrong first try comes back after 1, 3 and 7 days until it is right 3 times
+        con.execute("""CREATE TABLE IF NOT EXISTS mistakes (user_id INTEGER, qid TEXT, topic TEXT, title TEXT,
+            stage INTEGER, due REAL, created REAL, PRIMARY KEY (user_id, qid))""")
+        con.execute("""CREATE TABLE IF NOT EXISTS interviews (id INTEGER PRIMARY KEY, user_id INTEGER, ts REAL,
+            score INTEGER, data TEXT)""")
+        con.execute("""CREATE TABLE IF NOT EXISTS lp_answers (id INTEGER PRIMARY KEY, user_id INTEGER, ts REAL,
+            prompt_id TEXT, answer TEXT, feedback TEXT, score INTEGER)""")
+        rcols = [r[1] for r in con.execute("PRAGMA table_info(reports)").fetchall()]
+        if "user_id" not in rcols:
             con.execute("ALTER TABLE reports ADD COLUMN user_id INTEGER")
+        if "done" not in rcols:
+            con.execute("ALTER TABLE reports ADD COLUMN done INTEGER DEFAULT 0")
         con.commit()
         _db_ready["done"] = True
     return con
@@ -345,6 +355,66 @@ def run_tests(lang: str, code: str, fn: str, tests: List[Dict[str, Any]]) -> Lis
     return results
 
 
+def run_testwrite(impl: str, user_tests: str) -> Dict[str, Any]:
+    """Run the user's test_* functions against one implementation. Returns {name: 'ok' | 'fail: ..' | 'error: ..'}
+    or {'_error': ...} when the test file itself does not run."""
+    harness = ("\n\nimport json as _j\n_r = {}\nfor _n, _f in list(globals().items()):\n"
+               "    if _n.startswith('test') and callable(_f):\n        try:\n            _f()\n            _r[_n] = 'ok'\n"
+               "        except AssertionError as _e:\n            _r[_n] = 'fail' + (': ' + str(_e) if str(_e) else '')\n"
+               "        except Exception as _e:\n            _r[_n] = 'error: ' + type(_e).__name__ + ': ' + str(_e)\n"
+               "print('@@' + _j.dumps(_r))\n")
+    r = run_snippet("python", impl + "\n\n" + user_tests + harness)
+    lines = [ln for ln in r["out"].splitlines() if ln.startswith("@@")]
+    if not lines:
+        return {"_error": (r["err"].strip().splitlines() or ["your test file did not run"])[-1]}
+    try:
+        return json.loads(lines[-1][2:])
+    except ValueError:
+        return {"_error": "could not read the test results"}
+
+
+def grade_testwrite(q: Dict[str, Any], user_tests: str) -> Dict[str, Any]:
+    """A good test suite passes on the correct code and fails on every buggy version (catches every bug)."""
+    on_good = run_testwrite(q["solution"], user_tests)
+    rows: List[Dict[str, Any]] = []
+    if "_error" in on_good or not on_good:
+        msg = on_good.get("_error") or "no test function found: write functions named test_..."
+        return {"correct": False, "rows": [{"case": "your tests", "ok": False, "detail": msg}]}
+    broken = {k: v for k, v in on_good.items() if v != "ok"}
+    rows.append({"case": "correct code: all your tests pass", "ok": not broken,
+                 "detail": "; ".join(f"{k}: {v}" for k, v in broken.items())[:300]})
+    for index, mutant in enumerate(q["mutants"]):
+        res = run_testwrite(mutant, user_tests)
+        caught = "_error" in res or any(v != "ok" for v in res.values())
+        rows.append({"case": f"bug {index + 1}: your tests catch it", "ok": caught,
+                     "detail": "" if caught else "all your tests still pass on this buggy version"})
+    return {"correct": all(r["ok"] for r in rows), "rows": rows}
+
+
+def run_sql(schema: str, query: str) -> Dict[str, Any]:
+    """Run one SELECT on a fresh in-memory SQLite database built from schema (inside the sandbox)."""
+    prog = ("import json, sqlite3\ncon = sqlite3.connect(':memory:')\ncon.executescript(" + json.dumps(schema) + ")\n"
+            "try:\n    cur = con.execute(" + json.dumps(query) + ")\n"
+            "    print('@@' + json.dumps({'cols': [d[0] for d in cur.description or []], 'rows': [list(r) for r in cur.fetchmany(200)]}))\n"
+            "except Exception as error:\n    print('@@' + json.dumps({'error': type(error).__name__ + ': ' + str(error)}))\n")
+    r = run_snippet("python", prog)
+    lines = [ln for ln in r["out"].splitlines() if ln.startswith("@@")]
+    if not lines:
+        return {"error": (r["err"].strip().splitlines() or ["did not run"])[-1]}
+    return json.loads(lines[-1][2:])
+
+
+def grade_sql(q: Dict[str, Any], query: str) -> Dict[str, Any]:
+    want = run_sql(q["schema"], q["solution"])
+    got = run_sql(q["schema"], query)
+    if "error" in got:
+        return {"correct": False, "expected": want, "got": got}
+    ordered = "order by" in q["solution"].lower()
+    a, b = want.get("rows", []), got.get("rows", [])
+    same_rows = a == b if ordered else sorted(map(json.dumps, a)) == sorted(map(json.dumps, b))
+    return {"correct": same_rows, "expected": want, "got": got, "ordered": ordered}
+
+
 def same(a: Any, b: Any) -> bool:
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
         return abs(a - b) < 1e-9
@@ -415,11 +485,37 @@ def smart_choice(qtype: str, lang: str) -> tuple:
     return qtype, lang
 
 
+SQL_TOPIC = {"id": "D00", "name": "SQL basics: SELECT, WHERE, ORDER BY, COUNT, GROUP BY, JOIN (preview, not taught yet)",
+             "lang": "sql", "status": "goruldu", "limit": ""}
+TEST_TOPIC = {"id": "C00", "name": "writing tests: test_ functions with assert (preview, not taught yet)",
+              "lang": "python", "status": "goruldu", "limit": ""}
+
+
 def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) -> str:
-    tl = "\n".join(f"- {t['id']}: {t['name']}" + (f" ({t['limit']})" if t["limit"] else "") for t in topics)
+    tl = "\n".join(f"- {t['id']}: {t['name']}" + (f" ({t.get('limit')})" if t.get("limit") else "") for t in topics)
     words = "simple Turkish (short sentences)" if qlang == "tr" else "simple English (short sentences)"
     ctx = ("Context must be real SDET work: test logs, Jenkins build results, device battery or online status, "
            "proof-of-play logs from digital signage screens, API status codes. No fruit, no toy examples.")
+    if qtype == "query":
+        return (f"You write practice questions for a QA engineer preparing for SDET interviews.\n{ctx}\n"
+                "Write ONE beginner SQL exercise for SQLite.\n"
+                'JSON keys: "title", "task" (one line: what the query must return, in ' + words + '), '
+                '"rules" (1-3 short lines), "schema" (CREATE TABLE statements plus 5-10 INSERT rows, real QA data like '
+                'test_runs, devices, builds), "solution" (one SELECT statement; add ORDER BY only if the task asks '
+                'for an order), "explanation" (2 sentences in ' + words + '). Use full table names, no one-letter '
+                'aliases. Return ONLY one JSON object.')
+    if qtype == "testwrite":
+        return (f"You write practice questions for a QA engineer preparing for SDET interviews.\n{ctx}\n"
+                f"Topics to use in the function under test:\n{tl}\n{NOT_TAUGHT}\n"
+                "Write ONE test-writing exercise: a small Python function (5-10 lines) that the learner must TEST.\n"
+                'JSON keys: "title", "task" (what the function does, one line, in ' + words + '), '
+                '"rules" (2-4 short lines with tiny examples like  input -> output), "function_name", '
+                '"solution" (the correct function), '
+                '"mutants" (exactly 3 buggy copies of the function, each with ONE realistic bug such as an off-by-one, '
+                'a wrong comparison, a missing strip or lower, a wrong empty-input result), '
+                '"tests" (4-6 items {"args": [...], "expected": ...} that the correct function passes; together they '
+                'must catch every mutant), "explanation" (which bug each mutant has, in ' + words + ').\n'
+                "Return ONLY one JSON object.")
     if qtype == "mcq":
         kind = "Python" if lang == "python" else ("TypeScript" if lang == "ts" else "a QA/test automation concept")
         body = (f"Write ONE multiple choice question about {kind}.\n"
@@ -504,6 +600,32 @@ def one_letter_name(lang: str, code: str) -> Optional[str]:
 
 def validate(q: Dict[str, Any], qtype: str, lang: str) -> Optional[str]:
     """Return None if the question is usable, else the reason it is not."""
+    if qtype == "query":
+        for k in ("task", "schema", "solution"):
+            if not q.get(k):
+                return f"{k} eksik"
+        if not str(q["solution"]).strip().lower().startswith(("select", "with")):
+            return "cozum SELECT degil"
+        res = run_sql(q["schema"], q["solution"])
+        if "error" in res or not res.get("rows"):
+            return f"SQL cozumu calismadi ya da bos: {res.get('error', 'no rows')}"
+        return None
+    if qtype == "testwrite":
+        for k in ("task", "function_name", "solution", "mutants", "tests"):
+            if not q.get(k):
+                return f"{k} eksik"
+        if not (isinstance(q["mutants"], list) and len(q["mutants"]) >= 2):
+            return "hatali surum eksik"
+        for code in [q["solution"]] + list(q["mutants"]):
+            bad = untaught(lang, str(code)) or one_letter_name(lang, str(code))
+            if bad:
+                return f"kod kurala uymuyor: {bad}"
+        if any(not r["ok"] for r in run_tests(lang, q["solution"], q["function_name"], q["tests"])):
+            return "dogru kod kendi testini gecmedi"
+        for mutant in q["mutants"]:
+            if all(r["ok"] for r in run_tests(lang, mutant, q["function_name"], q["tests"])):
+                return "bir hatali surum testlerden kacti (hata yok ya da testler yetersiz)"
+        return None
     for field in ("code", "solution", "template"):
         bad = untaught(lang, str(q.get(field) or ""))
         if bad:
@@ -554,6 +676,10 @@ def norm(s: str) -> str:
 
 async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
                         uid: Optional[int] = None) -> Dict[str, Any]:
+    if qtype == "query" or lang == "sql":
+        qtype, lang = "query", "sql"
+    if qtype == "testwrite":
+        lang = "python"
     if qtype == "random":
         qtype = random.choice(["mcq", "fill", "scratch"])
     if lang == "mixed":
@@ -566,7 +692,12 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
     auto_type = qtype == "auto_pending"
     last = ""
     for _ in range(TRIES):
-        topics = pick_topics(lang, focus, uid)
+        if lang == "sql":
+            topics = [SQL_TOPIC]
+        elif qtype == "testwrite":
+            topics = pick_topics("python", focus, uid)[:2] + [TEST_TOPIC]
+        else:
+            topics = pick_topics(lang, focus, uid)
         if auto_type and lang != "concept":
             rate = topic_rate(topics[0]["id"], history(uid))
             if rate is None or topics[0]["status"] == "goruldu":
@@ -594,6 +725,16 @@ def public(q: Dict[str, Any]) -> Dict[str, Any]:
     keep = ["id", "qtype", "lang", "topics", "title", "question", "code", "options", "task", "rules",
             "function_name"]
     p = {k: q[k] for k in keep if k in q}
+    if q["qtype"] == "query":
+        p["schema"] = q["schema"]
+        p["starter"] = "SELECT "
+        return p
+    if q["qtype"] == "testwrite":
+        p["starter"] = (f"def test_normal_case():\n    assert {q['function_name']}(...) == ...\n\n\n"
+                        f"def test_empty_input():\n    assert {q['function_name']}(...) == ...\n")
+        p["examples"] = q["tests"][:2]
+        p["bugs"] = len(q["mutants"])
+        return p
     if q["qtype"] == "fill":
         p["starter"] = q["template"]
     elif q["qtype"] == "scratch":
@@ -656,9 +797,11 @@ def bank_where(n: NewQ, uid: int) -> tuple:
     args: List[Any] = [n.qlang, uid, time.time()]
     if not NODE:
         cond.append("NOT (lang = 'ts' AND qtype != 'mcq')")   # no TS runner: never serve a TS question it cannot check
-    if n.qtype in ("mcq", "fill", "scratch"):
+    if n.qtype in ("mcq", "fill", "scratch", "testwrite", "query"):
         cond.append("qtype = ?"); args.append(n.qtype)
-    if n.lang in ("python", "ts", "concept"):
+    elif n.lang != "sql":
+        cond.append("qtype NOT IN ('testwrite', 'query')")   # previews come only when picked on purpose
+    if n.lang in ("python", "ts", "concept", "sql"):
         cond.append("lang = ?"); args.append(n.lang)
     if n.focus:
         cond.append("focus = ?"); args.append(n.focus)
@@ -699,6 +842,55 @@ def bank_take(n: NewQ, uid: int) -> Optional[Dict[str, Any]]:
     pick = random.choices(rows, weights=[weight(topics[r[1]], hist) if r[1] in topics else 0.1 for r in rows])[0]
     mark(uid, pick[0], "skipped", time.time() + SKIP_WAIT)
     return json.loads(pick[2])
+
+
+MISTAKE_DAYS = [1, 3, 7]    # a wrong question comes back after 1, then 3, then 7 days; 3 right in a row = learned
+
+
+def mistake_take(n: NewQ, uid: int) -> Optional[Dict[str, Any]]:
+    """A question this user got wrong earlier and is due again (filtered by the chosen type / language)."""
+    con = bank_db()
+    rows = con.execute("""SELECT m.qid, b.data, b.qtype, b.lang FROM mistakes m JOIN bank b ON b.id = m.qid
+                          WHERE m.user_id = ? AND m.due <= ? ORDER BY m.due LIMIT 50""", (uid, time.time())).fetchall()
+    con.close()
+    for qid, data, qtype, lang in rows:
+        if n.qtype in ("mcq", "fill", "scratch", "testwrite", "query") and qtype != n.qtype:
+            continue
+        if n.lang in ("python", "ts", "concept", "sql") and lang != n.lang:
+            continue
+        if n.focus and json.loads(data)["topics"][0] != n.focus:
+            continue
+        if qtype in ("testwrite", "query") and n.qtype not in ("testwrite", "query"):
+            continue
+        q = json.loads(data)
+        q["review"] = True               # shown as "Review of a past mistake"
+        return q
+    return None
+
+
+def mistake_update(uid: int, q: Dict[str, Any], correct: bool) -> Optional[str]:
+    """Called after the first try of a question. Wrong: into the notebook (due tomorrow). A review answered right:
+    next step (3 days, 7 days, then learned). A review answered wrong: back to tomorrow."""
+    con = db()
+    row = con.execute("SELECT stage FROM mistakes WHERE user_id = ? AND qid = ?", (uid, q["id"])).fetchone()
+    note = None
+    if not correct:
+        con.execute("INSERT OR REPLACE INTO mistakes (user_id, qid, topic, title, stage, due, created) "
+                    "VALUES (?,?,?,?,0,?,?)", (uid, q["id"], q["topics"][0], q.get("title", ""),
+                                               time.time() + MISTAKE_DAYS[0] * 86400, time.time()))
+        note = "Added to your mistakes. It comes back tomorrow."
+    elif row:
+        stage = row[0] + 1
+        if stage >= len(MISTAKE_DAYS):
+            con.execute("DELETE FROM mistakes WHERE user_id = ? AND qid = ?", (uid, q["id"]))
+            note = "Learned: right 3 times in a row, removed from your mistakes."
+        else:
+            con.execute("UPDATE mistakes SET stage = ?, due = ? WHERE user_id = ? AND qid = ?",
+                        (stage, time.time() + MISTAKE_DAYS[stage] * 86400, uid, q["id"]))
+            note = f"Right again. Next review in {MISTAKE_DAYS[stage]} days."
+    con.commit()
+    con.close()
+    return note
 
 
 def active_users() -> List[int]:
@@ -824,7 +1016,7 @@ WANTED: Dict[str, tuple] = {}     # (user id, setting) someone asked for -> make
 
 
 def want(n: NewQ, uid: int) -> None:
-    if n.qtype in ("mcq", "fill", "scratch") or n.lang in ("python", "ts", "concept") or n.focus:
+    if n.qtype in ("mcq", "fill", "scratch", "testwrite", "query") or n.lang in ("python", "ts", "concept", "sql") or n.focus:
         WANTED[f"{uid}|{key(n)}"] = (uid, n)
         while len(WANTED) > 4:
             WANTED.pop(next(iter(WANTED)))
@@ -865,10 +1057,39 @@ async def same_origin(request: Request, call_next):
     return await call_next(request)
 
 
+def backup_now() -> Optional[str]:
+    """One copy of the database per day in DATA/backups (last 14 kept). Safe while the app runs (SQLite backup)."""
+    folder = os.path.join(DATA, "backups")
+    os.makedirs(folder, exist_ok=True)
+    dest = os.path.join(folder, time.strftime("quiz-%Y-%m-%d.db"))
+    if os.path.exists(dest):
+        return None
+    src = sqlite3.connect(DB_PATH, timeout=30)
+    out = sqlite3.connect(dest)
+    src.backup(out)
+    out.close()
+    src.close()
+    for old in sorted(f for f in os.listdir(folder) if f.startswith("quiz-"))[:-14]:
+        os.remove(os.path.join(folder, old))
+    return dest
+
+
+async def backup_loop() -> None:
+    while True:
+        try:
+            made = await asyncio.to_thread(backup_now)
+            if made:
+                print(f"[backup] {made}", flush=True)
+        except Exception as e:
+            print(f"[backup] failed: {e}", flush=True)
+        await asyncio.sleep(3600)
+
+
 @app.on_event("startup")
 async def start_bank() -> None:
     bank_db().close()
     load_seed()
+    asyncio.create_task(backup_loop())
     asyncio.create_task(sync_topics())
     asyncio.create_task(bank_worker())
 
@@ -945,14 +1166,20 @@ async def topics(user: Dict[str, Any] = Depends(current_user)):
 
 @app.post("/api/question")
 async def new_question(n: NewQ, user: Dict[str, Any] = Depends(current_user)):
-    if n.qtype not in ("auto", "random", "mcq", "fill", "scratch") or \
-            n.lang not in ("auto", "mixed", "python", "ts", "concept"):
+    if n.qtype not in ("auto", "random", "mcq", "fill", "scratch", "testwrite", "query") or \
+            n.lang not in ("auto", "mixed", "python", "ts", "concept", "sql"):
         raise HTTPException(400, "unknown setting")
+    if n.lang == "sql" or n.qtype == "query":
+        n.qtype, n.lang = "query", "sql"
+    if n.qtype == "testwrite":
+        n.lang = "python"
     if not (SANDBOX or user["admin"]):   # no sandbox on this server: guests get questions that run no code
         n.qtype, n.lang = "mcq", n.lang if n.lang in ("python", "ts", "concept") else "concept"
     n.qlang = "en"
     want(n, user["id"])
-    q = await asyncio.to_thread(bank_take, n, user["id"])
+    q = await asyncio.to_thread(mistake_take, n, user["id"])          # a mistake due for review comes first
+    if not q:
+        q = await asyncio.to_thread(bank_take, n, user["id"])
     if not q:
         q = await make_question(n.qtype, n.lang, n.focus, n.qlang, user["id"])
         bank_add(q, n.qlang)                  # a new question stays in the system for everyone
@@ -986,6 +1213,19 @@ async def answer(a: Answer, user: Dict[str, Any] = Depends(current_user)):
         correct = a.choice == q["answer_index"]
         out = {"correct": correct, "answer_index": q["answer_index"], "explanation": q.get("explanation", ""),
                "answer_text": q["options"][q["answer_index"]]}
+    elif q["qtype"] == "testwrite":
+        graded = await asyncio.to_thread(grade_testwrite, q, (a.code or "")[:MAX_CODE])
+        correct = graded["correct"]
+        out = {"correct": correct, "rows": graded["rows"], "explanation": q.get("explanation", "")}
+        if not correct:
+            out["solution"] = "# The correct function:\n" + q["solution"] + "\n\n# The buggy versions your tests had to catch:\n" + \
+                "\n\n".join(q["mutants"])
+    elif q["qtype"] == "query":
+        graded = await asyncio.to_thread(grade_sql, q, (a.code or "")[:MAX_CODE])
+        correct = graded["correct"]
+        out = {"correct": correct, "sql": graded, "explanation": q.get("explanation", "")}
+        if not correct:
+            out["solution"] = q["solution"]
     else:
         code = (a.code or "")[:MAX_CODE]
         results = await asyncio.to_thread(run_tests, q["lang"], code, q["function_name"], q["tests"])
@@ -1001,6 +1241,7 @@ async def answer(a: Answer, user: Dict[str, Any] = Depends(current_user)):
         con.commit()
         con.close()
         mark(user["id"], q["id"], "answered")
+        out["mistake"] = mistake_update(user["id"], q, correct)
     return out
 
 
@@ -1043,6 +1284,19 @@ def chat_context(q: Dict[str, Any], code: Optional[str], name: str) -> str:
             parts.append("Code:\n" + q["code"])
         parts.append("Options: " + " | ".join(q["options"]))
         parts.append("Correct answer: " + q["options"][q["answer_index"]])
+    elif q["qtype"] == "query":
+        parts.append("Task: " + q.get("task", ""))
+        parts.append("Database:\n" + q["schema"][:2000])
+        parts.append("Correct query:\n" + q["solution"])
+        if code:
+            parts.append(f"{name}'s query so far:\n" + code[:MAX_CODE])
+    elif q["qtype"] == "testwrite":
+        parts.append("Task: write test_ functions with assert that pass on the correct function and fail on each "
+                     "buggy version. Function: " + q.get("task", ""))
+        parts.append("Correct function:\n" + q["solution"])
+        parts.append("Buggy versions:\n" + "\n\n".join(q["mutants"]))
+        if code:
+            parts.append(f"{name}'s tests so far:\n" + code[:MAX_CODE])
     else:
         parts.append("Task: " + q.get("task", ""))
         parts.append("Rules: " + " / ".join(q.get("rules") or []))
@@ -1168,6 +1422,286 @@ def report(r: Report, user: Dict[str, Any] = Depends(current_user)):
     return {"ok": True}
 
 
+# ------------------------------------------------------------------ mistakes, review, interview, LP, admin
+@app.get("/api/mistakes")
+def mistakes(user: Dict[str, Any] = Depends(current_user)):
+    con = db()
+    rows = con.execute("SELECT qid, topic, title, stage, due FROM mistakes WHERE user_id = ? ORDER BY due",
+                       (user["id"],)).fetchall()
+    con.close()
+    now = time.time()
+    return {"due": sum(1 for r in rows if r[4] <= now),
+            "items": [{"topic": r[1], "title": r[2], "step": f"{r[3]}/{len(MISTAKE_DAYS)}",
+                       "due_in_days": max(0, round((r[4] - now) / 86400, 1))} for r in rows]}
+
+
+def topic_report(uid: int, days: Optional[int] = None) -> Dict[str, Any]:
+    """Per-topic numbers for one user: first-try right rate, how many, open mistakes, last practice."""
+    con = db()
+    since = time.time() - days * 86400 if days else 0
+    rows = con.execute("SELECT ts, topics, correct, tries FROM attempts WHERE user_id = ? AND ts >= ?",
+                       (uid, since)).fetchall()
+    open_m = dict(con.execute("SELECT topic, COUNT(*) FROM mistakes WHERE user_id = ? GROUP BY topic",
+                              (uid,)).fetchall())
+    con.close()
+    names = {t["id"]: t["name"] for t in get_topics()}
+    names.update({SQL_TOPIC["id"]: SQL_TOPIC["name"], TEST_TOPIC["id"]: TEST_TOPIC["name"]})
+    per: Dict[str, Dict[str, Any]] = {}
+    for ts, topics, correct, tries in rows:
+        tid = (topics or "").split(",")[0]
+        item = per.setdefault(tid, {"topic": tid, "name": names.get(tid, tid), "n": 0, "right": 0, "last": 0})
+        item["n"] += 1
+        item["right"] += 1 if (correct and tries == 1) else 0
+        item["last"] = max(item["last"], ts)
+    out = []
+    for tid, item in per.items():
+        item["rate"] = round(100 * item["right"] / item["n"])
+        item["open_mistakes"] = open_m.get(tid, 0)
+        item["days_ago"] = round((time.time() - item["last"]) / 86400, 1)
+        out.append(item)
+    out.sort(key=lambda x: (x["rate"], -x["n"]))
+    practiced = {x["topic"] for x in out}
+    untouched = [{"topic": t["id"], "name": t["name"]} for t in get_topics() if t["id"] not in practiced]
+    return {"topics": out, "untouched": untouched, "total": len(rows),
+            "weak": [x for x in out if x["n"] >= 3 and x["rate"] < 60],
+            "strong": [x for x in out if x["n"] >= 4 and x["rate"] >= 80],
+            "open_mistakes": sum(open_m.values())}
+
+
+def _private_client(request: Request) -> bool:
+    """True only for a direct connection from the home network (not through tailscale serve, which arrives
+    from 127.0.0.1): the lesson summary is readable from the Mac at home, never from shared users."""
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return False
+    return ip.is_private and not ip.is_loopback
+
+
+@app.get("/api/lesson-summary")
+def lesson_summary(request: Request, user: str = "ryan", days: int = 14):
+    """For the teacher at lesson start (from the Mac, home network only): weak topics and open mistakes, so the
+    warm-up can practise what the app shows is weak."""
+    if not _private_client(request):
+        raise HTTPException(403, "home network only")
+    con = db()
+    row = con.execute("SELECT id FROM users WHERE name = ?", (user.lower(),)).fetchone()
+    con.close()
+    if not row:
+        raise HTTPException(404, "no such user")
+    rep = topic_report(row[0], days=max(1, min(days, 90)))
+    rep["mistakes_due"] = mistakes_for(row[0])
+    return rep
+
+
+def mistakes_for(uid: int) -> List[Dict[str, Any]]:
+    con = db()
+    rows = con.execute("SELECT topic, title, stage FROM mistakes WHERE user_id = ? AND due <= ?",
+                       (uid, time.time())).fetchall()
+    con.close()
+    return [{"topic": r[0], "title": r[1], "step": r[2]} for r in rows]
+
+
+_review_cache: Dict[int, tuple] = {}
+
+
+@app.post("/api/review")
+async def review(user: Dict[str, Any] = Depends(current_user)):
+    """'My review': what to study, what looks weak, what is strong. Numbers are computed; the model only words
+    them (and if the model is busy or down, a plain version is shown)."""
+    cached = _review_cache.get(user["id"])
+    if cached and time.time() - cached[0] < 600:
+        return cached[1]
+    all_time = await asyncio.to_thread(topic_report, user["id"])
+    week = await asyncio.to_thread(topic_report, user["id"], 7)
+    line = lambda x: f"{x['topic']} ({x['name']}): {x['rate']}% right first try, {x['n']} questions"   # noqa: E731
+    facts = {
+        "questions_all_time": all_time["total"], "questions_last_7_days": week["total"],
+        "weak": [line(x) for x in all_time["weak"]][:6], "strong": [line(x) for x in all_time["strong"]][:6],
+        "open_mistakes": all_time["open_mistakes"],
+        "topics_with_mistakes": [f"{x['topic']} ({x['open_mistakes']})" for x in all_time["topics"] if x["open_mistakes"]][:6],
+        "not_practised_yet": [f"{x['topic']} ({x['name']})" for x in all_time["untouched"]][:8],
+        "not_practised_this_week": [x["topic"] for x in all_time["topics"] if x["days_ago"] > 7][:8],
+    }
+    plain = (f"Questions: {facts['questions_all_time']} in total, {facts['questions_last_7_days']} this week.\n"
+             f"Study these first: {', '.join(facts['weak']) or 'no weak topic yet (answer more questions)'}.\n"
+             f"Open mistakes: {facts['open_mistakes']} {('in ' + ', '.join(facts['topics_with_mistakes'])) if facts['topics_with_mistakes'] else ''}.\n"
+             f"Strong: {', '.join(facts['strong']) or 'not enough answers yet'}.\n"
+             f"Not practised yet: {', '.join(facts['not_practised_yet']) or 'none'}.")
+    text = plain
+    if facts["questions_all_time"] >= 5:
+        prompt = ("You are a friendly SDET interview coach. Using ONLY these facts, write a short personal review in "
+                  "simple English with 3 parts and these headings: 'Study next', 'Looks weak', 'Going well'. Under "
+                  "each, 1-3 short bullet points that name the topics and say one concrete thing to practise. "
+                  "Do not invent numbers or topics. Plain text, no markdown symbols except '- ' bullets.\nFACTS: "
+                  + json.dumps(facts, ensure_ascii=False))
+        CHAT_AT["t"] = time.time()
+        g = GEN_TASK["task"]
+        if g and not g.done():
+            g.cancel()
+        try:
+            async with httpx.AsyncClient(timeout=120) as cl:
+                r = await cl.post(f"{OLLAMA}/api/generate", json={
+                    "model": MODEL, "prompt": prompt, "stream": False, "keep_alive": "60m",
+                    "options": {"temperature": 0.3, "num_ctx": 4096, "num_predict": 500}})
+                r.raise_for_status()
+                worded = r.json()["response"].strip()
+                if worded:
+                    text = worded + "\n\n" + "Numbers: " + plain.split("\n")[0]
+        except Exception:
+            pass
+        finally:
+            CHAT_AT["t"] = time.time()
+    out = {"text": text, "facts": facts, "topics": all_time["topics"][:30]}
+    _review_cache[user["id"]] = (time.time(), out)
+    return out
+
+
+class InterviewResult(BaseModel):
+    score: int
+    items: List[Dict[str, Any]]
+
+
+@app.post("/api/interview")
+def save_interview(body: InterviewResult, user: Dict[str, Any] = Depends(current_user)):
+    con = db()
+    con.execute("INSERT INTO interviews (user_id, ts, score, data) VALUES (?,?,?,?)",
+                (user["id"], time.time(), max(0, min(100, body.score)), json.dumps(body.items[:20])[:20000]))
+    con.commit()
+    rows = con.execute("SELECT ts, score FROM interviews WHERE user_id = ? ORDER BY ts DESC LIMIT 10",
+                       (user["id"],)).fetchall()
+    con.close()
+    return {"history": [{"date": time.strftime("%Y-%m-%d %H:%M", time.localtime(r[0])), "score": r[1]} for r in rows]}
+
+
+@app.get("/api/interview")
+def interview_history(user: Dict[str, Any] = Depends(current_user)):
+    con = db()
+    rows = con.execute("SELECT ts, score FROM interviews WHERE user_id = ? ORDER BY ts DESC LIMIT 10",
+                       (user["id"],)).fetchall()
+    con.close()
+    return {"history": [{"date": time.strftime("%Y-%m-%d %H:%M", time.localtime(r[0])), "score": r[1]} for r in rows]}
+
+
+LP_PROMPTS = [
+    ("customer", "Customer Obsession", "Tell me about a time you went out of your way for a customer or user."),
+    ("ownership", "Ownership", "Tell me about a time you took on something outside your job because it mattered."),
+    ("invent", "Invent and Simplify", "Tell me about a time you made a test process simpler or faster."),
+    ("right", "Are Right, A Lot", "Tell me about a time you made a decision with incomplete data."),
+    ("learn", "Learn and Be Curious", "Tell me about a time you learned a new tool or skill quickly to finish a task."),
+    ("hire", "Hire and Develop the Best", "Tell me about a time you helped a teammate get better at testing."),
+    ("standards", "Insist on the Highest Standards", "Tell me about a time you refused to sign off on a release."),
+    ("big", "Think Big", "Tell me about a time you proposed a bigger improvement than what was asked."),
+    ("action", "Bias for Action", "Tell me about a time you acted quickly to stop a problem from growing."),
+    ("frugality", "Frugality", "Tell me about a time you got a lot done with very few resources."),
+    ("trust", "Earn Trust", "Tell me about a time you made a mistake. What did you do?"),
+    ("dive", "Dive Deep", "Tell me about a hard bug you tracked down. How did you find the root cause?"),
+    ("backbone", "Have Backbone; Disagree and Commit", "Tell me about a time you disagreed with a developer or manager."),
+    ("deliver", "Deliver Results", "Tell me about a time you delivered under a tight deadline."),
+    ("employer", "Strive to be Earth's Best Employer", "Tell me about a time you made your team's work easier or safer."),
+    ("scale", "Success and Scale Bring Broad Responsibility", "Tell me about a time you thought about how your work affects people outside your team."),
+]
+
+
+@app.get("/api/lp/prompts")
+def lp_prompts(user: Dict[str, Any] = Depends(current_user)):
+    con = db()
+    best = dict(con.execute("SELECT prompt_id, MAX(score) FROM lp_answers WHERE user_id = ? GROUP BY prompt_id",
+                            (user["id"],)).fetchall())
+    con.close()
+    return {"prompts": [{"id": pid, "principle": lp, "question": text, "best": best.get(pid)}
+                        for pid, lp, text in LP_PROMPTS]}
+
+
+class LPAnswer(BaseModel):
+    prompt_id: str
+    answer: str
+
+
+@app.post("/api/lp/feedback")
+async def lp_feedback(body: LPAnswer, user: Dict[str, Any] = Depends(current_user)):
+    item = next((p for p in LP_PROMPTS if p[0] == body.prompt_id), None)
+    if not item:
+        raise HTTPException(404, "unknown question")
+    answer = body.answer.strip()[:4000]
+    if len(answer.split()) < 25:
+        raise HTTPException(400, "Write a longer answer (at least 25 words): situation, task, action, result.")
+    prompt = ("You are an Amazon bar-raiser coaching a QA/SDET candidate. Judge this behavioral answer for the "
+              f"Leadership Principle '{item[1]}'. Question: {item[2]}\nANSWER:\n{answer}\n"
+              'Return JSON with keys: "score" (1-10), "star" ({"situation": true/false, "task": true/false, '
+              '"action": true/false, "result": true/false}), "strengths" (2-3 short strings), "improve" (2-4 short, '
+              'concrete strings: what to add or cut), "english" (up to 3 corrected sentences from the answer, as '
+              '"original -> better"), "better_opening" (one strong first sentence). Use simple English. Count-based '
+              "facts are better than percentages.")
+    CHAT_AT["t"] = time.time()
+    g = GEN_TASK["task"]
+    if g and not g.done():
+        g.cancel()
+    try:
+        fb = await ask_model(prompt)
+        score = int(fb.get("score", 0))
+    except Exception as e:
+        raise HTTPException(503, f"The model could not give feedback: {e}")
+    finally:
+        CHAT_AT["t"] = time.time()
+    con = db()
+    con.execute("INSERT INTO lp_answers (user_id, ts, prompt_id, answer, feedback, score) VALUES (?,?,?,?,?,?)",
+                (user["id"], time.time(), item[0], answer, json.dumps(fb)[:8000], max(0, min(10, score))))
+    con.commit()
+    con.close()
+    return fb
+
+
+def require_admin(user: Dict[str, Any] = Depends(current_user)) -> Dict[str, Any]:
+    if not user["admin"]:
+        raise HTTPException(403, "admins only")
+    return user
+
+
+@app.get("/api/admin/overview")
+def admin_overview(user: Dict[str, Any] = Depends(require_admin)):
+    con = db()
+    week = time.time() - 7 * 86400
+    users = []
+    for uid, name, admin in con.execute("SELECT id, name, admin FROM users ORDER BY id").fetchall():
+        last, total, n7, r7 = con.execute(
+            "SELECT MAX(ts), COUNT(*), SUM(ts >= ?), SUM(CASE WHEN ts >= ? AND correct = 1 AND tries = 1 THEN 1 ELSE 0 END) "
+            "FROM attempts WHERE user_id = ?", (week, week, uid)).fetchone()
+        open_m = con.execute("SELECT COUNT(*) FROM mistakes WHERE user_id = ?", (uid,)).fetchone()[0]
+        users.append({"name": name, "admin": bool(admin), "total": total or 0, "week": n7 or 0,
+                      "week_rate": round(100 * (r7 or 0) / n7) if n7 else None, "open_mistakes": open_m,
+                      "last": time.strftime("%Y-%m-%d %H:%M", time.localtime(last)) if last else "never"})
+    reports = []
+    for rid, ts, qid, note, data, uid in con.execute(
+            "SELECT rowid, ts, qid, note, data, user_id FROM reports WHERE done = 0 ORDER BY ts DESC LIMIT 50").fetchall():
+        q = json.loads(data)
+        who = con.execute("SELECT name FROM users WHERE id = ?", (uid,)).fetchone()
+        reports.append({"id": rid, "date": time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)), "user": who[0] if who else "?",
+                        "title": q.get("title", ""), "type": f"{q.get('qtype')} {q.get('lang')}", "note": note,
+                        "question": q.get("question") or q.get("task", ""), "code": q.get("code") or q.get("solution", "")})
+    con.close()
+    return {"users": users, "reports": reports, "bank": bank_size(), "sandbox": SANDBOX}
+
+
+@app.post("/api/admin/report/{rid}/{action}")
+def admin_report(rid: int, action: str, user: Dict[str, Any] = Depends(require_admin)):
+    if action not in ("remove", "dismiss"):
+        raise HTTPException(400, "remove or dismiss")
+    con = db()
+    row = con.execute("SELECT qid FROM reports WHERE rowid = ?", (rid,)).fetchone()
+    if not row:
+        con.close()
+        raise HTTPException(404, "no such report")
+    if action == "remove":            # the question leaves the shared bank for everyone
+        con.execute("DELETE FROM bank WHERE id = ?", (row[0],))
+        con.execute("DELETE FROM mistakes WHERE qid = ?", (row[0],))
+    con.execute("UPDATE reports SET done = 1 WHERE qid = ?", (row[0],))
+    con.commit()
+    con.close()
+    return {"ok": True}
+
+
 @app.get("/api/stats")
 def stats(user: Dict[str, Any] = Depends(current_user)):
     con = db()
@@ -1189,7 +1723,7 @@ def stats(user: Dict[str, Any] = Depends(current_user)):
     weakest = sorted(((sum(v) / len(v), t) for t, v in weak.items() if len(v) >= 2))[:5]
     return {"today": len(today), "today_correct": sum(r[1] for r in today), "streak": streak,
             "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest],
-            "bank": bank_count(user["id"])}
+            "bank": bank_count(user["id"]), "mistakes_due": len(mistakes_for(user["id"]))}
 
 
 @app.get("/sw.js")
