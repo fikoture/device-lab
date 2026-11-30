@@ -36,6 +36,10 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .quick { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .quick button { font-size:12px; padding:4px 8px; }
 .ac { min-height:22px; font:13px ui-monospace,Menlo,monospace; color:var(--soft); margin-top:4px; }
 .ac b { color:var(--ink); background:color-mix(in srgb, var(--acc) 30%, var(--card)); padding:1px 5px; border-radius:6px; }
+.loginbox { max-width:360px; margin:60px auto; display:flex; flex-direction:column; gap:12px; }
+.loginbox input { font:inherit; padding:9px 11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+button.link { border:0; background:none; padding:0 4px; color:var(--soft); text-decoration:underline; font-size:14px; }
+[hidden] { display:none !important; }
 .metarow { display:flex; justify-content:space-between; gap:8px; align-items:center; } .metarow button { font-size:12px; padding:4px 8px; }
 .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:16px; }
 label { font-size:13px; color:var(--soft); display:flex; flex-direction:column; gap:4px; }
@@ -71,8 +75,17 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
 <body>
 <header>
   <h1>RyanAI <span>Question Machine</span></h1>
-  <div class="stats" id="stats">loading…</div>
+  <div class="stats"><span id="stats">loading…</span> · <b id="who"></b> <button id="logout" class="link">Log out</button></div>
 </header>
+<form class="card loginbox" id="login" hidden>
+  <h2>Log in</h2>
+  <label>Name <input id="lname" autocomplete="username" required maxlength="40"></label>
+  <label>Password <input id="lpass" type="password" autocomplete="current-password" required></label>
+  <button class="main" id="lbtn">Log in</button>
+  <p class="note" id="lmsg" role="alert"></p>
+  <p class="note">No account? Ask the person who runs this server.</p>
+</form>
+<div id="app">
 <main>
   <div class="controls">
     <label>Type
@@ -112,26 +125,48 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
   </aside>
   </div>
 </main>
+</div>
 <script>
 const $ = (id) => document.getElementById(id);
-let pin = ""; try { pin = localStorage.getItem("quiz_pin") || ""; } catch (e) {}
 let cur = null;      // the question on screen
 let talk = [];       // chat for this question
 let trOn = false;    // Turkish texts shown for this question
 let trd = null;      // Turkish texts from the server
 
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-Pin": pin },
-                                body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 401) {
-    pin = prompt("PIN") || "";
-    try { localStorage.setItem("quiz_pin", pin); } catch (e) {}
-    return api(path, body);
-  }
-  const j = await r.json();
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" },
+                                credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Please log in"); }
+  const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || "error");
   return j;
 }
+
+// ---------- login: each person has their own account and progress
+function showLogin(msg) {
+  $("login").hidden = false; $("app").hidden = true;
+  $("lmsg").textContent = msg || ""; setTimeout(() => $("lname").focus(), 0);
+}
+async function doLogin(e) {
+  e.preventDefault();
+  $("lbtn").disabled = true; $("lmsg").textContent = "";
+  try {
+    await api("/api/login", { name: $("lname").value, password: $("lpass").value });
+    $("lpass").value = ""; await start();
+  } catch (err) { $("lmsg").textContent = err.message; }
+  $("lbtn").disabled = false;
+}
+async function start() {
+  const me = await api("/api/me");
+  $("login").hidden = true; $("app").hidden = false;
+  $("who").textContent = me.name;
+  if (!me.can_run_code) {           // no sandbox on the server: only questions that run no code
+    for (const v of ["fill", "scratch", "random"]) $("qtype").querySelector(`option[value="${v}"]`)?.remove();
+  }
+  if ($("focus").options.length <= 1) await loadTopics();
+  restore(); warm(); loadStats();
+}
+async function logout() { try { await api("/api/logout", {}); } catch (e) {} location.reload(); }
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const show = (v) => esc(JSON.stringify(v));
 const T = (k) => (trOn && trd && trd[k] !== undefined ? trd[k] : cur[k]);   // text in the language shown now
@@ -450,7 +485,9 @@ function restore() {
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("go").onclick = newQ;
-loadTopics().then(() => { restore(); warm(); loadStats(); }).catch(() => {});
+$("login").addEventListener("submit", doLogin);
+$("logout").onclick = logout;
+start().catch(() => {});
 </script>
 </body>
 </html>

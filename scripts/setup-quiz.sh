@@ -4,9 +4,10 @@
 # Questions use only topics already taught (ai/quiz/topics.json); every question is checked before it is shown.
 #
 # Usage: sudo ./setup-quiz.sh
-#   It asks for a PIN (typed, not shown). The browser asks for this PIN once.
-# Open: http://<aiserver-ip>:8091   (LAN only. NEVER port-forward 8091: this app runs the code you type.)
-# Update later: git pull, then run this script again (keeps the PIN and your scores).
+#   First run: it asks for your admin account name, then its password (typed, not shown).
+# Users:  sudo ryanai-quiz-user add <name> | passwd <name> | remove <name> | list   (each user: own progress)
+# Open: http://<aiserver-ip>:8091   (LAN / Tailscale only. NEVER port-forward 8091: this app runs code.)
+# Update later: git pull, then run this script again (keeps accounts and scores).
 
 set -euo pipefail
 if [ "$(id -u)" -ne 0 ]; then echo "Run with sudo: sudo $0" >&2; exit 1; fi
@@ -16,7 +17,7 @@ DIR=/opt/ryanai-quiz
 DATA=/var/lib/ryanai-quiz
 SVC_USER=ryanai-quiz
 
-apt-get install -y python3-venv curl xz-utils
+apt-get install -y python3-venv curl xz-utils bubblewrap   # bubblewrap = the sandbox that runs users' code
 # TypeScript questions need Node 22.6+ (runs .ts directly). Ubuntu's own nodejs is older, so if the system node
 # cannot do it, install the official Node 22 build from nodejs.org into /opt/node22 (checksum verified).
 NODE_BIN=""
@@ -63,15 +64,13 @@ ENV=/etc/ryanai-quiz.env
 # running it, so a wrong one is thrown away, never shown. To go back: QUIZ_MODEL=qwen2.5-coder:7b in $ENV.
 MODEL=qwen2.5-coder:3b
 if [ ! -f "$ENV" ]; then
-    read -r -s -p "Choose a PIN for the quiz page: " PIN; echo
-    [ -n "$PIN" ] || { echo "PIN cannot be empty." >&2; exit 1; }
     cat > "$ENV" <<CONF
 QUIZ_DATA=$DATA
-QUIZ_PIN=$PIN
 OLLAMA_URL=http://127.0.0.1:11434
 QUIZ_MODEL=$MODEL
 CONF
 fi
+sed -i "/^QUIZ_PIN=/d" "$ENV"      # the PIN is replaced by user accounts
 sed -i "/^QUIZ_NODE=/d" "$ENV"
 [ -n "$NODE_BIN" ] && echo "QUIZ_NODE=$NODE_BIN" >> "$ENV"
 if ! grep -q "^QUIZ_MODEL=" "$ENV"; then echo "QUIZ_MODEL=$MODEL" >> "$ENV"; fi
@@ -94,6 +93,8 @@ ExecStart=$DIR/venv/bin/uvicorn quiz_app:app --host 0.0.0.0 --port 8091
 Restart=on-failure
 NoNewPrivileges=true
 PrivateTmp=true
+TasksMax=256
+MemoryMax=3G
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=$DATA
@@ -107,6 +108,22 @@ UNIT
 systemctl disable --now ryanai-quiz-sync.timer 2>/dev/null || true
 rm -f /etc/systemd/system/ryanai-quiz-sync.timer /etc/systemd/system/ryanai-quiz-sync.service /usr/local/bin/ryanai-quiz-sync
 
+# Accounts: a small command for adding users (runs the app's own CLI as the service user, with its settings).
+cat > /usr/local/bin/ryanai-quiz-user <<CLI
+#!/usr/bin/env bash
+# sudo ryanai-quiz-user add <name> [--admin] | passwd <name> | remove <name> | list
+set -e
+if [ "\$(id -u)" -ne 0 ]; then echo "Run with sudo" >&2; exit 1; fi
+cd $DIR
+exec sudo -u $SVC_USER env \$(grep -v '^#' $ENV | xargs) $DIR/venv/bin/python $DIR/quiz_app.py user "\$@"
+CLI
+chmod 755 /usr/local/bin/ryanai-quiz-user
+if [ -z "$(ryanai-quiz-user list 2>/dev/null)" ]; then
+    echo; echo "No accounts yet. Create your admin account (your old scores move to it)."
+    read -r -p "Admin name (letters/numbers, e.g. fikret): " ADMIN
+    ryanai-quiz-user add "$ADMIN" --admin
+fi
+
 systemctl daemon-reload
 systemctl enable ryanai-quiz
 systemctl restart ryanai-quiz   # restart so an update takes effect
@@ -115,3 +132,9 @@ systemctl --no-pager --lines=5 status ryanai-quiz || true
 IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "Ready: http://$IP:8091"
+if sudo -u $SVC_USER $DIR/venv/bin/python -c "import sys; sys.path.insert(0, '$DIR'); import quiz_app; sys.exit(0 if quiz_app.SANDBOX else 1)" 2>/dev/null; then
+    echo "Code sandbox: ON (users' code runs with no network and no access to the app's files)"
+else
+    echo "Code sandbox: OFF (bubblewrap did not work). Only admins can run code; others get multiple choice only."
+fi
+echo "Add a user: sudo ryanai-quiz-user add <name>"

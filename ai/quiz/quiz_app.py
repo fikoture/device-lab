@@ -13,15 +13,22 @@ RyanAI Soru Makinesi: endless practice questions from the home AI server.
 - Every attempt is saved (SQLite), so progress can be copied into ILERLEME.md.
 - "Akilli" (auto) mode is the default: it puts new, due-for-review (1-3-7-14-21-30 days) and weak topics first,
   keeps Python and TypeScript side by side, and picks the question type from how the topic is going.
-- topics.json follows the lessons: a sync timer pulls the repo every hour, and the app re-reads the file when it changes.
+- topics.json follows the lessons: taken from GitHub on start, on page open and on POST /api/sync.
+- Accounts: every user has a password login and their own progress (answers, skips, stats). The question bank
+  is shared: a new question stays in the system for everyone, but one user's answers never change another's.
 
-Run on aiserver:
-  QUIZ_PIN=<your pin> uvicorn quiz_app:app --host 0.0.0.0 --port 8091
-Security: this app RUNS CODE that you type. Keep it LAN only (never port-forward 8091), set QUIZ_PIN, and run it
-as an unprivileged user (scripts/setup-quiz.sh creates one).
+Run on aiserver: scripts/setup-quiz.sh (systemd service, port 8091). Users:
+  sudo ryanai-quiz-user add <name> [--admin] | passwd <name> | remove <name> | list
+Security: this app RUNS CODE that users type. Every run happens inside a bubblewrap sandbox: no network, no view of
+the app's files or database, only /usr read-only and an empty /tmp, plus CPU / memory / file-size limits. Without
+the sandbox only admins can run code. Keep it LAN / Tailscale only (never port-forward 8091).
 """
 import asyncio
+import getpass
+import hashlib
+import hmac
 import json
+import secrets
 import os
 import random
 import re
@@ -35,7 +42,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -45,11 +52,11 @@ DATA = os.environ.get("QUIZ_DATA", os.path.join(HERE, "data"))
 DB_PATH = os.path.join(DATA, "quiz.db")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.environ.get("QUIZ_MODEL", "qwen2.5-coder:7b")
-PIN = os.environ.get("QUIZ_PIN", "")
 RUN_TIMEOUT = 5
 MAX_CODE = 8000
 TRIES = 4
 NODE = os.environ.get("QUIZ_NODE") or shutil.which("node")   # setup-quiz.sh installs Node 22 in /opt if needed
+NODE = os.path.realpath(NODE) if NODE else None              # real path: the sandbox binds its folder
 if NODE:  # TS needs Node 22.6+ (runs .ts files directly with --experimental-strip-types)
     try:
         _chk = subprocess.run([NODE, "--experimental-strip-types", "-e", "const x: number = 1"], capture_output=True, timeout=10)
@@ -124,54 +131,181 @@ PENDING: Dict[str, Dict[str, Any]] = {}      # question id -> full question (wit
 
 
 # ------------------------------------------------------------------ storage
+_db_ready = {"done": False}
+
+
 def db() -> sqlite3.Connection:
     os.makedirs(DATA, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
-    con.execute("""CREATE TABLE IF NOT EXISTS attempts (
-        id INTEGER PRIMARY KEY, ts REAL, qtype TEXT, lang TEXT, topics TEXT, title TEXT,
-        correct INTEGER, tries INTEGER)""")
+    con = sqlite3.connect(DB_PATH, timeout=10)
+    if not _db_ready["done"]:
+        con.execute("""CREATE TABLE IF NOT EXISTS attempts (
+            id INTEGER PRIMARY KEY, ts REAL, qtype TEXT, lang TEXT, topics TEXT, title TEXT,
+            correct INTEGER, tries INTEGER)""")
+        if "user_id" not in [r[1] for r in con.execute("PRAGMA table_info(attempts)").fetchall()]:
+            con.execute("ALTER TABLE attempts ADD COLUMN user_id INTEGER")
+        con.execute("""CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
+            pw TEXT NOT NULL, admin INTEGER DEFAULT 0, created REAL)""")
+        con.execute("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)")
+        # per-user state of a shared bank question: served/skipped (comes back at 'later'), answered, reported
+        con.execute("""CREATE TABLE IF NOT EXISTS seen (user_id INTEGER, qid TEXT, state TEXT, later REAL,
+            PRIMARY KEY (user_id, qid))""")
+        con.execute("CREATE TABLE IF NOT EXISTS reports (ts REAL, qid TEXT, note TEXT, data TEXT)")
+        if "user_id" not in [r[1] for r in con.execute("PRAGMA table_info(reports)").fetchall()]:
+            con.execute("ALTER TABLE reports ADD COLUMN user_id INTEGER")
+        con.commit()
+        _db_ready["done"] = True
     return con
 
 
-def check_pin(pin: Optional[str]) -> None:
-    if PIN and pin != PIN:
-        raise HTTPException(401, "PIN gerekli")
+# ------------------------------------------------------------------ accounts
+SESSION_DAYS = 30
+COOKIE = "quiz_session"
+_fails: Dict[str, List[float]] = {}          # login failures per ip and per name (5 in 10 minutes -> wait)
 
 
-# ------------------------------------------------------------------ running code
-def _limits_python() -> None:  # runs in the child process only (Linux)
-    import resource
-    resource.setrlimit(resource.RLIMIT_CPU, (RUN_TIMEOUT, RUN_TIMEOUT))
-    resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+def hash_pw(password: str, salt: Optional[bytes] = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    key = hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+    return "scrypt$" + salt.hex() + "$" + key.hex()
 
 
-def _limits_node() -> None:  # V8 reserves a lot of virtual memory, so node gets a heap cap instead of RLIMIT_AS
-    import resource
-    resource.setrlimit(resource.RLIMIT_CPU, (RUN_TIMEOUT, RUN_TIMEOUT))
-
-
-def _run(cmd: List[str], path: str) -> Dict[str, Any]:
-    lim = _limits_node if cmd[0] == NODE else _limits_python
+def check_pw(password: str, stored: str) -> bool:
     try:
-        p = subprocess.run(cmd, cwd=os.path.dirname(path), capture_output=True, text=True, timeout=RUN_TIMEOUT,
-                           env={"PATH": "/usr/bin:/bin", "NODE_NO_WARNINGS": "1"},
-                           preexec_fn=lim if sys.platform.startswith("linux") else None)
-        return {"out": p.stdout, "err": p.stderr[-1500:], "code": p.returncode}
+        _, salt, key = stored.split("$")
+        return hmac.compare_digest(hash_pw(password, bytes.fromhex(salt)), stored)
+    except ValueError:
+        return False
+
+
+def _tok(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()     # only the hash is stored: a leaked db opens no session
+
+
+def current_user(request: Request) -> Dict[str, Any]:
+    token = request.cookies.get(COOKIE, "")
+    if token:
+        con = db()
+        row = con.execute("""SELECT u.id, u.name, u.admin FROM sessions s JOIN users u ON u.id = s.user_id
+                             WHERE s.token = ? AND s.expires > ?""", (_tok(token), time.time())).fetchone()
+        con.close()
+        if row:
+            return {"id": row[0], "name": row[1], "admin": bool(row[2])}
+    raise HTTPException(401, "Please log in")
+
+
+def _too_many(*keys: str) -> bool:
+    now = time.time()
+    for k in keys:
+        _fails[k] = [t for t in _fails.get(k, []) if now - t < 600]
+        if len(_fails[k]) >= 5:
+            return True
+    return False
+
+
+# ------------------------------------------------------------------ running code (sandboxed)
+# Code is run by the system python (not the app's venv) and, when available, inside bubblewrap: own namespaces
+# (no network, own pids), only /usr read-only + an empty /tmp + the one program file, no environment variables,
+# all capabilities dropped. The app's files, its database and /etc/ryanai-quiz.env are not even visible.
+PYTHON = os.path.realpath(shutil.which("python3") or sys.executable)
+BWRAP = shutil.which("bwrap")
+
+
+def _limits(node: bool) -> Any:
+    def apply() -> None:     # runs in the child process only (Linux)
+        import resource
+        resource.setrlimit(resource.RLIMIT_CPU, (RUN_TIMEOUT, RUN_TIMEOUT))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (1024 * 1024, 1024 * 1024))     # no big files
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+        if not node:   # V8 reserves a lot of virtual memory, so node gets a heap cap (--max-old-space-size) instead
+            resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+    return apply
+
+
+def _jail(cmd: List[str], workdir: str) -> List[str]:
+    args = [BWRAP, "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv",
+            "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp", "--setenv", "NODE_NO_WARNINGS", "1",
+            "--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    for d in ("/bin", "/lib", "/lib64", "/lib32", "/sbin"):
+        if os.path.islink(d):
+            args += ["--symlink", os.readlink(d), d]
+        elif os.path.isdir(d):
+            args += ["--ro-bind", d, d]
+    for f in ("/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime"):
+        if os.path.exists(f):
+            args += ["--ro-bind", f, f]
+    if NODE and not NODE.startswith("/usr/"):
+        root = os.path.dirname(os.path.dirname(NODE))           # e.g. /opt/node22
+        args += ["--ro-bind", root, root]
+    args += ["--ro-bind", workdir, "/work", "--chdir", "/work"]
+    # Inside the sandbox's own user namespace, cap processes+threads at 64 before the real program starts: a fork
+    # bomb stops there (the count is per namespace, so it never touches the app's own threads).
+    launcher = ("import os, resource, sys; resource.setrlimit(resource.RLIMIT_NPROC, (64, 64)); "
+                "os.execv(sys.argv[1], sys.argv[1:])")
+    return args + [PYTHON, "-I", "-c", launcher] + cmd
+
+
+def _sandbox_works() -> bool:
+    if not BWRAP or not sys.platform.startswith("linux"):
+        return False
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            open(os.path.join(tmp, "main.py"), "w").write("import socket\ntry:\n    socket.create_connection(('1.1.1.1', 53), 2)\n    print('net')\nexcept OSError:\n    print('ok')\n")
+            p = subprocess.run(_jail([PYTHON, "-I", "/work/main.py"], tmp), capture_output=True, text=True, timeout=15)
+            return p.stdout.strip() == "ok"
+    except Exception:
+        return False
+
+
+SANDBOX = _sandbox_works()
+
+
+def _run(cmd: List[str], workdir: str) -> Dict[str, Any]:
+    node = cmd[0] == NODE
+    full = _jail(cmd, workdir) if SANDBOX else cmd
+    p = subprocess.Popen(full, cwd=workdir, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True, start_new_session=True,
+                         env={"PATH": "/usr/bin:/bin", "NODE_NO_WARNINGS": "1", "HOME": "/tmp"},
+                         preexec_fn=_limits(node) if sys.platform.startswith("linux") else None)
+    try:
+        out, err = p.communicate(timeout=RUN_TIMEOUT)
+        return {"out": out[:200000], "err": err[-1500:], "code": p.returncode}
     except subprocess.TimeoutExpired:
-        return {"out": "", "err": f"Zaman asimi: kod {RUN_TIMEOUT} saniyede bitmedi (sonsuz dongu?)", "code": -1}
+        _kill_tree(p.pid)
+        p.communicate()
+        return {"out": "", "err": f"Timeout: the code did not finish in {RUN_TIMEOUT} seconds (endless loop?)", "code": -1}
+
+
+def _kill_tree(pid: int) -> None:
+    """Kill a timed-out run and everything it started. In the sandbox the first child of bwrap is pid 1 of the
+    run's own pid namespace: killing it makes the kernel kill every process inside (also a fork bomb)."""
+    import signal
+    try:
+        for task in os.listdir(f"/proc/{pid}/task"):
+            for child in open(f"/proc/{pid}/task/{task}/children").read().split():
+                try:
+                    os.kill(int(child), signal.SIGKILL)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    for sig_target in (lambda: os.killpg(pid, signal.SIGKILL), lambda: os.kill(pid, signal.SIGKILL)):
+        try:
+            sig_target()
+        except OSError:
+            pass
 
 
 def run_snippet(lang: str, code: str) -> Dict[str, Any]:
-    """Run a full program, return its stdout (used to verify mcq answers)."""
+    """Run a full program, return its stdout (used to verify mcq answers and to grade code)."""
     with tempfile.TemporaryDirectory() as tmp:
+        os.chmod(tmp, 0o755)
+        where = "/work" if SANDBOX else tmp
         if lang == "python":
-            f = os.path.join(tmp, "main.py")
-            open(f, "w").write(code)
-            return _run([sys.executable, "-I", f], f)
+            open(os.path.join(tmp, "main.py"), "w").write(code)
+            return _run([PYTHON, "-I", where + "/main.py"], tmp)
         if lang == "ts" and NODE:
-            f = os.path.join(tmp, "main.ts")
-            open(f, "w").write(code)
-            return _run([NODE, "--max-old-space-size=256", "--experimental-strip-types", f], f)
+            open(os.path.join(tmp, "main.ts"), "w").write(code)
+            return _run([NODE, "--max-old-space-size=256", "--experimental-strip-types", where + "/main.ts"], tmp)
     return {"out": "", "err": "TypeScript runner is missing on the server (needs Node 22.6+). Run setup-quiz.sh again.", "code": -1}
 
 
@@ -219,10 +353,11 @@ def same(a: Any, b: Any) -> bool:
 
 
 # ------------------------------------------------------------------ generating questions
-def history() -> List[tuple]:
+def history(uid: Optional[int] = None) -> List[tuple]:
     try:
         con = db()
-        rows = con.execute("SELECT topics, correct, tries, qtype FROM attempts ORDER BY ts DESC LIMIT 200").fetchall()
+        rows = con.execute("SELECT topics, correct, tries, qtype FROM attempts WHERE user_id IS ? "
+                           "ORDER BY ts DESC LIMIT 200", (uid,)).fetchall()
         con.close()
         return rows
     except sqlite3.Error:
@@ -257,10 +392,10 @@ def weight(t: Dict[str, Any], rows: List[tuple]) -> float:
     return w
 
 
-def pick_topics(lang: str, focus: Optional[str]) -> List[Dict[str, Any]]:
+def pick_topics(lang: str, focus: Optional[str], uid: Optional[int] = None) -> List[Dict[str, Any]]:
     topics = get_topics()
     pool = [t for t in topics if t["lang"] == lang] or topics
-    rows = history()
+    rows = history(uid)
     first = next((t for t in topics if t["id"] == focus), None) or \
         random.choices(pool, weights=[weight(t, rows) for t in pool])[0]
     rest = [t for t in pool if t["id"] != first["id"]]
@@ -414,7 +549,8 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", str(s).strip().strip("'\"`")).replace('"', "'")
 
 
-async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str) -> Dict[str, Any]:
+async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
+                        uid: Optional[int] = None) -> Dict[str, Any]:
     if qtype == "random":
         qtype = random.choice(["mcq", "fill", "scratch"])
     if lang == "mixed":
@@ -427,9 +563,9 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str)
     auto_type = qtype == "auto_pending"
     last = ""
     for _ in range(TRIES):
-        topics = pick_topics(lang, focus)
+        topics = pick_topics(lang, focus, uid)
         if auto_type and lang != "concept":
-            rate = topic_rate(topics[0]["id"], history())
+            rate = topic_rate(topics[0]["id"], history(uid))
             if rate is None or topics[0]["status"] == "goruldu":
                 qtype = random.choices(["mcq", "fill", "scratch"], weights=[30, 45, 25])[0]
             elif rate < 0.6:
@@ -490,7 +626,6 @@ PER_NEW = int(os.environ.get("QUIZ_PER_NEW", "25"))      # ...and for a new topi
 BANK_MAX = int(os.environ.get("QUIZ_BANK_MAX", "3000"))  # hard ceiling (a question is ~2 KB: 3000 = ~6 MB)
 GEN_TASK: Dict[str, Any] = {"task": None}                # the background generation in flight (chat can stop it)
 CHAT_AT = {"t": 0.0}                                     # last chat message time: background waits while you chat
-WANTED: Dict[str, NewQ] = {}          # specific settings someone asked for -> make sure the bank has some
 _kick = asyncio.Event()
 
 
@@ -512,8 +647,10 @@ def bank_add(q: Dict[str, Any], qlang: str) -> None:
     con.close()
 
 
-def bank_where(n: NewQ) -> tuple:
-    cond, args = ["used = 0", "qlang = ?", "(later IS NULL OR later <= ?)"], [n.qlang, time.time()]
+def bank_where(n: NewQ, uid: int) -> tuple:
+    """Questions this user may get now: not answered or reported by them, and not a skip still waiting."""
+    cond = ["qlang = ?", "id NOT IN (SELECT qid FROM seen WHERE user_id = ? AND (state != 'skipped' OR later > ?))"]
+    args: List[Any] = [n.qlang, uid, time.time()]
     if not NODE:
         cond.append("NOT (lang = 'ts' AND qtype != 'mcq')")   # no TS runner: never serve a TS question it cannot check
     if n.qtype in ("mcq", "fill", "scratch"):
@@ -525,51 +662,49 @@ def bank_where(n: NewQ) -> tuple:
     return " AND ".join(cond), args
 
 
-SKIP_WAIT = 30 * 60   # a skipped question comes back after 30 minutes (it is never thrown away)
+SKIP_WAIT = 30 * 60   # a skipped (or left open) question comes back after 30 minutes; it is never thrown away
 
 
-def postpone(qid: Optional[str]) -> None:
-    """You moved on without answering: the question goes back to the bank and waits SKIP_WAIT seconds."""
-    q = PENDING.get(qid or "")
-    if not q or q["tries"] > 0:
-        return
-    q = dict(q, tries=0)
-    con = bank_db()
-    con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
-                (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "en", json.dumps(q)))
-    con.execute("UPDATE bank SET used = 0, later = ? WHERE id = ?", (time.time() + SKIP_WAIT, q["id"]))
+def mark(uid: int, qid: str, state: str, later: float = 0.0) -> None:
+    con = db()
+    con.execute("INSERT OR REPLACE INTO seen (user_id, qid, state, later) VALUES (?,?,?,?)", (uid, qid, state, later))
     con.commit()
     con.close()
-    PENDING.pop(q["id"], None)
 
 
-def bank_count(n: Optional[NewQ] = None) -> int:
+def bank_count(uid: int, n: Optional[NewQ] = None) -> int:
+    """Ready questions for this user: for one setting, or (n=None) for any setting."""
     con = bank_db()
-    if n is None:
-        c = con.execute("SELECT COUNT(*) FROM bank WHERE used = 0").fetchone()[0]
-    else:
-        w, a = bank_where(n)
-        c = con.execute(f"SELECT COUNT(*) FROM bank WHERE {w}", a).fetchone()[0]
+    w, a = bank_where(n or NewQ(qtype="any", lang="any"), uid)
+    c = con.execute(f"SELECT COUNT(*) FROM bank WHERE {w}", a).fetchone()[0]
     con.close()
     return c
 
 
-def bank_take(n: NewQ) -> Optional[Dict[str, Any]]:
-    """Take one ready question. Smart mode prefers questions whose focus topic is new, due or weak right now."""
-    w, a = bank_where(n)
+def bank_take(n: NewQ, uid: int) -> Optional[Dict[str, Any]]:
+    """Take one ready question for this user. Smart mode prefers their new, due or weak topics. It is marked as
+    'skipped until SKIP_WAIT' right away: if they leave it unanswered it simply comes back later."""
+    w, a = bank_where(n, uid)
     con = bank_db()
     rows = con.execute(f"SELECT id, focus, data FROM bank WHERE {w} ORDER BY RANDOM() LIMIT 200", a).fetchall()
+    con.close()
     if not rows:
-        con.close()
         return None
     topics = {t["id"]: t for t in get_topics()}
-    hist = history()
+    hist = history(uid)
     rows = [r for r in rows if r[1] in topics] or rows
     pick = random.choices(rows, weights=[weight(topics[r[1]], hist) if r[1] in topics else 0.1 for r in rows])[0]
-    con.execute("UPDATE bank SET used = 1 WHERE id = ?", (pick[0],))
-    con.commit()
-    con.close()
+    mark(uid, pick[0], "skipped", time.time() + SKIP_WAIT)
     return json.loads(pick[2])
+
+
+def active_users() -> List[int]:
+    """Users who used the app in the last 14 days (the bank is kept full for them)."""
+    con = db()
+    rows = con.execute("SELECT DISTINCT user_id FROM sessions WHERE expires > ?",
+                       (time.time() + (SESSION_DAYS - 14) * 86400,)).fetchall()
+    con.close()
+    return [r[0] for r in rows] or [0]
 
 
 def on_battery() -> bool:
@@ -585,10 +720,15 @@ def on_battery() -> bool:
 
 
 def thin_topic() -> Optional[NewQ]:
-    """A topic with fewer ready questions than its goal (PER_NEW for new topics, PER_TOPIC otherwise), new first. This is how a topic
-    added to topics.json after a lesson gets its own questions on top of the full bank."""
+    """A topic with fewer ready questions than its goal (PER_NEW for new topics, PER_TOPIC otherwise) for any
+    active user, new topics first. This is how a topic added after a lesson gets its own questions."""
     con = bank_db()
-    have = dict(con.execute("SELECT focus, COUNT(*) FROM bank WHERE used = 0 GROUP BY focus").fetchall())
+    have: Dict[str, int] = {}
+    for uid in active_users():
+        w, a = bank_where(NewQ(), uid)
+        mine = dict(con.execute(f"SELECT focus, COUNT(*) FROM bank WHERE {w} GROUP BY focus", a).fetchall())
+        for t in get_topics():
+            have[t["id"]] = min(have.get(t["id"], 10 ** 9), mine.get(t["id"], 0))
     con.close()
     goal = lambda t: PER_NEW if t["status"] == "goruldu" else PER_TOPIC   # noqa: E731
     thin = [t for t in get_topics() if have.get(t["id"], 0) < goal(t) and (t["lang"] != "ts" or NODE)]
@@ -609,13 +749,14 @@ async def bank_worker() -> None:
         if time.time() - CHAT_AT["t"] < 120:
             await asyncio.sleep(5)            # you are chatting: the model answers you first
             continue
-        urgent = [n for n in list(WANTED.values()) if bank_count(n) < 3]
-        thin = thin_topic() if bank_count() < BANK_MAX else None
+        urgent = [n for (uid, n) in list(WANTED.values()) if bank_count(uid, n) < 3]
+        total = bank_size()
+        thin = thin_topic() if total < BANK_MAX else None
         if urgent:
             n = urgent[0]
         elif thin:
             n = thin
-        elif bank_count() < BANK_TARGET:
+        elif total < BANK_MAX and min(bank_count(uid) for uid in active_users()) < BANK_TARGET:
             n = NewQ(qlang="en")
         else:
             _kick.clear()
@@ -637,9 +778,19 @@ async def bank_worker() -> None:
         await asyncio.sleep(3)
 
 
-def want(n: NewQ) -> None:
-    if n.qtype in ("mcq", "fill", "scratch") or n.lang in ("python", "ts", "concept") or n.focus or n.qlang != "tr":
-        WANTED[key(n)] = n
+def bank_size() -> int:
+    con = bank_db()
+    c = con.execute("SELECT COUNT(*) FROM bank").fetchone()[0]
+    con.close()
+    return c
+
+
+WANTED: Dict[str, tuple] = {}     # (user id, setting) someone asked for -> make sure the bank has some
+
+
+def want(n: NewQ, uid: int) -> None:
+    if n.qtype in ("mcq", "fill", "scratch") or n.lang in ("python", "ts", "concept") or n.focus:
+        WANTED[f"{uid}|{key(n)}"] = (uid, n)
         while len(WANTED) > 4:
             WANTED.pop(next(iter(WANTED)))
     _kick.set()
@@ -656,8 +807,8 @@ def load_seed() -> int:
     for q in json.load(open(path, encoding="utf-8")):
         con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
                     (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "en", json.dumps(q)))
-    con.execute("DELETE FROM bank WHERE used = 0 AND qlang != 'en'")     # old Turkish questions: page is English now
-    for qid, lang, data in con.execute("SELECT id, lang, data FROM bank WHERE used = 0").fetchall():
+    con.execute("DELETE FROM bank WHERE qlang != 'en'")     # old Turkish questions: the page is English now
+    for qid, lang, data in con.execute("SELECT id, lang, data FROM bank").fetchall():
         q = json.loads(data)                 # questions made before the no-one-letter-names rule: throw away
         if one_letter_name(lang, (q.get("code") or "") + "\n" + (q.get("solution") or "")):
             con.execute("DELETE FROM bank WHERE id = ?", (qid,))
@@ -665,6 +816,16 @@ def load_seed() -> int:
     added = con.total_changes - before
     con.close()
     return added
+
+
+@app.middleware("http")
+async def same_origin(request: Request, call_next):
+    """A page on another site cannot make the browser send requests here with your login cookie."""
+    if request.method == "POST" and request.url.path != "/api/sync":
+        origin = request.headers.get("origin")
+        if origin and origin.split("://", 1)[-1] != request.headers.get("host", ""):
+            return Response("cross-site request blocked", status_code=403)
+    return await call_next(request)
 
 
 @app.on_event("startup")
@@ -678,47 +839,107 @@ async def start_bank() -> None:
 @app.post("/api/sync")
 async def sync_now():
     """Called by the teacher after a lesson push (from the Mac on the same network). It only fetches the public
-    topics.json from GitHub, so it needs no PIN; at most once every 20 seconds."""
+    topics.json from GitHub, so it needs no login; at most once every 20 seconds."""
     return await sync_topics(min_gap=20)
 
 
+class Login(BaseModel):
+    name: str
+    password: str
+
+
+@app.post("/api/login")
+def login(body: Login, request: Request, response: Response):
+    ip = request.client.host if request.client else "?"
+    name = body.name.strip().lower()[:40]
+    if _too_many("ip:" + ip, "name:" + name):
+        raise HTTPException(429, "Too many wrong tries. Wait 10 minutes.")
+    con = db()
+    row = con.execute("SELECT id, pw FROM users WHERE name = ?", (name,)).fetchone()
+    ok = bool(row) and check_pw(body.password, row[1])
+    if not row:
+        check_pw(body.password, hash_pw("x"))         # same time whether or not the name exists
+    if not ok:
+        con.close()
+        _fails.setdefault("ip:" + ip, []).append(time.time())
+        _fails.setdefault("name:" + name, []).append(time.time())
+        raise HTTPException(401, "Wrong name or password")
+    token = secrets.token_urlsafe(32)
+    con.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
+    con.execute("INSERT INTO sessions VALUES (?,?,?)", (_tok(token), row[0], time.time() + SESSION_DAYS * 86400))
+    con.commit()
+    con.close()
+    https = request.headers.get("x-forwarded-proto") == "https" or request.url.scheme == "https"
+    response.set_cookie(COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(request: Request, response: Response):
+    con = db()
+    con.execute("DELETE FROM sessions WHERE token = ?", (_tok(request.cookies.get(COOKIE, "")),))
+    con.commit()
+    con.close()
+    response.delete_cookie(COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def me(user: Dict[str, Any] = Depends(current_user)):
+    return {"name": user["name"], "admin": user["admin"], "can_run_code": SANDBOX or user["admin"]}
+
+
+def pkey(user: Dict[str, Any], qid: str) -> str:
+    return f"{user['id']}:{qid}"      # every user has their own copy of a question on screen (own tries)
+
+
+def pending(user: Dict[str, Any], qid: str) -> Dict[str, Any]:
+    q = PENDING.get(pkey(user, qid))
+    if not q:
+        raise HTTPException(404, "question not found (the server may have restarted). Get a new question.")
+    return q
+
+
 @app.get("/api/topics")
-async def topics(x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
+async def topics(user: Dict[str, Any] = Depends(current_user)):
     await sync_topics(min_gap=300)        # page opened: take the newest list (at most every 5 minutes)
     return {"topics": get_topics(), "model": MODEL, "ts_runner": bool(NODE)}
 
 
 @app.post("/api/question")
-async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
+async def new_question(n: NewQ, user: Dict[str, Any] = Depends(current_user)):
     if n.qtype not in ("auto", "random", "mcq", "fill", "scratch") or \
             n.lang not in ("auto", "mixed", "python", "ts", "concept"):
-        raise HTTPException(400, "bilinmeyen secim")
-    want(n)
-    await asyncio.to_thread(postpone, n.prev)
-    q = await asyncio.to_thread(bank_take, n) or await make_question(n.qtype, n.lang, n.focus, n.qlang)
-    _kick.set()                            # the bank refills while you solve this one
-    PENDING[q["id"]] = q
-    if len(PENDING) > 200:
+        raise HTTPException(400, "unknown setting")
+    if not (SANDBOX or user["admin"]):   # no sandbox on this server: guests get questions that run no code
+        n.qtype, n.lang = "mcq", n.lang if n.lang in ("python", "ts", "concept") else "concept"
+    n.qlang = "en"
+    want(n, user["id"])
+    q = await asyncio.to_thread(bank_take, n, user["id"])
+    if not q:
+        q = await make_question(n.qtype, n.lang, n.focus, n.qlang, user["id"])
+        bank_add(q, n.qlang)                  # a new question stays in the system for everyone
+        mark(user["id"], q["id"], "skipped", time.time() + SKIP_WAIT)
+    _kick.set()                               # the bank refills while you solve this one
+    PENDING[pkey(user, q["id"])] = dict(q, tries=0)
+    while len(PENDING) > 500:
         PENDING.pop(next(iter(PENDING)))
     return public(q)
 
 
 @app.post("/api/warm")
-async def warm(n: NewQ, x_pin: Optional[str] = Header(default=None)):
+async def warm(n: NewQ, user: Dict[str, Any] = Depends(current_user)):
     """Called when the page opens or settings change: start filling that pool before the first click."""
-    check_pin(x_pin)
-    want(n)
-    return {"ready": bank_count(n)}
+    n.qlang = "en"
+    want(n, user["id"])
+    return {"ready": bank_count(user["id"], n)}
 
 
 @app.post("/api/answer")
-async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
-    q = PENDING.get(a.id)
-    if not q:
-        raise HTTPException(404, "question not found (the server may have restarted)")
+async def answer(a: Answer, user: Dict[str, Any] = Depends(current_user)):
+    q = pending(user, a.id)
+    if q["qtype"] != "mcq" and not (SANDBOX or user["admin"]):
+        raise HTTPException(403, "Running code is turned off on this server.")
     if q["qtype"] != "mcq" and "___" in (a.code or ""):
         return {"correct": False, "results": [], "message": "There is still a ___ left. Fill in the blanks."}
     q["tries"] += 1
@@ -735,21 +956,21 @@ async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
         out = {"correct": correct, "results": results, "explanation": q.get("explanation", "")}
         if not correct:
             out["solution"] = q["solution"]      # wrong: show the working solution and why, right away
-    if q["tries"] == 1 or q["qtype"] == "mcq":     # score the FIRST attempt (honest stats)
+    if q["tries"] == 1:                        # score the FIRST attempt (honest stats)
         con = db()
-        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries) VALUES (?,?,?,?,?,?,?)",
-                    (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""),
-                     1 if correct else 0, q["tries"]))
+        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries, user_id) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]),
+                                                 q.get("title", ""), 1 if correct else 0, q["tries"], user["id"]))
         con.commit()
         con.close()
+        mark(user["id"], q["id"], "answered")
     return out
 
 
 @app.post("/api/reveal")
-def reveal(a: Answer, x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
-    q = PENDING.get(a.id)
-    if not q or q["qtype"] == "mcq" or q["tries"] < 1:
+def reveal(a: Answer, user: Dict[str, Any] = Depends(current_user)):
+    q = pending(user, a.id)
+    if q["qtype"] == "mcq" or q["tries"] < 1:
         raise HTTPException(400, "cozum bir denemeden sonra acilir")
     return {"solution": q["solution"]}
 
@@ -762,7 +983,7 @@ class Chat(BaseModel):
 
 
 CHAT_RULES = (
-    "You help Fikret, a QA engineer preparing for SDET interviews. He is solving the practice question below and "
+    "You help NAME, a QA engineer preparing for SDET interviews. He is solving the practice question below and "
     "asks you about it.\n"
     "- Reply in the language he writes in (Turkish or English). Simple, short sentences, at most 6-8. If useful, a "
     "tiny code piece and a step-by-step trace.\n"
@@ -776,7 +997,7 @@ CHAT_RULES = (
     "(set, sorted, dict comprehension, filter, reduce, ternary).\n")
 
 
-def chat_context(q: Dict[str, Any], code: Optional[str]) -> str:
+def chat_context(q: Dict[str, Any], code: Optional[str], name: str) -> str:
     lang = {"python": "Python", "ts": "TypeScript", "concept": "Concept"}[q["lang"]]
     parts = [f"QUESTION ({lang}, type: {q['qtype']}, topics: {', '.join(q['topics'])}): {q.get('title', '')}"]
     if q["qtype"] == "mcq":
@@ -791,25 +1012,23 @@ def chat_context(q: Dict[str, Any], code: Optional[str]) -> str:
         parts.append("Tests: " + json.dumps(q["tests"], ensure_ascii=False)[:1500])
         parts.append("Correct solution:\n" + q["solution"])
         if code:
-            parts.append("Fikret's code so far:\n" + code[:MAX_CODE])
+            parts.append(f"{name}'s code so far:\n" + code[:MAX_CODE])
     if q.get("explanation"):
         parts.append("Explanation: " + q["explanation"])
-    parts.append("Has Fikret answered: " + ("yes" if q["tries"] > 0 else "no, not yet"))
+    parts.append(f"Has {name} answered: " + ("yes" if q["tries"] > 0 else "no, not yet"))
     return "\n".join(parts)
 
 
 @app.post("/api/chat")
-async def chat(c: Chat, x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
-    q = PENDING.get(c.id)
-    if not q:
-        raise HTTPException(404, "question not found (the server may have restarted). Get a new question.")
+async def chat(c: Chat, user: Dict[str, Any] = Depends(current_user)):
+    q = pending(user, c.id)
     CHAT_AT["t"] = time.time()
     t = GEN_TASK["task"]
     if t and not t.done():
         t.cancel()                            # free the GPU for your answer
-    rules = CHAT_RULES + ("- Always reply in simple Turkish.\n" if c.reply_lang == "tr" else "")
-    msgs = [{"role": "system", "content": rules + "\n" + chat_context(q, c.code)}]
+    name = user["name"].capitalize()
+    rules = CHAT_RULES.replace("NAME", name) + ("- Always reply in simple Turkish.\n" if c.reply_lang == "tr" else "")
+    msgs = [{"role": "system", "content": rules + "\n" + chat_context(q, c.code, name)}]
     for m in c.messages[-10:]:
         if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str):
             msgs.append({"role": m["role"], "content": m["content"][:2000]})
@@ -842,13 +1061,10 @@ def tr_view(q: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @app.post("/api/translate")
-async def translate(a: Answer, x_pin: Optional[str] = Header(default=None)):
+async def translate(a: Answer, user: Dict[str, Any] = Depends(current_user)):
     """'Turkce' button: the question's texts in simple Turkish. Code, outputs and test values are never changed.
     Seed questions carry their Turkish original; model-made ones are translated once and kept."""
-    check_pin(x_pin)
-    q = PENDING.get(a.id)
-    if not q:
-        raise HTTPException(404, "question not found (server may have restarted). Get a new question.")
+    q = pending(user, a.id)
     if not q.get("tr"):
         src = {k: q[k] for k in TR_FIELDS if q.get(k) and (k != "options" or q["lang"] == "concept")}
         prompt = ("Translate the values of this JSON object into simple Turkish (short, plain sentences). Keep the "
@@ -872,9 +1088,8 @@ class TrText(BaseModel):
 
 
 @app.post("/api/translate-text")
-async def translate_text(t: TrText, x_pin: Optional[str] = Header(default=None)):
+async def translate_text(t: TrText, user: Dict[str, Any] = Depends(current_user)):
     """'Turkce' under a chat reply: that one reply in simple Turkish, code kept as is."""
-    check_pin(x_pin)
     CHAT_AT["t"] = time.time()
     g = GEN_TASK["task"]
     if g and not g.done():
@@ -900,28 +1115,27 @@ class Report(BaseModel):
 
 
 @app.post("/api/report")
-def report(r: Report, x_pin: Optional[str] = Header(default=None)):
-    """'Bu soru hatali': kept for review (the teacher reads these) and not counted as a wrong answer."""
-    check_pin(x_pin)
-    q = PENDING.get(r.id)
-    if not q:
-        raise HTTPException(404, "soru bulunamadi")
+def report(r: Report, user: Dict[str, Any] = Depends(current_user)):
+    """'Report question': kept for review (the teacher reads these), not counted as a wrong answer, and this user
+    does not get it again. Other users are not affected."""
+    q = pending(user, r.id)
     con = db()
-    con.execute("CREATE TABLE IF NOT EXISTS reports (ts REAL, qid TEXT, note TEXT, data TEXT)")
-    con.execute("INSERT INTO reports VALUES (?,?,?,?)", (time.time(), q["id"], (r.note or "")[:1000], json.dumps(q)))
-    con.execute("DELETE FROM attempts WHERE id = (SELECT MAX(id) FROM attempts WHERE title = ? AND ts > ?)",
-                (q.get("title", ""), time.time() - 3600))
+    con.execute("INSERT INTO reports (ts, qid, note, data, user_id) VALUES (?,?,?,?,?)",
+                (time.time(), q["id"], (r.note or "")[:1000], json.dumps(q), user["id"]))
+    con.execute("DELETE FROM attempts WHERE id = (SELECT MAX(id) FROM attempts WHERE user_id = ? AND title = ? "
+                "AND ts > ?)", (user["id"], q.get("title", ""), time.time() - 3600))
     con.commit()
     con.close()
-    PENDING.pop(q["id"], None)        # reported: never comes back as a skipped question
+    mark(user["id"], q["id"], "reported")
+    PENDING.pop(pkey(user, q["id"]), None)
     return {"ok": True}
 
 
 @app.get("/api/stats")
-def stats(x_pin: Optional[str] = Header(default=None)):
-    check_pin(x_pin)
+def stats(user: Dict[str, Any] = Depends(current_user)):
     con = db()
-    rows = con.execute("SELECT ts, correct, tries, topics FROM attempts ORDER BY ts").fetchall()
+    rows = con.execute("SELECT ts, correct, tries, topics FROM attempts WHERE user_id = ? ORDER BY ts",
+                       (user["id"],)).fetchall()
     con.close()
     day = time.time() - 86400
     today = [r for r in rows if r[0] >= day]
@@ -938,7 +1152,7 @@ def stats(x_pin: Optional[str] = Header(default=None)):
     weakest = sorted(((sum(v) / len(v), t) for t, v in weak.items() if len(v) >= 2))[:5]
     return {"today": len(today), "today_correct": sum(r[1] for r in today), "streak": streak,
             "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest],
-            "bank": bank_count()}
+            "bank": bank_count(user["id"])}
 
 
 @app.get("/sw.js")
@@ -950,3 +1164,63 @@ def service_worker():
 @app.get("/", response_class=HTMLResponse)
 def page():
     return open(os.path.join(HERE, "quiz_ui.html"), encoding="utf-8").read()
+
+
+# ------------------------------------------------------------------ user admin (command line, on the server)
+def _cli(argv: List[str]) -> int:
+    """python quiz_app.py user add <name> [--admin] | passwd <name> | remove <name> | list
+    Passwords are typed (not shown) and stored only as scrypt hashes."""
+    if len(argv) < 2 or argv[0] != "user" or argv[1] not in ("add", "passwd", "remove", "list"):
+        print(_cli.__doc__)
+        return 2
+    con = db()
+    if argv[1] == "list":
+        for row in con.execute("SELECT name, admin, created FROM users ORDER BY id"):
+            print(f"{row[0]:20} {'admin' if row[1] else 'user ':5}  since {time.strftime('%Y-%m-%d', time.localtime(row[2] or 0))}")
+        return 0
+    if len(argv) < 3 or not re.fullmatch(r"[a-z0-9._-]{2,40}", argv[2].lower()):
+        print("Name: 2-40 characters, letters / numbers / . _ -")
+        return 2
+    name = argv[2].lower()
+    exists = con.execute("SELECT id FROM users WHERE name = ?", (name,)).fetchone()
+    if argv[1] == "remove":
+        if not exists:
+            print("No such user.")
+            return 1
+        con.execute("DELETE FROM sessions WHERE user_id = ?", (exists[0],))
+        con.execute("DELETE FROM users WHERE id = ?", (exists[0],))
+        con.commit()
+        print(f"Removed {name} (their answers stay in the database, they can no longer log in).")
+        return 0
+    if argv[1] == "add" and exists:
+        print("That name already exists. Use: passwd")
+        return 1
+    if argv[1] == "passwd" and not exists:
+        print("No such user.")
+        return 1
+    pw = getpass.getpass(f"New password for {name}: ")
+    if len(pw) < 8 or pw != getpass.getpass("Again: "):
+        print("Passwords do not match or are shorter than 8 characters.")
+        return 1
+    if argv[1] == "passwd":
+        con.execute("UPDATE users SET pw = ? WHERE id = ?", (hash_pw(pw), exists[0]))
+        con.execute("DELETE FROM sessions WHERE user_id = ?", (exists[0],))     # log out everywhere
+        con.commit()
+        print("Password changed.")
+        return 0
+    first = con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+    cur = con.execute("INSERT INTO users (name, pw, admin, created) VALUES (?,?,?,?)",
+                      (name, hash_pw(pw), 1 if ("--admin" in argv or first) else 0, time.time()))
+    uid = cur.lastrowid
+    if first:   # the first account takes over the progress made before accounts existed
+        con.execute("UPDATE attempts SET user_id = ? WHERE user_id IS NULL", (uid,))
+        bank_db().close()
+        con.execute("INSERT OR IGNORE INTO seen (user_id, qid, state, later) "
+                    "SELECT ?, id, 'answered', 0 FROM bank WHERE used = 1", (uid,))
+    con.commit()
+    print(f"Added {name}" + (" (admin)" if ("--admin" in argv or first) else "") + ".")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_cli(sys.argv[1:]))

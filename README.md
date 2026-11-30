@@ -158,7 +158,7 @@ model, so practice never runs out:
 - **Graded by running your code** in a short-lived process with a time and memory limit; every attempt is saved
   (today's score, streak, weakest topics).
 
-Install: `sudo ./scripts/setup-quiz.sh` (asks for a PIN), then open `http://<aiserver-ip>:8091`.
+Install: `sudo ./scripts/setup-quiz.sh` (first run asks for your admin account), then open `http://<aiserver-ip>:8091`. Add testers with `sudo ryanai-quiz-user add <name>`: each account has its own progress, the question bank is shared. Users' code runs in a bubblewrap sandbox (no network, no access to the app's files, CPU/memory/process limits).
 This app runs the code you type: keep it LAN only and never forward port 8091.
 
 **Desktop app and outside access (Mac, Windows, phone):** the page is an installable app (PWA). For use away from
