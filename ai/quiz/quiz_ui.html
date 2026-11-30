@@ -52,6 +52,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
   <div class="controls">
     <label>Tür
       <select id="qtype">
+        <option value="auto" selected>Akıllı (önerilen)</option>
         <option value="random">Karışık</option>
         <option value="mcq">Çoktan seçmeli</option>
         <option value="fill">Boşluk doldur</option>
@@ -59,6 +60,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
       </select></label>
     <label>Dil
       <select id="lang">
+        <option value="auto" selected>Akıllı (önerilen)</option>
         <option value="mixed">Karışık</option>
         <option value="python">Python</option>
         <option value="ts">TypeScript</option>
@@ -70,7 +72,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
       <select id="qlang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
     <button class="main" id="go">Yeni soru</button>
   </div>
-  <div class="card" id="q"><div class="empty">"Yeni soru"ya bas. İlk soru 20-40 saniye sürebilir, sonrakiler arkada hazırlanır.</div></div>
+  <div class="card" id="q"><div class="empty">"Akıllı" mod önerilen moddur: yeni, tekrar zamanı gelmiş ve zayıf konuları öne alır, Python ile TypeScript'i yan yana sorar, soru türünü konudaki başarına göre seçer.<br><br>"Yeni soru"ya bas. İlk soru 20-40 saniye sürebilir, sonrakiler arkada hazırlanır.</div></div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -175,8 +177,16 @@ async function reveal() {
   $("fb").insertAdjacentHTML("beforeend", `<p class="note">Çözüm (yarın bu soruyu boş sayfadan tekrar yaz):</p><pre>${esc(r.solution)}</pre>`);
 }
 
+for (const id of ["qtype", "lang", "focus", "qlang"]) {
+  $(id).addEventListener("change", () => { try { localStorage.setItem("quiz_" + id, $(id).value); } catch (e) {} });
+}
+function restore() {
+  for (const id of ["qtype", "lang", "focus", "qlang"]) {
+    try { const v = localStorage.getItem("quiz_" + id); if (v !== null && [...$(id).options].some((o) => o.value === v)) $(id).value = v; } catch (e) {}
+  }
+}
 $("go").onclick = newQ;
-loadTopics().then(loadStats).catch(() => {});
+loadTopics().then(() => { restore(); loadStats(); }).catch(() => {});
 </script>
 </body>
 </html>

@@ -3,408 +3,580 @@
   "id": "K01",
   "name": "sayac kalibi (d.get(k 0)+1)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-29",
+  "reps": 1
  },
  {
   "id": "K02",
   "name": "gruplama (deger liste + append)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-29",
+  "reps": 1
  },
  {
   "id": "K03",
   "name": "toplama (d.get(k 0)+tutar)",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 2
  },
  {
   "id": "K04",
   "name": "rekor tutma (tek deger)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-28",
+  "reps": 2
  },
  {
   "id": "K05",
   "name": "rekor tutma iki degisken (ad + deger)",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 3
  },
  {
   "id": "K06",
   "name": "kalip A hepsi mi (return False icerde)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-30",
+  "reps": 0
  },
  {
   "id": "K07",
   "name": "kalip B ilk eslesme (return -1 DISARIDA)",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-29",
+  "reps": 0
  },
  {
   "id": "K08",
   "name": "sirali tekrarsiz liste (and + not in)",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 2
  },
  {
   "id": "K09",
   "name": "comprehension ile suzme",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": "list comprehension with optional if. Dict/set comprehension NOT taught."
+  "status": "kapi_gecti",
+  "limit": "list comprehension with optional if. Dict/set comprehension NOT taught.",
+  "last_ok": "2026-11-28",
+  "reps": 0
  },
  {
   "id": "K10",
   "name": "palindrom + normallestirme",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 3
  },
  {
   "id": "K11",
   "name": "flaky test bulma (topla sonra karar ver)",
   "line": "A3",
-  "status": "goruldu",
   "lang": "python",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-19",
+  "reps": 2
  },
  {
   "id": "T01",
   "name": "split (bosluga gore)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 1
  },
  {
   "id": "T02",
   "name": "lower / upper",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 4
  },
  {
   "id": "T03",
   "name": "replace (silme dahil)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 3
  },
  {
   "id": "T04",
   "name": "join",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 4
  },
  {
   "id": "T05",
   "name": "count",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 1
  },
  {
   "id": "T06",
   "name": "indeks / dilim / [::-1]",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 2
  },
  {
   "id": "T07",
   "name": "int() / str()",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-16",
+  "reps": 3
  },
  {
   "id": "T08",
   "name": "len / range(a b)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-21",
+  "reps": 3
  },
  {
   "id": "T09",
   "name": "append / in / not in",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 4
  },
  {
   "id": "T10",
   "name": "lambda",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 1
  },
  {
   "id": "T11",
   "name": "continue",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 2
  },
  {
   "id": "T12",
   "name": "list() donusumu",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 0
  },
  {
   "id": "T13",
   "name": ".index",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 3
  },
  {
   "id": "T14",
   "name": ".copy / .remove (liste)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 1
  },
  {
   "id": "T15",
   "name": "ic ice dongu",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
  },
  {
   "id": "T16",
   "name": "strip",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 0
  },
  {
   "id": "T17",
   "name": "split ayracla (virgul)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 1
  },
  {
   "id": "T18",
   "name": "f-string",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
  },
  {
   "id": "T19",
   "name": "startswith / endswith",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 0
  },
  {
   "id": "T20",
   "name": "sum / min / max",
   "line": "A",
-  "status": "goruldu",
   "lang": "python",
-  "limit": "sum, min, max on lists. default= is NOT taught."
+  "status": "goruldu",
+  "limit": "sum, min, max on lists. default= is NOT taught.",
+  "last_ok": "2026-11-28",
+  "reps": 0
  },
  {
   "id": "T31",
   "name": "tuple",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-30",
+  "reps": 0
  },
  {
   "id": "B01",
   "name": "test tasarimi 7 adim sablonu",
   "line": "B",
-  "status": "goruldu",
   "lang": "concept",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-21",
+  "reps": 0
  },
  {
   "id": "B03",
   "name": "test turleri: smoke sanity regression",
   "line": "B",
-  "status": "goruldu",
   "lang": "concept",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-21",
+  "reps": 0
  },
  {
   "id": "E01",
   "name": "Git temel: clone branch commit push",
   "line": "E",
-  "status": "goruldu",
   "lang": "concept",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 0
+ },
+ {
+  "id": "F01",
+  "name": "Tell me about yourself (Ingilizce SDET)",
+  "line": "F",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 0
  },
  {
   "id": "T39",
   "name": "capitalize / title (ilk harfi buyutmek)",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 3
  },
  {
   "id": "T40",
   "name": "kacis karakterleri \\n ve \\t",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 0
  },
  {
   "id": "T41",
   "name": "yazi birlestirme + += ve * tekrar",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 2
  },
  {
   "id": "T49",
   "name": "mutable / immutable + is ile == farki",
   "line": "A",
-  "status": "kapi_gecti",
   "lang": "python",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 2
  },
  {
   "id": "S01",
   "name": "TS const/let + turler (number string string[])",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
  },
  {
   "id": "S02",
   "name": "TS for...of if push split Number",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
  },
  {
   "id": "S03",
   "name": "TS sozluk sayac/toplama Record + ?? 0",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-21",
+  "reps": 1
  },
  {
   "id": "S04",
   "name": "TS gruplama Record<string,string[]> !(k in d) push",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 1
  },
  {
   "id": "S05",
   "name": "TS in (sozluk anahtar) / includes (liste) / of (dongu)",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
  },
  {
   "id": "S07",
   "name": "TS map filter reduce + arrow function",
   "line": "S",
-  "status": "goruldu",
   "lang": "ts",
-  "limit": "arrow function + map ONLY. filter and reduce are NOT taught yet."
+  "status": "goruldu",
+  "limit": "arrow function + map ONLY. filter and reduce are NOT taught yet.",
+  "last_ok": "2026-11-29",
+  "reps": 1
  },
  {
   "id": "S08",
   "name": "TS fonksiyon tur imzasi (params): donus",
   "line": "S",
-  "status": "goruldu",
   "lang": "ts",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-20",
+  "reps": 0
  },
  {
   "id": "S09",
   "name": "TS string metotlari (toUpperCase toLowerCase trim includes startsWith endsWith split('') reverse join replace)",
   "line": "S",
-  "status": "kapi_gecti",
   "lang": "ts",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-27",
+  "reps": 1
+ },
+ {
+  "id": "P01",
+  "name": "Playwright kurulum npx npm package.json config baseURL cross-browser",
+  "line": "P",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-20",
+  "reps": 0
+ },
+ {
+  "id": "P02",
+  "name": "Playwright test anatomisi AAA async/await",
+  "line": "P",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-21",
+  "reps": 0
  },
  {
   "id": "P03",
   "name": "Playwright locator getByRole name exact strict + HTML temeli",
   "line": "P",
-  "status": "kapi_gecti",
   "lang": "concept",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 0
  },
  {
   "id": "P04",
   "name": "Playwright assertion toBeVisible toHaveTitle toHaveURL guard",
   "line": "P",
-  "status": "kapi_gecti",
   "lang": "concept",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-22",
+  "reps": 0
  },
  {
   "id": "P05",
   "name": "Playwright fill press getByLabel getByPlaceholder getByTestId",
   "line": "P",
-  "status": "kapi_gecti",
   "lang": "concept",
-  "limit": ""
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 0
+ },
+ {
+  "id": "P11",
+  "name": "GitHub Actions ile her PR da Playwright",
+  "line": "P",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 0
  },
  {
   "id": "P13",
   "name": "Playwright getByText getByAltText getByTitle locator(css/xpath) filter first nth",
   "line": "P",
-  "status": "goruldu",
   "lang": "concept",
-  "limit": ""
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-24",
+  "reps": 0
+ },
+ {
+  "id": "S13",
+  "name": "TS async/await + Promise (Playwright'in temeli)",
+  "line": "S",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "2026-11-25",
+  "reps": 0
+ },
+ {
+  "id": "S14",
+  "name": "TS import/export (POM icin sart)",
+  "line": "S",
+  "lang": "concept",
+  "status": "kapi_gecti",
+  "limit": "",
+  "last_ok": "2026-11-28",
+  "reps": 0
+ },
+ {
+  "id": "F08",
+  "name": "'Sifirdan QA nasil kurulur' konusma karti",
+  "line": "F",
+  "lang": "concept",
+  "status": "goruldu",
+  "limit": "",
+  "last_ok": "",
+  "reps": 0
  }
 ]

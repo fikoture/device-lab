@@ -15,6 +15,7 @@ LIMITS = {
     "T20": "sum, min, max on lists. default= is NOT taught.",
     "K09": "list comprehension with optional if. Dict/set comprehension NOT taught.",
 }
+CONCEPT_ONLY = {"S13", "S14"}  # async/await and import/export do not fit a one-file runnable exercise
 LANG = {"A": "python", "A3": "python", "S": "ts", "P": "concept", "B": "concept", "E": "concept", "F": "concept"}
 
 def main(path: str) -> None:
@@ -22,8 +23,9 @@ def main(path: str) -> None:
     for r in csv.DictReader(open(path, encoding="utf-8")):
         if r["durum"] not in ("goruldu", "kapi_gecti"):
             continue
-        out.append({"id": r["id"], "name": r["ad"], "line": r["hat"], "lang": LANG.get(r["hat"], "concept"),
-                    "status": r["durum"], "limit": LIMITS.get(r["id"], "")})
+        out.append({"id": r["id"], "name": r["ad"], "line": r["hat"], "lang": "concept" if r["id"] in CONCEPT_ONLY else LANG.get(r["hat"], "concept"),
+                    "status": r["durum"], "limit": LIMITS.get(r["id"], ""),
+                    "last_ok": r.get("son_dogru", ""), "reps": int(r.get("tekrar_no") or 0)})
     dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "topics.json")
     json.dump(out, open(dest, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(out)} topics -> {dest}")

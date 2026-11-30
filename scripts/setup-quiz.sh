@@ -66,8 +66,39 @@ ReadWritePaths=$DATA
 WantedBy=multi-user.target
 UNIT
 
+# Keep the topic list in step with the lessons: every hour pull this repo and copy a fresh topics.json.
+OWNER="$(stat -c %U "$HERE")"
+cat > /usr/local/bin/ryanai-quiz-sync <<SYNC
+#!/usr/bin/env bash
+set -e
+sudo -u $OWNER git -C "$HERE" pull --ff-only --quiet
+install -o $SVC_USER -g $SVC_USER -m 644 "$HERE/ai/quiz/topics.json" "$DIR/topics.json"
+SYNC
+chmod 755 /usr/local/bin/ryanai-quiz-sync
+cat > /etc/systemd/system/ryanai-quiz-sync.service <<UNIT
+[Unit]
+Description=Pull device-lab and refresh the quiz topic list
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ryanai-quiz-sync
+UNIT
+cat > /etc/systemd/system/ryanai-quiz-sync.timer <<UNIT
+[Unit]
+Description=Refresh quiz topics every hour
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 systemctl daemon-reload
 systemctl enable --now ryanai-quiz
+systemctl enable --now ryanai-quiz-sync.timer
 sleep 2
 systemctl --no-pager --lines=5 status ryanai-quiz || true
 IP="$(hostname -I | awk '{print $1}')"

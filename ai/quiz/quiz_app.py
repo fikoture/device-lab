@@ -11,6 +11,9 @@ RyanAI Soru Makinesi: endless practice questions from the home AI server.
   and an mcq's correct option must match what the code really prints. Broken questions are thrown away.
 - Answers are graded by running the code in a short-lived subprocess with a time and memory limit.
 - Every attempt is saved (SQLite), so progress can be copied into ILERLEME.md.
+- "Akilli" (auto) mode is the default: it puts new, due-for-review (1-3-7-14-21-30 days) and weak topics first,
+  keeps Python and TypeScript side by side, and picks the question type from how the topic is going.
+- topics.json follows the lessons: a sync timer pulls the repo every hour, and the app re-reads the file when it changes.
 
 Run on aiserver:
   QUIZ_PIN=<your pin> uvicorn quiz_app:app --host 0.0.0.0 --port 8091
@@ -53,7 +56,18 @@ if NODE:  # TS needs Node 22.6+ (runs .ts files directly with --experimental-str
     except Exception:
         NODE = None
 
-TOPICS: List[Dict[str, Any]] = json.load(open(os.path.join(HERE, "topics.json"), encoding="utf-8"))
+TOPICS_FILE = os.path.join(HERE, "topics.json")
+_topics_cache: Dict[str, Any] = {"mtime": 0.0, "data": []}
+INTERVALS = [1, 3, 7, 14, 21, 30]  # spaced review days after each correct review (then every 30 days, forever)
+
+
+def get_topics() -> List[Dict[str, Any]]:
+    """topics.json is re-read whenever it changes (the sync timer copies a fresh one after every lesson)."""
+    m = os.path.getmtime(TOPICS_FILE)
+    if m != _topics_cache["mtime"]:
+        _topics_cache["data"] = json.load(open(TOPICS_FILE, encoding="utf-8"))
+        _topics_cache["mtime"] = m
+    return _topics_cache["data"]
 NOT_TAUGHT = ("Do NOT use anything outside the listed topics. In particular do NOT use: classes, try/except, "
               "regex, sorted/sort, set, enumerate, zip, Counter, dict comprehension, ternary/conditional "
               "expressions, filter, reduce, recursion, imports.")
@@ -159,11 +173,62 @@ def same(a: Any, b: Any) -> bool:
 
 
 # ------------------------------------------------------------------ generating questions
+def history() -> List[tuple]:
+    try:
+        con = db()
+        rows = con.execute("SELECT topics, correct, tries, qtype FROM attempts ORDER BY ts DESC LIMIT 200").fetchall()
+        con.close()
+        return rows
+    except sqlite3.Error:
+        return []
+
+
+def topic_rate(tid: str, rows: List[tuple]) -> Optional[float]:
+    """Share of first-try correct answers among the last 10 questions whose FOCUS was this topic."""
+    mine = [r for r in rows if (r[0] or "").split(",")[0] == tid][:10]
+    if len(mine) < 2:
+        return None
+    return sum(1 for r in mine if r[1] and r[2] == 1) / len(mine)
+
+
+def weight(t: Dict[str, Any], rows: List[tuple]) -> float:
+    """Smart mode: new, due, weak topics come first; just-asked topics rest."""
+    w = 1.0
+    if t["status"] == "goruldu":
+        w *= 3                                    # seen but not yet solid
+    try:
+        days = (time.time() - time.mktime(time.strptime(t.get("last_ok") or "2000-01-01", "%Y-%m-%d"))) / 86400
+    except ValueError:
+        days = 99
+    if days >= INTERVALS[min(t.get("reps", 0), len(INTERVALS) - 1)]:
+        w *= 3                                    # due for spaced review
+    rate = topic_rate(t["id"], rows)
+    if rate is not None and rate < 0.6:
+        w *= 3                                    # weak in this app
+    recent = [(r[0] or "").split(",")[0] for r in rows[:6]]
+    if t["id"] in recent:
+        w *= 0.2                                  # was a focus a moment ago
+    return w
+
+
 def pick_topics(lang: str, focus: Optional[str]) -> List[Dict[str, Any]]:
-    pool = [t for t in TOPICS if t["lang"] == lang] or TOPICS
-    first = next((t for t in TOPICS if t["id"] == focus), None) or random.choice(pool)
+    topics = get_topics()
+    pool = [t for t in topics if t["lang"] == lang] or topics
+    rows = history()
+    first = next((t for t in topics if t["id"] == focus), None) or \
+        random.choices(pool, weights=[weight(t, rows) for t in pool])[0]
     rest = [t for t in pool if t["id"] != first["id"]]
     return [first] + random.sample(rest, min(2, len(rest)))
+
+
+def smart_choice(qtype: str, lang: str) -> tuple:
+    """'auto' = the recommended mode: Python and TS side by side, some concept questions, and the question type
+    follows how well the topic is going (weak -> multiple choice / fill, solid -> write from zero)."""
+    if lang == "auto":
+        lang = random.choices(["python", "ts", "concept"], weights=[45, 40, 15])[0]
+    if qtype == "auto":
+        qtype = "auto_pending"   # decided after the focus topic is known (make_question)
+    return qtype, lang
 
 
 def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) -> str:
@@ -254,13 +319,23 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str)
         qtype = random.choice(["mcq", "fill", "scratch"])
     if lang == "mixed":
         lang = random.choice(["python", "python", "ts", "concept"])
+    qtype, lang = smart_choice(qtype, lang)
     if lang == "ts" and not NODE:
         lang = "python"
     if lang == "concept":
         qtype = "mcq"
+    auto_type = qtype == "auto_pending"
     last = ""
     for _ in range(TRIES):
         topics = pick_topics(lang, focus)
+        if auto_type and lang != "concept":
+            rate = topic_rate(topics[0]["id"], history())
+            if rate is None or topics[0]["status"] == "goruldu":
+                qtype = random.choices(["mcq", "fill", "scratch"], weights=[30, 45, 25])[0]
+            elif rate < 0.6:
+                qtype = random.choices(["mcq", "fill"], weights=[40, 60])[0]
+            else:
+                qtype = random.choices(["mcq", "fill", "scratch"], weights=[15, 25, 60])[0]
         try:
             q = await ask_model(prompt_for(qtype, lang, topics, qlang))
         except Exception as e:  # model down, bad JSON
@@ -292,8 +367,8 @@ def public(q: Dict[str, Any]) -> Dict[str, Any]:
 
 # ------------------------------------------------------------------ API
 class NewQ(BaseModel):
-    qtype: str = "random"   # random | mcq | fill | scratch
-    lang: str = "mixed"     # mixed | python | ts | concept
+    qtype: str = "auto"     # auto (recommended) | random | mcq | fill | scratch
+    lang: str = "auto"      # auto (recommended) | mixed | python | ts | concept
     focus: Optional[str] = None
     qlang: str = "tr"       # tr | en
 
@@ -319,13 +394,14 @@ async def prefetch(n: NewQ) -> None:
 @app.get("/api/topics")
 def topics(x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
-    return {"topics": TOPICS, "model": MODEL, "ts_runner": bool(NODE)}
+    return {"topics": get_topics(), "model": MODEL, "ts_runner": bool(NODE)}
 
 
 @app.post("/api/question")
 async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
-    if n.qtype not in ("random", "mcq", "fill", "scratch") or n.lang not in ("mixed", "python", "ts", "concept"):
+    if n.qtype not in ("auto", "random", "mcq", "fill", "scratch") or \
+            n.lang not in ("auto", "mixed", "python", "ts", "concept"):
         raise HTTPException(400, "bilinmeyen secim")
     box = READY.get(key(n)) or []
     q = box.pop(0) if box else await make_question(n.qtype, n.lang, n.focus, n.qlang)
