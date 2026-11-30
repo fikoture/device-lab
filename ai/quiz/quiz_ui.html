@@ -30,6 +30,8 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .chatin { display:flex; gap:8px; margin-top:8px; }
 .chatin textarea { min-height:44px; height:56px; background:var(--card); color:var(--ink); border:1px solid var(--line); font-family:inherit; font-size:14px; padding:8px 10px; resize:vertical; }
 .quick { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .quick button { font-size:12px; padding:4px 8px; }
+.ac { min-height:22px; font:13px ui-monospace,Menlo,monospace; color:var(--soft); margin-top:4px; }
+.ac b { color:var(--ink); background:color-mix(in srgb, var(--acc) 30%, var(--card)); padding:1px 5px; border-radius:6px; }
 .metarow { display:flex; justify-content:space-between; gap:8px; align-items:center; } .metarow button { font-size:12px; padding:4px 8px; }
 .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:16px; }
 label { font-size:13px; color:var(--soft); display:flex; flex-direction:column; gap:4px; }
@@ -168,7 +170,7 @@ function render() {
   } else {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
     if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
-    h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea>
+    h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea><div class="ac" id="ac"></div>
           <div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Enter after ":" indents · Backspace removes one level · Shift+Tab: unindent</span></div><div id="fb"></div>`;
   }
   $("q").innerHTML = h;
@@ -179,12 +181,47 @@ function render() {
   else {
     const ta = $("code");
     ta.addEventListener("keydown", (e) => {
+      if (e.key === "Tab" && !e.shiftKey && acPick) { e.preventDefault(); acceptAc(ta); return; }
       editorKeys(e, ta);
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); check(); }
     });
+    ta.addEventListener("input", () => updateAc(ta));
+    ta.addEventListener("click", () => updateAc(ta));
+    ta.addEventListener("keyup", (e) => { if (e.key.startsWith("Arrow")) updateAc(ta); });
     $("check").onclick = check;
     ta.focus();
   }
+}
+
+// Autocomplete after a dot: ".sp" suggests split(); Tab completes. Only methods taught so far.
+const METHODS = {
+  python: ["split()", "strip()", "lower()", "upper()", "append()", "get()", "count()", "replace()", "startswith()",
+           "endswith()", "join()", "index()", "remove()", "copy()", "title()", "capitalize()", "lstrip()", "rstrip()",
+           "pop()", "insert()"],
+  ts: ["split()", "trim()", "toLowerCase()", "toUpperCase()", "map()", "includes()", "push()", "join()", "replace()",
+       "startsWith()", "endsWith()", "length", "indexOf()", "slice()"],
+};
+let acPick = null, acPrefix = "";
+function updateAc(ta) {
+  const before = ta.value.slice(0, ta.selectionStart);
+  const m = before.match(/\.([A-Za-z]*)$/);
+  acPick = null;
+  if (m && ta.selectionStart === ta.selectionEnd && cur && METHODS[cur.lang]) {
+    acPrefix = m[1];
+    const hits = METHODS[cur.lang].filter((w) => w.toLowerCase().startsWith(acPrefix.toLowerCase()) && w.replace("()", "") !== acPrefix);
+    if (hits.length) {
+      acPick = hits[0];
+      $("ac").innerHTML = `Tab → <b>${esc(hits[0])}</b>` + (hits.length > 1 ? `  ${esc(hits.slice(1, 4).join("  "))}` : "");
+      return;
+    }
+  }
+  $("ac").textContent = "";
+}
+function acceptAc(ta) {
+  const s = ta.selectionStart;
+  ta.setRangeText(acPick, s - acPrefix.length, s, "end");
+  if (acPick.endsWith("()")) ta.selectionStart = ta.selectionEnd = ta.selectionStart - 1;   // cursor inside ( )
+  acPick = null; $("ac").textContent = "";
 }
 
 // Editor like PyCharm/WebStorm: Enter keeps the indent and adds 4 spaces after ":" or "{"; Backspace in the indent
