@@ -1065,6 +1065,26 @@ def status(state: str, **extra: Any) -> None:
         pass
 
 
+async def check_gpu() -> None:
+    """Warn when the model runs on the CPU (on this laptop: the GPU in the keyboard base was lost). Ten times slower,
+    and long questions time out. Fix on the server: sudo reboot, then nvidia-smi should list the GTX 1060."""
+    try:
+        async with httpx.AsyncClient(timeout=5) as cl:
+            models = (await cl.get(f"{OLLAMA}/api/ps")).json().get("models", [])
+        mine = [m for m in models if m.get("name", "").startswith(MODEL.split(":")[0])]
+        if mine and all(not m.get("size_vram") for m in mine):
+            if not _status.get("gpu_warned"):
+                print("[worker] WARNING: the model is running on the CPU, not the GPU (nvidia-smi: is the GTX 1060 there?). "
+                      "Fix: sudo reboot", flush=True)
+            _status["gpu_warned"] = True
+            _status["gpu"] = "MISSING: model runs on CPU (slow). Fix: sudo reboot, then check nvidia-smi"
+        else:
+            _status["gpu_warned"] = False
+            _status["gpu"] = "ok"
+    except Exception:
+        pass
+
+
 async def bank_worker() -> None:
     """While plugged in, keep the bank full: first any setting you asked for that has nothing ready, then smart
     (Akilli) questions up to BANK_TARGET. One question at a time, short pause between them so the GPU cools."""
@@ -1114,6 +1134,7 @@ async def bank_worker() -> None:
             _status["made"] += 1
             status("made", line=f"made {q['qtype']} {q['lang']} {q['topics'][0]} in {time.time() - started:.0f}s "
                                 f"(bank {total + 1})", bank=total + 1, last_made=q.get("title", ""))
+            await check_gpu()
         except asyncio.CancelledError:
             pass                              # stopped because you started chatting
         except Exception as e:
@@ -2129,6 +2150,8 @@ def _print_status() -> int:
         st = {}
     print(f"Now ({st.get('at', '?')}): {st.get('state', 'unknown (service not started yet?)')}")
     print(f"Made since start: {st.get('made', 0)}   failed checks: {st.get('failed', 0)}   last: {st.get('last_made', '-')}")
+    if st.get("gpu"):
+        print(f"GPU: {st['gpu']}")
     con = bank_db()
     total = con.execute("SELECT COUNT(*) FROM bank").fetchone()[0]
     by_topic = dict(con.execute("SELECT focus, COUNT(*) FROM bank GROUP BY focus").fetchall())
