@@ -39,9 +39,12 @@ import sys
 import tempfile
 import time
 import uuid
+import warnings
 from typing import Any, Dict, List, Optional
 
 import httpx
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)   # keep 'ryanai-quiz-status' output clean
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
