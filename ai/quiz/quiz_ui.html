@@ -45,6 +45,7 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .timer { font:600 15px ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:8px; background:color-mix(in srgb, var(--acc) 25%, var(--card)); }
 .worked { margin:10px 0; padding:12px 16px; background:color-mix(in srgb, var(--acc) 8%, var(--card)); }
 .worked summary { cursor:pointer; } .worked pre { margin:8px 0; }
+.tipbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:4px 0 10px; } .tipbar button { font-size:14px; padding:5px 10px; }
 .scoreline { margin:8px 0; padding:8px 10px; border-radius:10px; background:color-mix(in srgb, var(--acc) 15%, var(--card)); font-size:14px; }
 .timer.late { background:color-mix(in srgb, var(--bad) 30%, var(--card)); }
 .grid { width:100%; border-collapse:collapse; font-size:14px; } .grid td, .grid th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
@@ -248,7 +249,12 @@ function render() {
   let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · topics: ${esc(q.topics.join(", "))}${q.review ? '<span class="review-tag">Review of a past mistake</span>' : ""}${iv ? ` · <b>Interview ${iv.i + 1}/${iv.n}</b>` : ""}</div>
            <div><button id="trbtn" title="Show the texts in Turkish. Code stays the same.">Türkçe</button>
            <button id="bad" title="Saves the question for review, does not count as wrong, brings a new one">Report question</button></div></div>
-           <h2 id="t_title"></h2>`;
+           <h2 id="t_title"></h2>
+           ${iv ? "" : `<div class="tipbar" role="group" aria-label="Help, step by step">
+             <button id="tip1" title="A solved example of the same pattern, with different data">💡 1 · Example</button>
+             <button id="tip2" title="A small hint in the chat">2 · Hint</button>
+             <button id="tip3" title="Shows the answer. Counts as not solved, and a similar question comes back soon">3 · Show answer</button>
+             <span class="note" id="tipnote"></span></div><div id="exbox"></div>`}`;
   if (q.qtype === "mcq") {
     h += `<p id="t_question"></p>`;
     if (q.code) h += `<pre>${esc(q.code)}</pre>`;
@@ -269,6 +275,8 @@ function render() {
   showRes(q);
   $("bad").onclick = reportBad;
   $("trbtn").onclick = toggleTr;
+  if (!iv) { $("tip1").onclick = tipExample; $("tip2").onclick = () => send("Give me a small hint. Do not tell me the answer.");
+             $("tip3").onclick = tipAnswer; cur.tips = []; }
   if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
   else if (useMonaco()) {
     makeEditor(q);
@@ -518,6 +526,7 @@ async function send(text) {
   try {
     const r = await api("/api/chat", { id: cur.id, messages: talk, code: cur && cur.qtype !== "mcq" ? getCode() : null, reply_lang: trOn ? "tr" : null });
     wait.textContent = r.reply; talk.push({ role: "assistant", content: r.reply });
+    if (cur && !cur.answered && !iv) noteTips([...new Set([...(cur.tips || []), "hint"])]);
     if (!trOn) addTrButton(wait, r.reply);
   } catch (e) { wait.textContent = e.message; talk.pop(); }
   finally { $("send").disabled = false; $("msgs").scrollTop = $("msgs").scrollHeight; }
@@ -562,6 +571,43 @@ function showTab(name, load = true) {
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 const P = (html) => { $("panel").innerHTML = html; };
+
+// ---------- tips, step by step: 1 example, 2 hint, 3 answer. Each one is noted; the answer counts as not solved.
+const TIPNAME = { example: "Example", hint: "Hint", translation: "Türkçe", answer: "Answer shown" };
+function noteTips(tips) {
+  if (!tips) return; cur.tips = tips;
+  if ($("tipnote")) $("tipnote").textContent = tips.length ? "Tips used: " + tips.map((t) => TIPNAME[t] || t).join(", ") : "";
+}
+async function tipExample() {
+  const box = $("exbox");
+  if (box.dataset.loaded) { box.hidden = !box.hidden; return; }
+  $("tip1").disabled = true; box.innerHTML = `<p class="note"><span class="spin"></span>Writing and checking a solved example…</p>`;
+  try {
+    const ex = await api("/api/example", { id: cur.id });
+    box.innerHTML = `<div class="card worked"><b>${esc(ex.title)}</b>` + (ex.code ? `<pre>${esc(ex.code)}</pre>` : "")
+      + (ex.output ? `<p class="note">Output (really run):</p><pre>${esc(ex.output)}</pre>` : "")
+      + `<ol>${ex.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`
+      + (ex.key_rule ? `<p><b>Rule:</b> ${esc(ex.key_rule)}</p>` : "") + `</div>`;
+    box.dataset.loaded = "1"; noteTips(ex.tips);
+  } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+  $("tip1").disabled = false;
+}
+async function tipAnswer() {
+  const b = $("tip3");
+  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Sure? It counts as not solved"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "3 · Show answer"; } }, 4000); return; }
+  b.disabled = true;
+  try {
+    const r = await api("/api/giveup", { id: cur.id });
+    stopClock(); noteTips(r.tips);
+    document.querySelectorAll(".opts button").forEach((x, j) => { x.disabled = true; if (j === r.answer_index) x.classList.add("right"); });
+    if ($("check")) $("check").disabled = true;
+    $("fb").innerHTML = `<div class="verdict bad">Answer shown (not solved).</div>`
+      + (r.answer_text !== undefined ? `<p><b>Correct answer:</b> <code>${esc(r.answer_text)}</code></p>` : "")
+      + (r.solution ? `<p><b>Working solution:</b></p><pre>${esc(r.solution)}</pre>` : "")
+      + `<p class="note" id="t_expl"></p><p class="note">${esc(r.note)}</p>` + nextBtn();
+    cur.explanation = r.explanation; texts(); bindNext(); loadStats();
+  } catch (e) { b.disabled = false; alertNote(e.message); }
+}
 
 // ---------- worked examples for the preview types (not taught in the lessons yet): read a full solved example first
 const WORKED = {
@@ -696,7 +742,8 @@ function startClock(target) {
 function stopClock() { clearInterval(clock); clock = null; }
 function scoreLine(sc) {
   if (!sc) return "";
-  return `<p class="scoreline"><b>Score ${sc.total}/100</b> · right ${sc.right}/60 · time ${sc.speed}/20 (${mmss(sc.secs)} of ${mmss(sc.target)}${sc.in_time ? ", in time" : ", over time"}) · no help ${sc.alone}/20${sc.helped ? " (used Türkçe or chat)" : ""}</p>`;
+  if (cur) cur.answered = true;
+  return `<p class="scoreline"><b>Score ${sc.total}/100</b> · right ${sc.right}/60 · time ${sc.speed}/20 (${mmss(sc.secs)} of ${mmss(sc.target)}${sc.in_time ? ", in time" : ", over time"}) · no help ${sc.alone}/20${sc.tips && sc.tips.length ? " (tips: " + sc.tips.map((t) => TIPNAME[t] || t).join(", ") + ")" : ""}</p>`;
 }
 async function showInterview() {
   let hist = [];
@@ -773,7 +820,8 @@ async function showReview() {
   try {
     const r = await api("/api/review", {});
     const types = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch", testwrite: "Write tests", query: "SQL" };
-    P(`<h2>My review</h2>${r.avg_score !== null && r.avg_score !== undefined ? `<p>Average score: <b>${r.avg_score}/100</b></p>` : ""}<div class="pre-wrap" id="revtext">${esc(r.text)}</div>
+    const tipText = r.tips && Object.keys(r.tips).length ? " · Tips used: " + Object.entries(r.tips).map(([k, v]) => `${TIPNAME[k] || k} ${v}`).join(", ") : "";
+    P(`<h2>My review</h2>${r.avg_score !== null && r.avg_score !== undefined ? `<p>Average score: <b>${r.avg_score}/100</b>${esc(tipText)}</p>` : ""}<div class="pre-wrap" id="revtext">${esc(r.text)}</div>
        <div class="row"><button id="revtr">Türkçe</button><button class="main" id="revgo">Practise my weakest topic →</button></div>
        ${r.by_type && r.by_type.length ? `<h3>Time by question type</h3><table class="grid"><tr><th>type</th><th>questions</th><th>average time</th><th>recommended</th><th>in time</th><th>average score</th></tr>` +
          r.by_type.map((x) => `<tr><td>${esc(types[x.type] || x.type)}</td><td>${x.n}</td><td>${mmss(x.avg_secs)}</td><td>${mmss(x.target)}</td><td>${x.in_time_rate}%</td><td><b>${x.avg_score}</b></td></tr>`).join("") + `</table>` : ""}

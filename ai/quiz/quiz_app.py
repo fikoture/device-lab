@@ -146,7 +146,7 @@ def db() -> sqlite3.Connection:
             correct INTEGER, tries INTEGER)""")
         acols = [r[1] for r in con.execute("PRAGMA table_info(attempts)").fetchall()]
         for col, kind in (("user_id", "INTEGER"), ("secs", "REAL"), ("target", "INTEGER"), ("score", "INTEGER"),
-                          ("help", "INTEGER")):
+                          ("help", "INTEGER"), ("tips", "TEXT")):
             if col not in acols:
                 con.execute(f"ALTER TABLE attempts ADD COLUMN {col} {kind}")
         con.execute("""CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
@@ -935,11 +935,18 @@ def bank_take(n: NewQ, uid: int) -> Optional[Dict[str, Any]]:
     topics = {t["id"]: t for t in get_topics()}
     hist = history(uid)
     rows = [r for r in rows if r[1] in topics] or rows
-    pick = random.choices(rows, weights=[weight(topics[r[1]], hist) if r[1] in topics else 0.1 for r in rows])[0]
+    boost = BOOST.get(uid, {})
+    def score_row(row: tuple) -> float:
+        base = weight(topics[row[1]], hist) if row[1] in topics else 0.1
+        return base * (6 if boost.get(row[1], 0) > 0 else 1)     # a topic just given up on comes back soon
+    pick = random.choices(rows, weights=[score_row(r) for r in rows])[0]
+    if boost.get(pick[1], 0) > 0:
+        boost[pick[1]] -= 1
     mark(uid, pick[0], "skipped", time.time() + SKIP_WAIT)
     return json.loads(pick[2])
 
 
+BOOST: Dict[int, Dict[str, int]] = {}   # user -> {topic: how many more similar questions to bring soon}
 MISTAKE_DAYS = [1, 3, 7]    # a wrong question comes back after 1, then 3, then 7 days; 3 right in a row = learned
 
 
@@ -1334,12 +1341,14 @@ async def answer(a: Answer, user: Dict[str, Any] = Depends(current_user)):
     if q["tries"] == 1:                        # score the FIRST attempt (honest stats); time is measured on the server
         target = TARGET_SECS.get(q["qtype"], 300)
         sc = score_answer(correct, time.time() - q.get("served_at", time.time()), target, bool(q.get("help")))
+        sc["tips"] = q.get("tips", [])
         out["score"] = sc
         con = db()
         con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries, user_id, secs, target, score, "
-                    "help) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "help, tips) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""), 1 if correct else 0,
-                     q["tries"], user["id"], sc["secs"], target, sc["total"], 1 if sc["helped"] else 0))
+                     q["tries"], user["id"], sc["secs"], target, sc["total"], 1 if sc["helped"] else 0,
+                     ",".join(q.get("tips", []))))
         con.commit()
         con.close()
         mark(user["id"], q["id"], "answered")
@@ -1353,6 +1362,117 @@ def reveal(a: Answer, user: Dict[str, Any] = Depends(current_user)):
     if q["qtype"] == "mcq" or q["tries"] < 1:
         raise HTTPException(400, "cozum bir denemeden sonra acilir")
     return {"solution": q["solution"]}
+
+
+def add_tip(q: Dict[str, Any], kind: str) -> None:
+    q.setdefault("tips", [])
+    if kind not in q["tips"]:
+        q["tips"].append(kind)
+
+
+EXAMPLE_PROMPT = (
+    "You teach a QA engineer preparing for SDET interviews. Write ONE worked example that teaches the SAME pattern "
+    "and tools as the question below, but with DIFFERENT data and a different task, so it does not give away the "
+    "answer. Real SDET context (logs, test results, devices). {rules}\n"
+    'JSON keys: "title", "code" (a complete runnable {lang} program, 4-12 lines, that prints its result; for a '
+    'concept question a short code sample or empty string), "steps" (3-6 short strings: how the code works, step by '
+    'step, in simple English), "key_rule" (one sentence: the rule to remember).\nQUESTION:\n{question}\n'
+    "Return ONLY one JSON object.")
+
+
+async def make_example(q: Dict[str, Any]) -> Dict[str, Any]:
+    """A solved example of the same pattern, checked by running it (Python / TS): the output shown is the real one."""
+    lang = "python" if q["lang"] in ("python", "sql") and q["qtype"] != "query" else q["lang"]
+    if q["qtype"] == "query":
+        lang = "sql"
+    text = "\n".join(str(q.get(k) or "") for k in ("title", "question", "task", "code")) + \
+        ("\nRules: " + " / ".join(q.get("rules") or []) if q.get("rules") else "")
+    rules = NOT_TAUGHT if lang in ("python", "ts") else (CONCEPT_FACTS if lang == "concept" else "Use SQLite SELECT.")
+    lname = {"python": "Python", "ts": "TypeScript", "concept": "TypeScript (Playwright)", "sql": "SQL"}[lang]
+    last = ""
+    for _ in range(3):
+        try:
+            ex = await ask_model(EXAMPLE_PROMPT.format(rules=rules, lang=lname, question=text[:2500]), temperature=0.5)
+        except Exception as e:
+            last = str(e)
+            continue
+        code = str(ex.get("code") or "")
+        steps = [str(x) for x in (ex.get("steps") or []) if str(x).strip()][:6]
+        if not steps:
+            last = "no steps"
+            continue
+        if lang in ("python", "ts"):
+            bad = untaught(lang, code) or one_letter_name(lang, code)
+            if bad:
+                last = f"rule: {bad}"
+                continue
+            run = await asyncio.to_thread(run_snippet, lang, code)
+            if run["code"] != 0 or not run["out"].strip():
+                last = "example did not run"
+                continue
+            ex["output"] = run["out"].strip()[:1500]
+        return {"title": str(ex.get("title") or "Example"), "code": code, "steps": steps,
+                "key_rule": str(ex.get("key_rule") or ""), "output": ex.get("output", ""), "lang": lang}
+    raise HTTPException(503, f"Could not make a checked example right now ({last}). Try again.")
+
+
+@app.post("/api/example")
+async def example(a: Answer, user: Dict[str, Any] = Depends(current_user)):
+    """Tip 1: a worked example of the same pattern (different data). Counts as a tip (no 'no help' points)."""
+    q = pending(user, a.id)
+    if q["tries"] == 0:
+        q["help"] = True
+        add_tip(q, "example")
+    if not q.get("example"):
+        CHAT_AT["t"] = time.time()
+        g = GEN_TASK["task"]
+        if g and not g.done():
+            g.cancel()
+        try:
+            q["example"] = await make_example(q)
+        finally:
+            CHAT_AT["t"] = time.time()
+        con = bank_db()                     # keep it with the shared question, so others get it at once
+        row = con.execute("SELECT data FROM bank WHERE id = ?", (q["id"],)).fetchone()
+        if row:
+            data = json.loads(row[0])
+            data["example"] = q["example"]
+            con.execute("UPDATE bank SET data = ? WHERE id = ?", (json.dumps(data), q["id"]))
+            con.commit()
+        con.close()
+    return dict(q["example"], tips=q.get("tips", []))
+
+
+@app.post("/api/giveup")
+def give_up(a: Answer, user: Dict[str, Any] = Depends(current_user)):
+    """Tip 3: show the answer. It counts as a wrong answer (score 0), goes to the mistakes notebook, and a similar
+    question on the same topic comes back soon."""
+    q = pending(user, a.id)
+    if q["tries"] == 0:
+        q["tries"] = 1
+        add_tip(q, "answer")
+        target = TARGET_SECS.get(q["qtype"], 300)
+        secs = time.time() - q.get("served_at", time.time())
+        con = db()
+        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries, user_id, secs, target, score, "
+                    "help, tips) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""), 0, 1, user["id"],
+                     round(secs), target, 0, 1, ",".join(q["tips"])))
+        con.commit()
+        con.close()
+        mark(user["id"], q["id"], "answered")
+        mistake_update(user["id"], q, False)
+        topic = q["topics"][0]
+        BOOST.setdefault(user["id"], {})[topic] = 2      # the next questions lean to this topic (2 similar ones)
+    out: Dict[str, Any] = {"explanation": q.get("explanation", ""), "tips": q.get("tips", []),
+                           "note": "Counted as not solved. It is in your mistakes, and similar questions on this topic come soon."}
+    if q["qtype"] == "mcq":
+        out.update(answer_index=q["answer_index"], answer_text=q["options"][q["answer_index"]])
+    elif q["qtype"] == "testwrite":
+        out["solution"] = "# The correct function:\n" + q["solution"] + "\n\n# The buggy versions your tests had to catch:\n" + "\n\n".join(q["mutants"])
+    else:
+        out["solution"] = q["solution"]
+    return out
 
 
 class Chat(BaseModel):
@@ -1417,6 +1537,7 @@ async def chat(c: Chat, user: Dict[str, Any] = Depends(current_user)):
     q = pending(user, c.id)
     if q["tries"] == 0:
         q["help"] = True              # asked before answering: no "no help" points for this one
+        add_tip(q, "hint")
     CHAT_AT["t"] = time.time()
     t = GEN_TASK["task"]
     if t and not t.done():
@@ -1462,6 +1583,7 @@ async def translate(a: Answer, user: Dict[str, Any] = Depends(current_user)):
     q = pending(user, a.id)
     if q["tries"] == 0:
         q["help"] = True
+        add_tip(q, "translation")
     if not q.get("tr"):
         src = {k: q[k] for k in TR_FIELDS if q.get(k) and (k != "options" or q["lang"] == "concept")}
         prompt = ("Translate the values of this JSON object into simple Turkish (short, plain sentences). Keep the "
@@ -1624,6 +1746,18 @@ def mistakes_for(uid: int) -> List[Dict[str, Any]]:
     return [{"topic": r[0], "title": r[1], "step": r[2]} for r in rows]
 
 
+def tip_counts(uid: int) -> Dict[str, int]:
+    """How often each tip was used (example / hint / translation / answer = given up)."""
+    con = db()
+    rows = con.execute("SELECT tips FROM attempts WHERE user_id = ? AND tips IS NOT NULL AND tips != ''", (uid,)).fetchall()
+    con.close()
+    out: Dict[str, int] = {}
+    for (tips,) in rows:
+        for kind in tips.split(","):
+            out[kind] = out.get(kind, 0) + 1
+    return out
+
+
 _review_cache: Dict[int, tuple] = {}
 
 
@@ -1640,6 +1774,7 @@ async def review(user: Dict[str, Any] = Depends(current_user)):
     facts = {
         "questions_all_time": all_time["total"], "questions_last_7_days": week["total"],
         "average_score_out_of_100": all_time["avg_score"],
+        "tips": tip_counts(user["id"]),
         "time_by_question_type": [f"{x['type']}: average {x['avg_secs']}s vs recommended {x['target']}s, in time {x['in_time_rate']}%"
                                   for x in all_time["by_type"]],
         "weak": [line(x) for x in all_time["weak"]][:6], "strong": [line(x) for x in all_time["strong"]][:6],
@@ -1678,7 +1813,7 @@ async def review(user: Dict[str, Any] = Depends(current_user)):
             pass
         finally:
             CHAT_AT["t"] = time.time()
-    out = {"text": text, "facts": facts, "topics": all_time["topics"][:30], "by_type": all_time["by_type"],
+    out = {"text": text, "facts": facts, "tips": facts["tips"], "topics": all_time["topics"][:30], "by_type": all_time["by_type"],
            "avg_score": all_time["avg_score"]}
     _review_cache[user["id"]] = (time.time(), out)
     return out
