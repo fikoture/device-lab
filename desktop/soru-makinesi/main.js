@@ -17,14 +17,16 @@ function writeServer(url) {
   fs.writeFileSync(CONFIG, JSON.stringify({ server: url }, null, 1));
 }
 
-function openSettings() {
-  win.loadFile(path.join(__dirname, "settings.html"), { query: { current: readServer() } });
+function openSettings(error = "") {
+  win.loadFile(path.join(__dirname, "settings.html"), { query: { current: readServer(), error } })
+    .catch(() => {});
 }
 
 function openQuiz() {
   const server = readServer();
   if (!server) return openSettings();
-  win.loadURL(server).catch(() => openSettings());
+  // Failures are handled once, in did-fail-load (calling openSettings here too caused a load loop and a crash).
+  win.loadURL(server).catch(() => {});
 }
 
 function createWindow() {
@@ -39,8 +41,10 @@ function createWindow() {
     if (url.startsWith("file://") || (server && url.startsWith(server))) return;
     e.preventDefault(); shell.openExternal(url);
   });
-  win.webContents.on("did-fail-load", (_e, code, desc, url) => {
-    if (url && !url.startsWith("file://")) openSettings();
+  win.webContents.on("did-fail-load", (_e, code, desc, url, isMainFrame) => {
+    // -3 = ERR_ABORTED: a load was replaced by another one. Not a real failure; reacting to it loops forever.
+    if (!isMainFrame || code === -3 || !url || url.startsWith("file://")) return;
+    openSettings(`Sunucuya ulasilamadi (${desc}). Sunucu acik mi, adres dogru mu? Disaridaysan Tailscale acik mi?`);
   });
   openQuiz();
 }

@@ -1,7 +1,7 @@
 {
   "name": "ryanai-soru-makinesi",
   "productName": "Soru Makinesi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "RyanAI Soru Makinesi desktop app: endless SDET practice questions from your own AI server",
   "main": "main.js",
   "author": "Ryan Ture",

@@ -21,6 +21,7 @@ code { color:#e8a33d; }
 <script>
   const q = new URLSearchParams(location.search);
   document.getElementById("u").value = q.get("current") || "";
+  document.getElementById("e").textContent = q.get("error") || "";
   async function save() {
     const err = await window.soru.saveServer(document.getElementById("u").value.trim());
     document.getElementById("e").textContent = err || "";
