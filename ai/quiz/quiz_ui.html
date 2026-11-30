@@ -43,6 +43,8 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .badge { display:inline-block; min-width:18px; padding:0 6px; border-radius:999px; background:var(--bad); color:#fff; font-size:12px; margin-left:4px; }
 .review-tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--acc) 30%, var(--card)); margin-left:6px; }
 .timer { font:600 15px ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:8px; background:color-mix(in srgb, var(--acc) 25%, var(--card)); }
+.worked { margin:10px 0; padding:12px 16px; background:color-mix(in srgb, var(--acc) 8%, var(--card)); }
+.worked summary { cursor:pointer; } .worked pre { margin:8px 0; }
 .scoreline { margin:8px 0; padding:8px 10px; border-radius:10px; background:color-mix(in srgb, var(--acc) 15%, var(--card)); font-size:14px; }
 .timer.late { background:color-mix(in srgb, var(--bad) 30%, var(--card)); }
 .grid { width:100%; border-collapse:collapse; font-size:14px; } .grid td, .grid th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
@@ -118,7 +120,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
         <option value="mcq">Multiple choice</option>
         <option value="fill">Fill in the blanks</option>
         <option value="scratch">Write from scratch</option>
-        <option value="testwrite">Write tests (preview)</option>
+        <option value="testwrite">Write tests (preview, not taught yet)</option>
       </select></label>
     <label>Language
       <select id="lang">
@@ -127,7 +129,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
         <option value="python">Python</option>
         <option value="ts">TypeScript</option>
         <option value="concept">Concept (Playwright, Git, testing)</option>
-        <option value="sql">SQL (preview)</option>
+        <option value="sql">SQL (preview, not taught yet)</option>
       </select></label>
     <label>Focus topic
       <select id="focus"><option value="">Any</option></select></label>
@@ -253,6 +255,7 @@ function render() {
     h += `<div class="opts">` + q.options.map((o, i) => `<button data-i="${i}"></button>`).join("") + `</div><div id="fb"></div>`;
   } else {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
+    if (q.qtype === "testwrite" || q.qtype === "query") h += workedExample(q);
     if (q.qtype === "query") h += `<p class="note">Database (SQLite):</p><pre>${esc(q.schema)}</pre>`;
     if (q.qtype === "testwrite") h += q.lang === "ts"
       ? `<p class="note">Write <b>test…</b> functions using <b>assert(condition)</b> or <b>assertEqual(actual, expected)</b> (both are ready to use). A good test file passes on the correct ${esc(q.function_name)} and fails on each of the ${q.bugs} hidden buggy versions.</p>`
@@ -559,6 +562,61 @@ function showTab(name, load = true) {
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 const P = (html) => { $("panel").innerHTML = html; };
+
+// ---------- worked examples for the preview types (not taught in the lessons yet): read a full solved example first
+const WORKED = {
+  testwrite_python: {
+    title: "Worked example: writing tests with assert (Python)",
+    body: `<p><b>assert</b> checks one thing. If it is true, nothing happens. If it is false, the test fails. A test is a function whose name starts with <b>test_</b>.</p>
+<p>Function to test: <code>is_low(battery)</code> returns True when battery is below 20.</p>
+<pre>def test_normal_low():
+    assert is_low(5) == True        # clearly low
+
+def test_normal_ok():
+    assert is_low(80) == False      # clearly fine
+
+def test_boundary():
+    assert is_low(20) == False      # exactly 20 is NOT low
+    assert is_low(19) == True       # one below is low</pre>
+<p><b>Why it works:</b> each test checks one rule. A buggy version that uses <code>&lt;=</code> instead of <code>&lt;</code> says is_low(20) is True, so <b>test_boundary</b> fails: the bug is caught.</p>
+<p><b>Recipe:</b> 1) a normal case, 2) an empty or zero input, 3) the boundary or tricky case from the rules. Use the examples above the editor for the expected values.</p>` },
+  testwrite_ts: {
+    title: "Worked example: writing tests with assertEqual (TypeScript)",
+    body: `<p><b>assertEqual(actual, expected)</b> fails the test when the two are different (it also works for arrays and objects). <b>assert(condition)</b> fails when the condition is false. A test is a function whose name starts with <b>test</b>.</p>
+<p>Function to test: <code>isLow(battery: number): boolean</code> returns true when battery is below 20.</p>
+<pre>function testNormalLow(): void {
+  assertEqual(isLow(5), true);
+}
+
+function testBoundary(): void {
+  assertEqual(isLow(20), false);   // exactly 20 is NOT low
+  assertEqual(isLow(19), true);
+}
+
+function testWithAssert(): void {
+  assert(!isLow(80));               // the same idea with assert
+}</pre>
+<p><b>Why it works:</b> a buggy version with <code>&lt;=</code> returns true for 20, so <b>testBoundary</b> fails: the bug is caught.</p>
+<p><b>Recipe:</b> normal case, empty input, boundary or tricky case.</p>` },
+  query_sql: {
+    title: "Worked example: a SQL query",
+    body: `<p>A query reads rows from a table. Table <code>test_runs(test_name, status, duration_ms)</code>.</p>
+<pre>SELECT test_name, duration_ms     -- which columns
+FROM test_runs                    -- which table
+WHERE status = 'FAIL'             -- which rows (text in single quotes)
+ORDER BY duration_ms DESC         -- order: DESC = big to small</pre>
+<p><b>Counting per group</b> (the SQL version of the counter pattern):</p>
+<pre>SELECT status, COUNT(*) AS runs
+FROM test_runs
+GROUP BY status                   -- one row per status</pre>
+<p><b>Recipe:</b> 1) which table, 2) which rows (WHERE), 3) which columns, 4) group or order only if the task asks.</p>` },
+};
+function workedExample(q) {
+  const key = q.qtype === "query" ? "query_sql" : "testwrite_" + (q.lang === "ts" ? "ts" : "python");
+  let seen = 0; try { seen = +localStorage.getItem("quiz_worked_" + key) || 0; localStorage.setItem("quiz_worked_" + key, seen + 1); } catch (e) {}
+  const w = WORKED[key];
+  return `<details class="card worked" ${seen < 3 ? "open" : ""}><summary><b>${esc(w.title)}</b> (not taught in the lessons yet, read this first)</summary>${w.body}</details>`;
+}
 
 // ---------- study resources (free, official or well-known). The header shows the ones for the question on screen.
 const RESOURCES = {
