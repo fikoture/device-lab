@@ -823,7 +823,9 @@ async def same_origin(request: Request, call_next):
     """A page on another site cannot make the browser send requests here with your login cookie."""
     if request.method == "POST" and request.url.path != "/api/sync":
         origin = request.headers.get("origin")
-        if origin and origin.split("://", 1)[-1] != request.headers.get("host", ""):
+        hosts = {request.headers.get("host", ""), request.headers.get("x-forwarded-host", "")}
+        local_proxy = request.headers.get("host", "").split(":")[0] in ("127.0.0.1", "localhost")   # tailscale serve
+        if origin and origin.split("://", 1)[-1] not in hosts and not local_proxy:
             return Response("cross-site request blocked", status_code=403)
     return await call_next(request)
 
