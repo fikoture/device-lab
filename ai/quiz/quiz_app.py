@@ -144,8 +144,11 @@ def db() -> sqlite3.Connection:
         con.execute("""CREATE TABLE IF NOT EXISTS attempts (
             id INTEGER PRIMARY KEY, ts REAL, qtype TEXT, lang TEXT, topics TEXT, title TEXT,
             correct INTEGER, tries INTEGER)""")
-        if "user_id" not in [r[1] for r in con.execute("PRAGMA table_info(attempts)").fetchall()]:
-            con.execute("ALTER TABLE attempts ADD COLUMN user_id INTEGER")
+        acols = [r[1] for r in con.execute("PRAGMA table_info(attempts)").fetchall()]
+        for col, kind in (("user_id", "INTEGER"), ("secs", "REAL"), ("target", "INTEGER"), ("score", "INTEGER"),
+                          ("help", "INTEGER")):
+            if col not in acols:
+                con.execute(f"ALTER TABLE attempts ADD COLUMN {col} {kind}")
         con.execute("""CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
             pw TEXT NOT NULL, admin INTEGER DEFAULT 0, created REAL)""")
         con.execute("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires REAL)")
@@ -355,9 +358,29 @@ def run_tests(lang: str, code: str, fn: str, tests: List[Dict[str, Any]]) -> Lis
     return results
 
 
-def run_testwrite(impl: str, user_tests: str) -> Dict[str, Any]:
-    """Run the user's test_* functions against one implementation. Returns {name: 'ok' | 'fail: ..' | 'error: ..'}
-    or {'_error': ...} when the test file itself does not run."""
+TS_ASSERT = ("function assert(condition: unknown, message?: string): void {\n"
+             "  if (!condition) { throw new Error('assert failed' + (message ? ': ' + message : '')); }\n}\n"
+             "function assertEqual(actual: unknown, expected: unknown): void {\n"
+             "  if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n"
+             "    throw new Error('assert failed: got ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));\n  }\n}\n")
+
+
+def run_testwrite(impl: str, user_tests: str, lang: str = "python") -> Dict[str, Any]:
+    """Run the user's test functions against one implementation. Returns {name: 'ok' | 'fail: ..' | 'error: ..'}
+    or {'_error': ...} when the test file itself does not run. Python: test_* functions with assert.
+    TypeScript: test* functions using assert(condition) / assertEqual(actual, expected)."""
+    if lang == "ts":
+        names = list(dict.fromkeys(re.findall(r"\bfunction\s+(test\w*)\s*\(", user_tests)))
+        calls = "".join(
+            f"try {{ {n}(); _r['{n}'] = 'ok'; }} catch (_e) {{ const _m = String((_e as any) && (_e as any).message || _e); "
+            f"_r['{n}'] = _m.startsWith('assert failed') ? 'fail' + _m.slice(13) : 'error: ' + _m; }}\n" for n in names)
+        prog = (impl + "\n\n" + TS_ASSERT + "\n" + user_tests + "\n\nconst _r: Record<string, string> = {};\n" + calls +
+                "console.log('@@' + JSON.stringify(_r));\n")
+        r = run_snippet("ts", prog)
+        lines = [ln for ln in r["out"].splitlines() if ln.startswith("@@")]
+        if not lines:
+            return {"_error": (r["err"].strip().splitlines() or ["your test file did not run"])[-1]}
+        return json.loads(lines[-1][2:])
     harness = ("\n\nimport json as _j\n_r = {}\nfor _n, _f in list(globals().items()):\n"
                "    if _n.startswith('test') and callable(_f):\n        try:\n            _f()\n            _r[_n] = 'ok'\n"
                "        except AssertionError as _e:\n            _r[_n] = 'fail' + (': ' + str(_e) if str(_e) else '')\n"
@@ -375,16 +398,18 @@ def run_testwrite(impl: str, user_tests: str) -> Dict[str, Any]:
 
 def grade_testwrite(q: Dict[str, Any], user_tests: str) -> Dict[str, Any]:
     """A good test suite passes on the correct code and fails on every buggy version (catches every bug)."""
-    on_good = run_testwrite(q["solution"], user_tests)
+    lang = q.get("lang", "python")
+    on_good = run_testwrite(q["solution"], user_tests, lang)
     rows: List[Dict[str, Any]] = []
     if "_error" in on_good or not on_good:
-        msg = on_good.get("_error") or "no test function found: write functions named test_..."
+        msg = on_good.get("_error") or ("no test function found: write functions named test..." if lang == "ts"
+                                        else "no test function found: write functions named test_...")
         return {"correct": False, "rows": [{"case": "your tests", "ok": False, "detail": msg}]}
     broken = {k: v for k, v in on_good.items() if v != "ok"}
     rows.append({"case": "correct code: all your tests pass", "ok": not broken,
                  "detail": "; ".join(f"{k}: {v}" for k, v in broken.items())[:300]})
     for index, mutant in enumerate(q["mutants"]):
-        res = run_testwrite(mutant, user_tests)
+        res = run_testwrite(mutant, user_tests, lang)
         caught = "_error" in res or any(v != "ok" for v in res.values())
         rows.append({"case": f"bug {index + 1}: your tests catch it", "ok": caught,
                      "detail": "" if caught else "all your tests still pass on this buggy version"})
@@ -507,7 +532,7 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
     if qtype == "testwrite":
         return (f"You write practice questions for a QA engineer preparing for SDET interviews.\n{ctx}\n"
                 f"Topics to use in the function under test:\n{tl}\n{NOT_TAUGHT}\n"
-                "Write ONE test-writing exercise: a small Python function (5-10 lines) that the learner must TEST.\n"
+                f"Write ONE test-writing exercise: a small {'TypeScript (typed parameters and return type)' if lang == 'ts' else 'Python'} function (5-10 lines) that the learner must TEST.\n"
                 'JSON keys: "title", "task" (what the function does, one line, in ' + words + '), '
                 '"rules" (2-4 short lines with tiny examples like  input -> output), "function_name", '
                 '"solution" (the correct function), '
@@ -678,7 +703,7 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
                         uid: Optional[int] = None) -> Dict[str, Any]:
     if qtype == "query" or lang == "sql":
         qtype, lang = "query", "sql"
-    if qtype == "testwrite":
+    if qtype == "testwrite" and (lang not in ("python", "ts") or (lang == "ts" and not NODE)):
         lang = "python"
     if qtype == "random":
         qtype = random.choice(["mcq", "fill", "scratch"])
@@ -695,7 +720,7 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
         if lang == "sql":
             topics = [SQL_TOPIC]
         elif qtype == "testwrite":
-            topics = pick_topics("python", focus, uid)[:2] + [TEST_TOPIC]
+            topics = pick_topics(lang, focus, uid)[:2] + [dict(TEST_TOPIC, lang=lang)]
         else:
             topics = pick_topics(lang, focus, uid)
         if auto_type and lang != "concept":
@@ -720,18 +745,43 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
     raise HTTPException(503, f"The model could not make a valid question ({last}). Try again.")
 
 
+# Recommended finish time per question type (seconds). The page shows a countdown; the first answer is scored like
+# the lessons: 60 right, 20 speed, 20 no help (speed and no-help points only for a right answer).
+TARGET_SECS = {"mcq": 90, "fill": 300, "scratch": 600, "testwrite": 600, "query": 300}
+
+
+def score_answer(correct: bool, secs: float, target: int, helped: bool) -> Dict[str, Any]:
+    right = 60 if correct else 0
+    if not correct:
+        speed = 0
+    elif secs <= target:
+        speed = 20
+    else:                                  # late: points shrink, half the points at double the time, 0 at triple
+        speed = max(0, round(20 * (1 - (secs - target) / (2 * target))))
+    alone = 20 if (correct and not helped) else 0
+    return {"total": right + speed + alone, "right": right, "speed": speed, "alone": alone,
+            "secs": round(secs), "target": target, "in_time": secs <= target, "helped": helped}
+
+
 def public(q: Dict[str, Any]) -> Dict[str, Any]:
     """What the browser may see: never the solution or the answer."""
     keep = ["id", "qtype", "lang", "topics", "title", "question", "code", "options", "task", "rules",
             "function_name"]
     p = {k: q[k] for k in keep if k in q}
+    p["target"] = TARGET_SECS.get(q["qtype"], 300)
     if q["qtype"] == "query":
         p["schema"] = q["schema"]
         p["starter"] = "SELECT "
         return p
     if q["qtype"] == "testwrite":
-        p["starter"] = (f"def test_normal_case():\n    assert {q['function_name']}(...) == ...\n\n\n"
-                        f"def test_empty_input():\n    assert {q['function_name']}(...) == ...\n")
+        fn = q["function_name"]
+        if q["lang"] == "ts":
+            p["starter"] = (f"// assert(condition) and assertEqual(actual, expected) are ready to use\n"
+                            f"function testNormalCase(): void {{\n  assertEqual({fn}(...), ...);\n}}\n\n"
+                            f"function testEmptyInput(): void {{\n  assertEqual({fn}(...), ...);\n}}\n")
+        else:
+            p["starter"] = (f"def test_normal_case():\n    assert {fn}(...) == ...\n\n\n"
+                            f"def test_empty_input():\n    assert {fn}(...) == ...\n")
         p["examples"] = q["tests"][:2]
         p["bugs"] = len(q["mutants"])
         return p
@@ -1171,7 +1221,7 @@ async def new_question(n: NewQ, user: Dict[str, Any] = Depends(current_user)):
         raise HTTPException(400, "unknown setting")
     if n.lang == "sql" or n.qtype == "query":
         n.qtype, n.lang = "query", "sql"
-    if n.qtype == "testwrite":
+    if n.qtype == "testwrite" and (n.lang not in ("python", "ts") or (n.lang == "ts" and not NODE)):
         n.lang = "python"
     if not (SANDBOX or user["admin"]):   # no sandbox on this server: guests get questions that run no code
         n.qtype, n.lang = "mcq", n.lang if n.lang in ("python", "ts", "concept") else "concept"
@@ -1185,7 +1235,7 @@ async def new_question(n: NewQ, user: Dict[str, Any] = Depends(current_user)):
         bank_add(q, n.qlang)                  # a new question stays in the system for everyone
         mark(user["id"], q["id"], "skipped", time.time() + SKIP_WAIT)
     _kick.set()                               # the bank refills while you solve this one
-    PENDING[pkey(user, q["id"])] = dict(q, tries=0)
+    PENDING[pkey(user, q["id"])] = dict(q, tries=0, served_at=time.time(), help=False)
     while len(PENDING) > 500:
         PENDING.pop(next(iter(PENDING)))
     return public(q)
@@ -1233,11 +1283,15 @@ async def answer(a: Answer, user: Dict[str, Any] = Depends(current_user)):
         out = {"correct": correct, "results": results, "explanation": q.get("explanation", "")}
         if not correct:
             out["solution"] = q["solution"]      # wrong: show the working solution and why, right away
-    if q["tries"] == 1:                        # score the FIRST attempt (honest stats)
+    if q["tries"] == 1:                        # score the FIRST attempt (honest stats); time is measured on the server
+        target = TARGET_SECS.get(q["qtype"], 300)
+        sc = score_answer(correct, time.time() - q.get("served_at", time.time()), target, bool(q.get("help")))
+        out["score"] = sc
         con = db()
-        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries, user_id) "
-                    "VALUES (?,?,?,?,?,?,?,?)", (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]),
-                                                 q.get("title", ""), 1 if correct else 0, q["tries"], user["id"]))
+        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries, user_id, secs, target, score, "
+                    "help) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""), 1 if correct else 0,
+                     q["tries"], user["id"], sc["secs"], target, sc["total"], 1 if sc["helped"] else 0))
         con.commit()
         con.close()
         mark(user["id"], q["id"], "answered")
@@ -1313,6 +1367,8 @@ def chat_context(q: Dict[str, Any], code: Optional[str], name: str) -> str:
 @app.post("/api/chat")
 async def chat(c: Chat, user: Dict[str, Any] = Depends(current_user)):
     q = pending(user, c.id)
+    if q["tries"] == 0:
+        q["help"] = True              # asked before answering: no "no help" points for this one
     CHAT_AT["t"] = time.time()
     t = GEN_TASK["task"]
     if t and not t.done():
@@ -1356,6 +1412,8 @@ async def translate(a: Answer, user: Dict[str, Any] = Depends(current_user)):
     """'Turkce' button: the question's texts in simple Turkish. Code, outputs and test values are never changed.
     Seed questions carry their Turkish original; model-made ones are translated once and kept."""
     q = pending(user, a.id)
+    if q["tries"] == 0:
+        q["help"] = True
     if not q.get("tr"):
         src = {k: q[k] for k in TR_FIELDS if q.get(k) and (k != "options" or q["lang"] == "concept")}
         prompt = ("Translate the values of this JSON object into simple Turkish (short, plain sentences). Keep the "
@@ -1439,30 +1497,45 @@ def topic_report(uid: int, days: Optional[int] = None) -> Dict[str, Any]:
     """Per-topic numbers for one user: first-try right rate, how many, open mistakes, last practice."""
     con = db()
     since = time.time() - days * 86400 if days else 0
-    rows = con.execute("SELECT ts, topics, correct, tries FROM attempts WHERE user_id = ? AND ts >= ?",
-                       (uid, since)).fetchall()
+    rows = con.execute("SELECT ts, topics, correct, tries, score, secs, target, qtype FROM attempts "
+                       "WHERE user_id = ? AND ts >= ?", (uid, since)).fetchall()
     open_m = dict(con.execute("SELECT topic, COUNT(*) FROM mistakes WHERE user_id = ? GROUP BY topic",
                               (uid,)).fetchall())
     con.close()
     names = {t["id"]: t["name"] for t in get_topics()}
     names.update({SQL_TOPIC["id"]: SQL_TOPIC["name"], TEST_TOPIC["id"]: TEST_TOPIC["name"]})
     per: Dict[str, Dict[str, Any]] = {}
-    for ts, topics, correct, tries in rows:
+    timed: Dict[str, List[tuple]] = {}
+    for ts, topics, correct, tries, score, secs, target, qtype in rows:
         tid = (topics or "").split(",")[0]
-        item = per.setdefault(tid, {"topic": tid, "name": names.get(tid, tid), "n": 0, "right": 0, "last": 0})
+        item = per.setdefault(tid, {"topic": tid, "name": names.get(tid, tid), "n": 0, "right": 0, "last": 0,
+                                    "scores": [], "in_time": 0, "timed": 0})
         item["n"] += 1
         item["right"] += 1 if (correct and tries == 1) else 0
         item["last"] = max(item["last"], ts)
+        if score is not None:
+            item["scores"].append(score)
+            item["timed"] += 1
+            item["in_time"] += 1 if (secs or 0) <= (target or 0) else 0
+            timed.setdefault(qtype, []).append((secs or 0, target or 0, score))
     out = []
     for tid, item in per.items():
         item["rate"] = round(100 * item["right"] / item["n"])
+        scores = item.pop("scores")
+        item["avg_score"] = round(sum(scores) / len(scores)) if scores else None
+        item["in_time_rate"] = round(100 * item["in_time"] / item["timed"]) if item["timed"] else None
         item["open_mistakes"] = open_m.get(tid, 0)
         item["days_ago"] = round((time.time() - item["last"]) / 86400, 1)
         out.append(item)
     out.sort(key=lambda x: (x["rate"], -x["n"]))
     practiced = {x["topic"] for x in out}
     untouched = [{"topic": t["id"], "name": t["name"]} for t in get_topics() if t["id"] not in practiced]
-    return {"topics": out, "untouched": untouched, "total": len(rows),
+    by_type = [{"type": qtype, "n": len(v), "avg_secs": round(sum(x[0] for x in v) / len(v)), "target": v[0][1],
+                "in_time_rate": round(100 * sum(1 for x in v if x[0] <= x[1]) / len(v)),
+                "avg_score": round(sum(x[2] for x in v) / len(v))} for qtype, v in timed.items()]
+    all_scores = [x[2] for v in timed.values() for x in v]
+    return {"topics": out, "untouched": untouched, "total": len(rows), "by_type": by_type,
+            "avg_score": round(sum(all_scores) / len(all_scores)) if all_scores else None,
             "weak": [x for x in out if x["n"] >= 3 and x["rate"] < 60],
             "strong": [x for x in out if x["n"] >= 4 and x["rate"] >= 80],
             "open_mistakes": sum(open_m.values())}
@@ -1518,13 +1591,17 @@ async def review(user: Dict[str, Any] = Depends(current_user)):
     line = lambda x: f"{x['topic']} ({x['name']}): {x['rate']}% right first try, {x['n']} questions"   # noqa: E731
     facts = {
         "questions_all_time": all_time["total"], "questions_last_7_days": week["total"],
+        "average_score_out_of_100": all_time["avg_score"],
+        "time_by_question_type": [f"{x['type']}: average {x['avg_secs']}s vs recommended {x['target']}s, in time {x['in_time_rate']}%"
+                                  for x in all_time["by_type"]],
         "weak": [line(x) for x in all_time["weak"]][:6], "strong": [line(x) for x in all_time["strong"]][:6],
         "open_mistakes": all_time["open_mistakes"],
         "topics_with_mistakes": [f"{x['topic']} ({x['open_mistakes']})" for x in all_time["topics"] if x["open_mistakes"]][:6],
         "not_practised_yet": [f"{x['topic']} ({x['name']})" for x in all_time["untouched"]][:8],
         "not_practised_this_week": [x["topic"] for x in all_time["topics"] if x["days_ago"] > 7][:8],
     }
-    plain = (f"Questions: {facts['questions_all_time']} in total, {facts['questions_last_7_days']} this week.\n"
+    plain = (f"Questions: {facts['questions_all_time']} in total, {facts['questions_last_7_days']} this week. "
+             f"Average score: {facts['average_score_out_of_100'] if facts['average_score_out_of_100'] is not None else '-'}/100.\n"
              f"Study these first: {', '.join(facts['weak']) or 'no weak topic yet (answer more questions)'}.\n"
              f"Open mistakes: {facts['open_mistakes']} {('in ' + ', '.join(facts['topics_with_mistakes'])) if facts['topics_with_mistakes'] else ''}.\n"
              f"Strong: {', '.join(facts['strong']) or 'not enough answers yet'}.\n"
@@ -1553,7 +1630,8 @@ async def review(user: Dict[str, Any] = Depends(current_user)):
             pass
         finally:
             CHAT_AT["t"] = time.time()
-    out = {"text": text, "facts": facts, "topics": all_time["topics"][:30]}
+    out = {"text": text, "facts": facts, "topics": all_time["topics"][:30], "by_type": all_time["by_type"],
+           "avg_score": all_time["avg_score"]}
     _review_cache[user["id"]] = (time.time(), out)
     return out
 

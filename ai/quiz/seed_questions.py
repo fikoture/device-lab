@@ -458,11 +458,11 @@ for k, (fn, topics, title, task, rules, sol, tmpl, args, expl) in enumerate(TS):
 # ---------------------------------------------------------------- PREVIEW: writing tests (Python) and SQL
 # Written in English with the Turkish text alongside (q["tr"]). Shown only when picked on purpose
 # ("Write tests" type, "SQL" language): these topics are not taught yet.
-def testwrite(title, task, rules, fn, solution, mutants, args_list, explanation, tr):
+def testwrite(title, task, rules, fn, solution, mutants, args_list, explanation, tr, lang="python", topics=("C00", "K01")):
     tests = [{"args": a, "expected": None} for a in args_list]
-    for t, r in zip(tests, quiz_app.run_tests("python", solution, fn, tests)):
+    for t, r in zip(tests, quiz_app.run_tests(lang, solution, fn, tests)):
         t["expected"] = r["got"]
-    OUT.append({"id": qid("testwrite", solution), "qtype": "testwrite", "lang": "python", "topics": ["C00", "K01"],
+    OUT.append({"id": qid("testwrite", solution), "qtype": "testwrite", "lang": lang, "topics": list(topics),
                 "title": title, "task": task, "rules": rules, "function_name": fn, "solution": solution,
                 "mutants": mutants, "tests": tests, "explanation": explanation, "tr": tr, "tries": 0})
 
@@ -540,6 +540,55 @@ testwrite("Test the palindrome check", "is_palindrome(word) returns True if the 
           {"title": "Palindrom kontrolunu test et", "task": "is_palindrome(word) strip ve lower sonrasi kelime tersiyle ayniysa True dondurur.",
            "rules": ["'Level' -> True", "'abc' -> False", "' abba' -> True"],
            "explanation": "1. hata normallestirmez (Level kalir). 2. hata strip'i unutur. 3. hata sadece ilk ve son harfe bakar ('abca' palindrom gibi gorunur)."})
+
+testwrite("Test cleanIds", "cleanIds(ids) returns a new array: every ID trimmed and in upper case.",
+          ["[' tab ', 'cam'] -> ['TAB', 'CAM']", "[] -> []"], "cleanIds",
+          "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim().toUpperCase());\n}",
+          ["function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.toUpperCase());\n}",
+           "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim().toLowerCase());\n}",
+           "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim());\n}"],
+          [[[" tab ", "cam"]], [[]], [["a"]]],
+          "Bug 1 forgets trim. Bug 2 uses toLowerCase. Bug 3 forgets toUpperCase.",
+          {"title": "cleanIds'i test et", "task": "cleanIds(ids) yeni bir dizi dondurur: her ID trim edilmis ve buyuk harf.",
+           "rules": ["[' tab ', 'cam'] -> ['TAB', 'CAM']", "[] -> []"],
+           "explanation": "1. hata trim'i unutur. 2. hata toLowerCase kullanir. 3. hata toUpperCase'i unutur."},
+          lang="ts", topics=("C00", "S07"))
+testwrite("Test countStates", "countStates(states) returns a Record with how many times each status appears.",
+          ["['ON', 'OFF', 'ON'] -> {ON: 2, OFF: 1}", "[] -> {}"], "countStates",
+          "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}",
+          ["function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 1) + 1;\n  }\n  return counts;\n}",
+           "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = 1;\n  }\n  return counts;\n}",
+           "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state in states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}"],
+          [[["ON", "OFF", "ON"]], [[]], [["X"]]],
+          "Bug 1 starts at 1 (?? 1). Bug 2 never adds (always 1). Bug 3 uses for...in, so it counts indexes 0, 1, 2 instead of values.",
+          {"title": "countStates'i test et", "task": "countStates(states) her durumun kac kez gectigini sayan Record dondurur.",
+           "rules": ["['ON', 'OFF', 'ON'] -> {ON: 2, OFF: 1}", "[] -> {}"],
+           "explanation": "1. hata 1'den baslar (?? 1). 2. hata hic toplamaz (hep 1). 3. hata for...in kullanir, degerleri degil 0, 1, 2 sira numaralarini sayar."},
+          lang="ts", topics=("C00", "S03"))
+testwrite("Test hasDevice", "hasDevice(ids, target) returns true if target is in ids. Upper and lower case count as the same.",
+          ["(['Tab', 'cam'], 'TAB') -> true", "([], 'x') -> false", "(['a'], 'b') -> false"], "hasDevice",
+          "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(id => id.toLowerCase()).includes(target.toLowerCase());\n}",
+          ["function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(id => id.toLowerCase()).includes(target);\n}",
+           "function hasDevice(ids: string[], target: string): boolean {\n  return ids.includes(target);\n}",
+           "function hasDevice(ids: string[], target: string): boolean {\n  return ids.length > 0;\n}"],
+          [[["Tab", "cam"], "TAB"], [[], "x"], [["a"], "b"], [["cam"], "cam"]],
+          "Bug 1 does not lower the target. Bug 2 ignores case. Bug 3 says true for any non-empty list.",
+          {"title": "hasDevice'i test et", "task": "hasDevice(ids, target) target listede varsa true dondurur. Buyuk-kucuk harf ayni sayilir.",
+           "rules": ["(['Tab', 'cam'], 'TAB') -> true", "([], 'x') -> false", "(['a'], 'b') -> false"],
+           "explanation": "1. hata target'i kucultmez. 2. hata harf farkini yok saymaz. 3. hata bos olmayan her listeye true der."},
+          lang="ts", topics=("C00", "S05"))
+testwrite("Test secs", "secs(lines) returns the test durations in seconds. Line: 'test,ms'.",
+          ["['login,1500', 'sync,250'] -> [1.5, 0.25]", "[] -> []"], "secs",
+          "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 1000);\n}",
+          ["function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 100);\n}",
+           "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[0]) / 1000);\n}",
+           "function secs(lines: string[]): number[] {\n  return lines.map(line => Math.round(Number(line.split(',')[1]) / 1000));\n}"],
+          [[["login,1500", "sync,250"]], [[]], [["x,2000"]]],
+          "Bug 1 divides by 100. Bug 2 reads the name instead of the ms (NaN). Bug 3 rounds (1.5 becomes 2).",
+          {"title": "secs'i test et", "task": "secs(lines) test surelerini saniye olarak dondurur. Satir: 'test,ms'.",
+           "rules": ["['login,1500', 'sync,250'] -> [1.5, 0.25]", "[] -> []"],
+           "explanation": "1. hata 100'e boler. 2. hata ms yerine adi okur (NaN). 3. hata yuvarlar (1.5, 2 olur)."},
+          lang="ts", topics=("C00", "S02"))
 
 RUNS = ("CREATE TABLE test_runs (id INTEGER PRIMARY KEY, test_name TEXT, status TEXT, duration_ms INTEGER, device TEXT);\n"
         "INSERT INTO test_runs (test_name, status, duration_ms, device) VALUES\n"

@@ -43,6 +43,7 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .badge { display:inline-block; min-width:18px; padding:0 6px; border-radius:999px; background:var(--bad); color:#fff; font-size:12px; margin-left:4px; }
 .review-tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--acc) 30%, var(--card)); margin-left:6px; }
 .timer { font:600 15px ui-monospace,Menlo,monospace; padding:4px 10px; border-radius:8px; background:color-mix(in srgb, var(--acc) 25%, var(--card)); }
+.scoreline { margin:8px 0; padding:8px 10px; border-radius:10px; background:color-mix(in srgb, var(--acc) 15%, var(--card)); font-size:14px; }
 .timer.late { background:color-mix(in srgb, var(--bad) 30%, var(--card)); }
 .grid { width:100%; border-collapse:collapse; font-size:14px; } .grid td, .grid th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
 .lp textarea { min-height:200px; background:var(--card); color:var(--ink); border:1px solid var(--line); font-family:inherit; font-size:15px; }
@@ -196,6 +197,15 @@ async function start() {
 async function logout() { try { await api("/api/logout", {}); } catch (e) {} location.reload(); }
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const show = (v) => esc(JSON.stringify(v));
+// a value written the way the question's language writes it (Python: True / False / None, 'text')
+function val(v, lang) {
+  if (lang !== "python") return show(v);
+  const py = (x) => x === null ? "None" : x === true ? "True" : x === false ? "False"
+    : typeof x === "string" ? "'" + x.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'"
+    : Array.isArray(x) ? "[" + x.map(py).join(", ") + "]"
+    : typeof x === "object" ? "{" + Object.entries(x).map(([k, w]) => py(k) + ": " + py(w)).join(", ") + "}" : String(x);
+  return esc(py(v));
+}
 const T = (k) => (trOn && trd && trd[k] !== undefined ? trd[k] : cur[k]);   // text in the language shown now
 
 async function loadStats() {
@@ -222,6 +232,7 @@ async function newQ() {
                     : { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" };
     cur = await api("/api/question", body);
     trOn = false; trd = null; render();
+    startClock(cur.target);
     if (iv) ivStartQuestion();
   } catch (e) { $("q").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   $("go").disabled = false;
@@ -243,8 +254,10 @@ function render() {
   } else {
     h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
     if (q.qtype === "query") h += `<p class="note">Database (SQLite):</p><pre>${esc(q.schema)}</pre>`;
-    if (q.qtype === "testwrite") h += `<p class="note">Write <b>test_</b> functions with <b>assert</b>. A good test file passes on the correct ${esc(q.function_name)} and fails on each of the ${q.bugs} hidden buggy versions.</p>`;
-    if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
+    if (q.qtype === "testwrite") h += q.lang === "ts"
+      ? `<p class="note">Write <b>test…</b> functions using <b>assert(condition)</b> or <b>assertEqual(actual, expected)</b> (both are ready to use). A good test file passes on the correct ${esc(q.function_name)} and fails on each of the ${q.bugs} hidden buggy versions.</p>`
+      : `<p class="note">Write <b>test_</b> functions with <b>assert</b>. A good test file passes on the correct ${esc(q.function_name)} and fails on each of the ${q.bugs} hidden buggy versions.</p>`;
+    if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map((v) => val(v, q.lang)).join(", ")}) → ${val(t.expected, q.lang)}</div>`).join("");
     h += (useMonaco() ? `<div id="editor"></div>` : `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea><div class="ac" id="ac"></div>`)
       + `<div class="row"><button class="main" id="check">Check</button><span class="note">Cmd/Ctrl + Enter: check · Tab completes · drag the bottom edge to make the editor taller</span></div><div id="fb"></div>`;
   }
@@ -302,7 +315,7 @@ if (window.require && window.require.config) {
   }, () => {});
 }
 function makeEditor(q) {
-  if (ed) { const old = ed.getModel(); ed.dispose(); if (old) old.dispose(); ed = null; }
+  if (ed) { const old = ed.getModel(); ed.dispose(); if (old) setTimeout(() => old.dispose(), 3000); ed = null; }
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   ed = monaco.editor.create($("editor"), {
     value: q.starter, language: { ts: "typescript", sql: "sql" }[q.lang] || "python", theme: dark ? "vs-dark" : "vs",
@@ -432,15 +445,17 @@ async function afterAnswer(r) {
 
 async function pick(i) {
   const r = await api("/api/answer", { id: cur.id, choice: i });
+  stopClock();
   document.querySelectorAll(".opts button").forEach((b, j) => {
     b.disabled = true; if (j === r.answer_index) b.classList.add("right"); else if (j === i) b.classList.add("wrong");
   });
   $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Correct! ⚽" : "Not this time."}</div>`
     + (r.correct ? "" : `<p><b>Correct answer:</b> <code>${esc(r.answer_text)}</code></p>`)
+    + scoreLine(r.score)
     + (r.mistake ? `<p class="note">${esc(r.mistake)}</p>` : "")
     + `<p class="note" id="t_expl"></p>` + nextBtn();
   await afterAnswer(r);
-  ivRecord(r.correct);
+  ivRecord(r.correct, r.score);
   bindNext(); loadStats();
 }
 
@@ -449,6 +464,7 @@ async function check() {
   try {
     const r = await api("/api/answer", { id: cur.id, code: getCode() });
     if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
+    if (r.score) stopClock();
     let h = "";
     if (r.rows) {          // test-writing
       h = `<table class="res"><tr><th></th><th>check</th><th>detail</th></tr>` + r.rows.map((t) =>
@@ -459,9 +475,10 @@ async function check() {
       h = `<p class="note">Expected${r.sql.ordered ? " (order matters)" : " (any order)"}:</p>${tbl(r.sql.expected)}<p class="note">Your result:</p>${tbl(r.sql.got)}`;
     } else {
       h = `<table class="res"><tr><th></th><th>input</th><th>expected</th><th>yours</th></tr>` + r.results.map((t) =>
-        `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
+        `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map((v) => val(v, cur.lang)).join(", ")}</td><td>${val(t.expected, cur.lang)}</td><td>${t.error ? esc(t.error) : val(t.got, cur.lang)}</td></tr>`).join("") + `</table>`;
     }
     h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "All checks passed! ⚽" : "Not yet."}</div>`;
+    h += scoreLine(r.score);
     if (r.mistake) h += `<p class="note">${esc(r.mistake)}</p>`;
     if (!r.correct && r.solution) h += `<p><b>Working solution:</b></p><pre>${esc(r.solution)}</pre>`;
     h += `<p class="note" id="t_expl"></p>`;
@@ -469,7 +486,7 @@ async function check() {
     h += nextBtn();
     $("fb").innerHTML = h;
     await afterAnswer(r);
-    ivRecord(r.correct);
+    if (r.score) ivRecord(r.correct, r.score);
     bindNext(); loadStats();
   } catch (e) { $("fb").innerHTML = `<div class="verdict bad">${esc(e.message)}</div>`; }
   finally { $("check").disabled = false; }
@@ -607,8 +624,22 @@ async function showMistakes() {
 }
 
 // ---------- interview mode: 5 timed questions, no chat; score 60 right / 20 speed / 20 no help
-const TARGET = { mcq: 90, fill: 300, scratch: 600, testwrite: 600, query: 300 };
-let iv = null, ivTick = null;
+let iv = null;
+// ---------- countdown for every question (recommended finish time); the server measures the real time
+let clock = null, clockStart = 0, clockTarget = 0;
+const mmss = (sec) => (sec < 0 ? "-" : "") + Math.floor(Math.abs(sec) / 60) + ":" + String(Math.abs(sec) % 60).padStart(2, "0");
+function startClock(target) {
+  clearInterval(clock); clockStart = Date.now(); clockTarget = target || 300; $("timer").hidden = false;
+  const draw = () => { const left = Math.round(clockTarget - (Date.now() - clockStart) / 1000);
+    $("timer").textContent = "⏱ " + mmss(left) + (left < 0 ? " over" : "");
+    $("timer").title = "Recommended time: " + mmss(clockTarget); $("timer").classList.toggle("late", left < 0); };
+  draw(); clock = setInterval(draw, 1000);
+}
+function stopClock() { clearInterval(clock); clock = null; }
+function scoreLine(sc) {
+  if (!sc) return "";
+  return `<p class="scoreline"><b>Score ${sc.total}/100</b> · right ${sc.right}/60 · time ${sc.speed}/20 (${mmss(sc.secs)} of ${mmss(sc.target)}${sc.in_time ? ", in time" : ", over time"}) · no help ${sc.alone}/20${sc.helped ? " (used Türkçe or chat)" : ""}</p>`;
+}
 async function showInterview() {
   let hist = [];
   try { hist = (await api("/api/interview")).history; } catch (e) {}
@@ -619,35 +650,29 @@ async function showInterview() {
      ${hist.length ? `<h3>Last scores</h3><table class="grid"><tr><th>date</th><th>score</th></tr>` + hist.map((x) => `<tr><td>${esc(x.date)}</td><td><b>${x.score}</b>/100</td></tr>`).join("") + `</table>` : ""}`);
   $("ivgo").onclick = () => { iv = { i: 0, n: 5, items: [], done: false }; showTab("practice"); newQ(); };
 }
-function ivStartQuestion() {
-  iv.start = Date.now(); iv.help = false; iv.answered = false; iv.target = TARGET[cur.qtype] || 300;
-  clearInterval(ivTick); $("timer").hidden = false;
-  const draw = () => { const left = Math.round(iv.target - (Date.now() - iv.start) / 1000);
-    $("timer").textContent = (left < 0 ? "-" : "") + Math.floor(Math.abs(left) / 60) + ":" + String(Math.abs(left) % 60).padStart(2, "0");
-    $("timer").classList.toggle("late", left < 0); };
-  draw(); ivTick = setInterval(draw, 1000);
-}
-function ivRecord(correct) {
+function ivStartQuestion() { iv.start = Date.now(); iv.help = false; iv.answered = false; iv.target = cur.target || 300; }
+function ivRecord(correct, sc) {
   if (!iv || iv.answered) return;
-  iv.answered = true; clearInterval(ivTick);
-  const secs = Math.round((Date.now() - iv.start) / 1000);
-  iv.items.push({ title: cur.title, type: cur.qtype, correct: !!correct, secs, target: iv.target, help: iv.help });
+  iv.answered = true;
+  const secs = sc ? sc.secs : Math.round((Date.now() - iv.start) / 1000);
+  iv.items.push({ title: cur.title, type: cur.qtype, correct: !!correct, secs, target: iv.target,
+                  help: sc ? sc.helped : iv.help, score: sc ? sc.total : 0 });
   iv.i += 1; if (iv.i >= iv.n) iv.done = true;
 }
 async function ivFinish() {
   const items = iv.items, n = items.length || 1;
-  // like the lessons: speed and independence points only for right answers
+  // same scoring as every question (server): 60 right, 20 time, 20 no help; a skipped question scores 0
   const right = items.filter((x) => x.correct).length, fast = items.filter((x) => x.correct && x.secs <= x.target).length,
         alone = items.filter((x) => x.correct && !x.help).length;
-  const score = Math.round(60 * right / n + 20 * fast / n + 20 * alone / n);
-  iv = null; clearInterval(ivTick); $("timer").hidden = true;
+  const score = Math.round(items.reduce((sum, x) => sum + (x.score || 0), 0) / n);
+  iv = null; stopClock(); $("timer").hidden = true;
   let hist = [];
   try { hist = (await api("/api/interview", { score, items })).history; } catch (e) {}
   showTab("interview", false);
   P(`<h2>Interview score: ${score}/100</h2>
-     <p>Right: <b>${right}/${n}</b> (${Math.round(60 * right / n)} pts) · In time: <b>${fast}/${n}</b> (${Math.round(20 * fast / n)} pts) · No help: <b>${alone}/${n}</b> (${Math.round(20 * alone / n)} pts)</p>
-     <table class="grid"><tr><th>question</th><th>type</th><th>result</th><th>time</th></tr>` + items.map((x) =>
-       `<tr><td>${esc(x.title)}</td><td>${esc(x.type)}</td><td>${x.correct ? "✅" : "❌"}${x.help ? " (help)" : ""}</td><td>${Math.floor(x.secs / 60)}:${String(x.secs % 60).padStart(2, "0")} / ${x.target / 60} min</td></tr>`).join("") + `</table>
+     <p>Right: <b>${right}/${n}</b> · In time: <b>${fast}/${n}</b> · No help: <b>${alone}/${n}</b> (score = average of the 5 question scores)</p>
+     <table class="grid"><tr><th>question</th><th>type</th><th>result</th><th>time</th><th>score</th></tr>` + items.map((x) =>
+       `<tr><td>${esc(x.title)}</td><td>${esc(x.type)}</td><td>${x.correct ? "✅" : "❌"}${x.help ? " (help)" : ""}</td><td>${mmss(x.secs)} / ${mmss(x.target)}</td><td><b>${x.score || 0}</b></td></tr>`).join("") + `</table>
      <div class="row"><button class="main" id="ivagain">Another interview</button></div>
      ${hist.length > 1 ? `<p class="note">Last scores: ${hist.map((x) => x.score).join(", ")}</p>` : ""}`);
   $("ivagain").onclick = () => { iv = { i: 0, n: 5, items: [], done: false }; showTab("practice"); newQ(); };
@@ -689,10 +714,13 @@ async function showReview() {
   P(`<div class="empty"><span class="spin"></span>Looking at your answers…</div>`);
   try {
     const r = await api("/api/review", {});
-    P(`<h2>My review</h2><div class="pre-wrap" id="revtext">${esc(r.text)}</div>
+    const types = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch", testwrite: "Write tests", query: "SQL" };
+    P(`<h2>My review</h2>${r.avg_score !== null && r.avg_score !== undefined ? `<p>Average score: <b>${r.avg_score}/100</b></p>` : ""}<div class="pre-wrap" id="revtext">${esc(r.text)}</div>
        <div class="row"><button id="revtr">Türkçe</button><button class="main" id="revgo">Practise my weakest topic →</button></div>
-       ${r.topics.length ? `<h3>By topic (worst first)</h3><table class="grid"><tr><th>topic</th><th>right first try</th><th>questions</th><th>open mistakes</th><th>last</th></tr>` +
-         r.topics.map((x) => `<tr><td>${esc(x.topic)} · ${esc(x.name)}</td><td><b>${x.rate}%</b></td><td>${x.n}</td><td>${x.open_mistakes}</td><td>${x.days_ago} days ago</td></tr>`).join("") + `</table>` : ""}`);
+       ${r.by_type && r.by_type.length ? `<h3>Time by question type</h3><table class="grid"><tr><th>type</th><th>questions</th><th>average time</th><th>recommended</th><th>in time</th><th>average score</th></tr>` +
+         r.by_type.map((x) => `<tr><td>${esc(types[x.type] || x.type)}</td><td>${x.n}</td><td>${mmss(x.avg_secs)}</td><td>${mmss(x.target)}</td><td>${x.in_time_rate}%</td><td><b>${x.avg_score}</b></td></tr>`).join("") + `</table>` : ""}
+       ${r.topics.length ? `<h3>By topic (worst first)</h3><table class="grid"><tr><th>topic</th><th>right first try</th><th>avg score</th><th>in time</th><th>questions</th><th>open mistakes</th><th>last</th></tr>` +
+         r.topics.map((x) => `<tr><td>${esc(x.topic)} · ${esc(x.name)}</td><td><b>${x.rate}%</b></td><td>${x.avg_score ?? "-"}</td><td>${x.in_time_rate === null ? "-" : x.in_time_rate + "%"}</td><td>${x.n}</td><td>${x.open_mistakes}</td><td>${x.days_ago} days ago</td></tr>`).join("") + `</table>` : ""}`);
     let tr = null, on = false;
     $("revtr").onclick = async () => {
       if (!tr) { $("revtr").disabled = true; try { tr = (await api("/api/translate-text", { text: r.text })).text; } catch (e) { $("revtr").disabled = false; return; } $("revtr").disabled = false; }

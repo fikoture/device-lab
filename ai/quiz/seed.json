@@ -6351,6 +6351,268 @@
   "tries": 0
  },
  {
+  "id": "seeden-5f50c442aa0c",
+  "qtype": "testwrite",
+  "lang": "ts",
+  "topics": [
+   "C00",
+   "S07"
+  ],
+  "title": "Test cleanIds",
+  "task": "cleanIds(ids) returns a new array: every ID trimmed and in upper case.",
+  "rules": [
+   "[' tab ', 'cam'] -> ['TAB', 'CAM']",
+   "[] -> []"
+  ],
+  "function_name": "cleanIds",
+  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim().toUpperCase());\n}",
+  "mutants": [
+   "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.toUpperCase());\n}",
+   "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim().toLowerCase());\n}",
+   "function cleanIds(ids: string[]): string[] {\n  return ids.map(id => id.trim());\n}"
+  ],
+  "tests": [
+   {
+    "args": [
+     [
+      " tab ",
+      "cam"
+     ]
+    ],
+    "expected": [
+     "TAB",
+     "CAM"
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "a"
+     ]
+    ],
+    "expected": [
+     "A"
+    ]
+   }
+  ],
+  "explanation": "Bug 1 forgets trim. Bug 2 uses toLowerCase. Bug 3 forgets toUpperCase.",
+  "tr": {
+   "title": "cleanIds'i test et",
+   "task": "cleanIds(ids) yeni bir dizi dondurur: her ID trim edilmis ve buyuk harf.",
+   "rules": [
+    "[' tab ', 'cam'] -> ['TAB', 'CAM']",
+    "[] -> []"
+   ],
+   "explanation": "1. hata trim'i unutur. 2. hata toLowerCase kullanir. 3. hata toUpperCase'i unutur."
+  },
+  "tries": 0
+ },
+ {
+  "id": "seeden-b351045e6219",
+  "qtype": "testwrite",
+  "lang": "ts",
+  "topics": [
+   "C00",
+   "S03"
+  ],
+  "title": "Test countStates",
+  "task": "countStates(states) returns a Record with how many times each status appears.",
+  "rules": [
+   "['ON', 'OFF', 'ON'] -> {ON: 2, OFF: 1}",
+   "[] -> {}"
+  ],
+  "function_name": "countStates",
+  "solution": "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}",
+  "mutants": [
+   "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 1) + 1;\n  }\n  return counts;\n}",
+   "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = 1;\n  }\n  return counts;\n}",
+   "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state in states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}"
+  ],
+  "tests": [
+   {
+    "args": [
+     [
+      "ON",
+      "OFF",
+      "ON"
+     ]
+    ],
+    "expected": {
+     "ON": 2,
+     "OFF": 1
+    }
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": {}
+   },
+   {
+    "args": [
+     [
+      "X"
+     ]
+    ],
+    "expected": {
+     "X": 1
+    }
+   }
+  ],
+  "explanation": "Bug 1 starts at 1 (?? 1). Bug 2 never adds (always 1). Bug 3 uses for...in, so it counts indexes 0, 1, 2 instead of values.",
+  "tr": {
+   "title": "countStates'i test et",
+   "task": "countStates(states) her durumun kac kez gectigini sayan Record dondurur.",
+   "rules": [
+    "['ON', 'OFF', 'ON'] -> {ON: 2, OFF: 1}",
+    "[] -> {}"
+   ],
+   "explanation": "1. hata 1'den baslar (?? 1). 2. hata hic toplamaz (hep 1). 3. hata for...in kullanir, degerleri degil 0, 1, 2 sira numaralarini sayar."
+  },
+  "tries": 0
+ },
+ {
+  "id": "seeden-78af9faabc56",
+  "qtype": "testwrite",
+  "lang": "ts",
+  "topics": [
+   "C00",
+   "S05"
+  ],
+  "title": "Test hasDevice",
+  "task": "hasDevice(ids, target) returns true if target is in ids. Upper and lower case count as the same.",
+  "rules": [
+   "(['Tab', 'cam'], 'TAB') -> true",
+   "([], 'x') -> false",
+   "(['a'], 'b') -> false"
+  ],
+  "function_name": "hasDevice",
+  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(id => id.toLowerCase()).includes(target.toLowerCase());\n}",
+  "mutants": [
+   "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(id => id.toLowerCase()).includes(target);\n}",
+   "function hasDevice(ids: string[], target: string): boolean {\n  return ids.includes(target);\n}",
+   "function hasDevice(ids: string[], target: string): boolean {\n  return ids.length > 0;\n}"
+  ],
+  "tests": [
+   {
+    "args": [
+     [
+      "Tab",
+      "cam"
+     ],
+     "TAB"
+    ],
+    "expected": true
+   },
+   {
+    "args": [
+     [],
+     "x"
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [
+      "a"
+     ],
+     "b"
+    ],
+    "expected": false
+   },
+   {
+    "args": [
+     [
+      "cam"
+     ],
+     "cam"
+    ],
+    "expected": true
+   }
+  ],
+  "explanation": "Bug 1 does not lower the target. Bug 2 ignores case. Bug 3 says true for any non-empty list.",
+  "tr": {
+   "title": "hasDevice'i test et",
+   "task": "hasDevice(ids, target) target listede varsa true dondurur. Buyuk-kucuk harf ayni sayilir.",
+   "rules": [
+    "(['Tab', 'cam'], 'TAB') -> true",
+    "([], 'x') -> false",
+    "(['a'], 'b') -> false"
+   ],
+   "explanation": "1. hata target'i kucultmez. 2. hata harf farkini yok saymaz. 3. hata bos olmayan her listeye true der."
+  },
+  "tries": 0
+ },
+ {
+  "id": "seeden-e03c53521161",
+  "qtype": "testwrite",
+  "lang": "ts",
+  "topics": [
+   "C00",
+   "S02"
+  ],
+  "title": "Test secs",
+  "task": "secs(lines) returns the test durations in seconds. Line: 'test,ms'.",
+  "rules": [
+   "['login,1500', 'sync,250'] -> [1.5, 0.25]",
+   "[] -> []"
+  ],
+  "function_name": "secs",
+  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 1000);\n}",
+  "mutants": [
+   "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 100);\n}",
+   "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[0]) / 1000);\n}",
+   "function secs(lines: string[]): number[] {\n  return lines.map(line => Math.round(Number(line.split(',')[1]) / 1000));\n}"
+  ],
+  "tests": [
+   {
+    "args": [
+     [
+      "login,1500",
+      "sync,250"
+     ]
+    ],
+    "expected": [
+     1.5,
+     0.25
+    ]
+   },
+   {
+    "args": [
+     []
+    ],
+    "expected": []
+   },
+   {
+    "args": [
+     [
+      "x,2000"
+     ]
+    ],
+    "expected": [
+     2
+    ]
+   }
+  ],
+  "explanation": "Bug 1 divides by 100. Bug 2 reads the name instead of the ms (NaN). Bug 3 rounds (1.5 becomes 2).",
+  "tr": {
+   "title": "secs'i test et",
+   "task": "secs(lines) test surelerini saniye olarak dondurur. Satir: 'test,ms'.",
+   "rules": [
+    "['login,1500', 'sync,250'] -> [1.5, 0.25]",
+    "[] -> []"
+   ],
+   "explanation": "1. hata 100'e boler. 2. hata ms yerine adi okur (NaN). 3. hata yuvarlar (1.5, 2 olur)."
+  },
+  "tries": 0
+ },
+ {
   "id": "seeden-a983f3bb1279",
   "qtype": "query",
   "lang": "sql",
