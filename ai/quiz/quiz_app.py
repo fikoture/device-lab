@@ -378,7 +378,7 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str)
                       "topics": [t["id"] for t in topics], "tries": 0})
             return q
         last = why
-    raise HTTPException(503, f"Model gecerli bir soru uretemedi ({last}). Tekrar dene.")
+    raise HTTPException(503, f"The model could not make a valid question ({last}). Try again.")
 
 
 def public(q: Dict[str, Any]) -> Dict[str, Any]:
@@ -401,7 +401,7 @@ class NewQ(BaseModel):
     qtype: str = "auto"     # auto (recommended) | random | mcq | fill | scratch
     lang: str = "auto"      # auto (recommended) | mixed | python | ts | concept
     focus: Optional[str] = None
-    qlang: str = "tr"       # tr | en
+    qlang: str = "en"       # the page is English; the "Turkce" button translates one question on demand
 
 
 class Answer(BaseModel):
@@ -501,7 +501,7 @@ def thin_topic() -> Optional[NewQ]:
         return None
     thin.sort(key=lambda t: (t["status"] != "goruldu", have.get(t["id"], 0)))
     t = thin[0]
-    return NewQ(lang=t["lang"] if t["lang"] in ("python", "ts", "concept") else "auto", focus=t["id"])
+    return NewQ(qlang="en", lang=t["lang"] if t["lang"] in ("python", "ts", "concept") else "auto", focus=t["id"])
 
 
 async def bank_worker() -> None:
@@ -521,7 +521,7 @@ async def bank_worker() -> None:
         elif thin:
             n = thin
         elif bank_count() < BANK_TARGET:
-            n = NewQ(qlang=random.choice([x.qlang for x in WANTED.values()] or ["tr"]))
+            n = NewQ(qlang="en")
         else:
             _kick.clear()
             try:
@@ -560,7 +560,8 @@ def load_seed() -> int:
     before = con.total_changes
     for q in json.load(open(path, encoding="utf-8")):
         con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
-                    (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "tr", json.dumps(q)))
+                    (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "en", json.dumps(q)))
+    con.execute("DELETE FROM bank WHERE used = 0 AND qlang != 'en'")     # old Turkish questions: page is English now
     con.commit()
     added = con.total_changes - before
     con.close()
@@ -608,9 +609,9 @@ async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
     q = PENDING.get(a.id)
     if not q:
-        raise HTTPException(404, "soru bulunamadi (sunucu yeniden baslamis olabilir)")
+        raise HTTPException(404, "question not found (the server may have restarted)")
     if q["qtype"] != "mcq" and "___" in (a.code or ""):
-        return {"correct": False, "results": [], "message": "Hala ___ olan yer var. Bosluklari doldur."}
+        return {"correct": False, "results": [], "message": "There is still a ___ left. Fill in the blanks."}
     q["tries"] += 1
     if q["qtype"] == "mcq":
         if a.choice is None:
@@ -651,37 +652,39 @@ class Chat(BaseModel):
 
 
 CHAT_RULES = (
-    "Sen Fikret'in SDET ogretmeninin yardimcisisin. Fikret bir alistirma sorusu cozuyor ve sana soru soruyor.\n"
-    "- Sade Turkce, kisa ve duz cumleler. En fazla 6-8 cumle. Gerekirse kucuk bir kod parcasi ve adim adim iz surme.\n"
-    "- Gunluk hayattan benzetme kullanabilirsin (cekmece, sayac, futbol).\n"
-    "- Fikret henuz cevap vermediyse cevabi ya da tam cozumu soyleme; once yol gosteren tek bir soru sor ya da "
-    "kucuk bir ipucu ver. Ancak acikca 'cevabi soyle' ya da 'cozumu ver' derse soyle.\n"
-    "- Cevap verdiyse (asagida yaziyor) dogru cevabi ve nedenini acikca anlat.\n"
-    "- Asagidaki 'dogru cevap' kod gercekten calistirilarak bulundu, ona guven. Soruda yazim hatasi, belirsiz ya da "
-    "yanlis bir sey varsa durust ol: 'Evet, soru burada hatali/belirsiz' de ve nedenini soyle.\n"
-    "- Sadece bu soru ve Python/TypeScript/test konulari hakkinda konus. Ogrenmedigi araclari (set, sorted, "
-    "dict comprehension, filter, reduce gibi) onerme.\n")
+    "You help Fikret, a QA engineer preparing for SDET interviews. He is solving the practice question below and "
+    "asks you about it.\n"
+    "- Reply in the language he writes in (Turkish or English). Simple, short sentences, at most 6-8. If useful, a "
+    "tiny code piece and a step-by-step trace.\n"
+    "- Everyday analogies are welcome (drawer, counter, football).\n"
+    "- If he has NOT answered yet, do not give the answer or the full solution: ask one guiding question or give a "
+    "small hint. Only if he clearly asks for the answer or the solution, give it.\n"
+    "- If he HAS answered (see below), explain the correct answer and why, plainly.\n"
+    "- The 'correct answer' below was found by really running the code: trust it. If the question has a typo or "
+    "something unclear or wrong, be honest and say so, and why.\n"
+    "- Talk only about this question and Python / TypeScript / testing. Do not suggest tools he has not learned "
+    "(set, sorted, dict comprehension, filter, reduce, ternary).\n")
 
 
 def chat_context(q: Dict[str, Any], code: Optional[str]) -> str:
-    lang = {"python": "Python", "ts": "TypeScript", "concept": "Kavram"}[q["lang"]]
-    parts = [f"SORU ({lang}, tur: {q['qtype']}, konular: {', '.join(q['topics'])}): {q.get('title', '')}"]
+    lang = {"python": "Python", "ts": "TypeScript", "concept": "Concept"}[q["lang"]]
+    parts = [f"QUESTION ({lang}, type: {q['qtype']}, topics: {', '.join(q['topics'])}): {q.get('title', '')}"]
     if q["qtype"] == "mcq":
-        parts.append("Soru: " + q.get("question", ""))
+        parts.append("Question: " + q.get("question", ""))
         if q.get("code"):
-            parts.append("Kod:\n" + q["code"])
-        parts.append("Secenekler: " + " | ".join(q["options"]))
-        parts.append("Dogru cevap: " + q["options"][q["answer_index"]])
+            parts.append("Code:\n" + q["code"])
+        parts.append("Options: " + " | ".join(q["options"]))
+        parts.append("Correct answer: " + q["options"][q["answer_index"]])
     else:
-        parts.append("Gorev: " + q.get("task", ""))
-        parts.append("Kurallar: " + " / ".join(q.get("rules") or []))
-        parts.append("Testler: " + json.dumps(q["tests"], ensure_ascii=False)[:1500])
-        parts.append("Dogru cozum:\n" + q["solution"])
+        parts.append("Task: " + q.get("task", ""))
+        parts.append("Rules: " + " / ".join(q.get("rules") or []))
+        parts.append("Tests: " + json.dumps(q["tests"], ensure_ascii=False)[:1500])
+        parts.append("Correct solution:\n" + q["solution"])
         if code:
-            parts.append("Fikret'in su anki kodu:\n" + code[:MAX_CODE])
+            parts.append("Fikret's code so far:\n" + code[:MAX_CODE])
     if q.get("explanation"):
-        parts.append("Aciklama: " + q["explanation"])
-    parts.append("Fikret cevap verdi mi: " + ("evet" if q["tries"] > 0 else "hayir, henuz cevap vermedi"))
+        parts.append("Explanation: " + q["explanation"])
+    parts.append("Has Fikret answered: " + ("yes" if q["tries"] > 0 else "no, not yet"))
     return "\n".join(parts)
 
 
@@ -690,7 +693,7 @@ async def chat(c: Chat, x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
     q = PENDING.get(c.id)
     if not q:
-        raise HTTPException(404, "soru bulunamadi (sunucu yeniden baslamis olabilir). Yeni soru al.")
+        raise HTTPException(404, "question not found (the server may have restarted). Get a new question.")
     CHAT_AT["t"] = time.time()
     t = GEN_TASK["task"]
     if t and not t.done():
@@ -707,10 +710,50 @@ async def chat(c: Chat, x_pin: Optional[str] = Header(default=None)):
             r.raise_for_status()
             text = r.json()["message"]["content"].strip()
     except Exception as e:
-        raise HTTPException(503, f"Model cevap veremedi: {e}")
+        raise HTTPException(503, f"The model could not answer: {e}")
     finally:
         CHAT_AT["t"] = time.time()
     return {"reply": text}
+
+
+TR_FIELDS = ("title", "question", "task", "rules", "explanation", "options")
+
+
+def tr_view(q: Dict[str, Any]) -> Dict[str, Any]:
+    """Turkish texts the browser may see now: the explanation only after an answer, options only for concept
+    questions (code-output options stay exactly as printed)."""
+    t = dict(q["tr"])
+    if q["tries"] < 1:
+        t.pop("explanation", None)
+    if q["lang"] != "concept" or not isinstance(t.get("options"), list) or len(t["options"]) != len(q["options"]):
+        t.pop("options", None)
+    return t
+
+
+@app.post("/api/translate")
+async def translate(a: Answer, x_pin: Optional[str] = Header(default=None)):
+    """'Turkce' button: the question's texts in simple Turkish. Code, outputs and test values are never changed.
+    Seed questions carry their Turkish original; model-made ones are translated once and kept."""
+    check_pin(x_pin)
+    q = PENDING.get(a.id)
+    if not q:
+        raise HTTPException(404, "question not found (server may have restarted). Get a new question.")
+    if not q.get("tr"):
+        src = {k: q[k] for k in TR_FIELDS if q.get(k) and (k != "options" or q["lang"] == "concept")}
+        prompt = ("Translate the values of this JSON object into simple Turkish (short, plain sentences). Keep the "
+                  "same keys and list lengths. Do NOT translate code, function names, variable names, file names, "
+                  "quoted strings or examples like  input -> output ; copy them exactly. Return ONLY the JSON.\n"
+                  + json.dumps(src, ensure_ascii=False))
+        CHAT_AT["t"] = time.time()
+        t = GEN_TASK["task"]
+        if t and not t.done():
+            t.cancel()
+        try:
+            out = await ask_model(prompt)
+        except Exception as e:
+            raise HTTPException(503, f"Translation failed: {e}")
+        q["tr"] = {k: out[k] for k in src if k in out and type(out[k]) is type(src[k])}
+    return tr_view(q)
 
 
 class Report(BaseModel):

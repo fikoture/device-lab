@@ -32,6 +32,9 @@ cp "$HERE/ai/quiz/quiz_app.py" "$HERE/ai/quiz/quiz_ui.html" "$HERE/ai/quiz/topic
 mkdir -p "$DIR/static" && cp "$HERE"/ai/quiz/static/* "$DIR/static/"
 
 ENV=/etc/ryanai-quiz.env
+# Fastest model that still writes these beginner questions well on the GTX 1060. Every question is checked by
+# running it, so a wrong one is thrown away, never shown. To go back: QUIZ_MODEL=qwen2.5-coder:7b in $ENV.
+MODEL=qwen2.5-coder:3b
 if [ ! -f "$ENV" ]; then
     read -r -s -p "Choose a PIN for the quiz page: " PIN; echo
     [ -n "$PIN" ] || { echo "PIN cannot be empty." >&2; exit 1; }
@@ -39,9 +42,12 @@ if [ ! -f "$ENV" ]; then
 QUIZ_DATA=$DATA
 QUIZ_PIN=$PIN
 OLLAMA_URL=http://127.0.0.1:11434
-QUIZ_MODEL=qwen2.5-coder:7b
+QUIZ_MODEL=$MODEL
 CONF
 fi
+if ! grep -q "^QUIZ_MODEL=" "$ENV"; then echo "QUIZ_MODEL=$MODEL" >> "$ENV"; fi
+sed -i "s/^QUIZ_MODEL=qwen2.5-coder:7b$/QUIZ_MODEL=$MODEL/" "$ENV"     # one-time move from 7b to the faster 3b
+ollama pull "$(grep '^QUIZ_MODEL=' "$ENV" | cut -d= -f2)"
 chmod 600 "$ENV"
 chown -R "$SVC_USER":"$SVC_USER" "$DIR" "$DATA"
 chmod 700 "$DATA"

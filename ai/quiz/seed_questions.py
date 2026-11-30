@@ -466,6 +466,33 @@ for q in OUT:
     (bad if why else good).append((q, why))
 for q, why in bad:
     print("REJECTED:", q["title"], "->", why)
-json.dump([q for q, _ in good], open(os.path.join(HERE, "seed.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+# The app shows English (interview language). The Turkish originals stay in q["tr"] for the "Turkce" button.
+EN = json.load(open(os.path.join(HERE, "seed_en.json"), encoding="utf-8"))
+missing = set()
+
+
+def en(text):
+    base, tail = (text[:-4], " (2)") if text.endswith(" (2)") else (text, "")
+    if base in EN:
+        return EN[base] + tail
+    missing.add(base)
+    return text
+
+
+final = []
+for q, _ in good:
+    tr = {k: q[k] for k in ("title", "question", "task", "rules", "explanation", "options") if q.get(k)}
+    for k in ("title", "question", "task", "explanation"):
+        if q.get(k):
+            q[k] = en(q[k])
+    if q.get("rules"):
+        q["rules"] = [en(r) for r in q["rules"]]
+    if q.get("options"):
+        q["options"] = [EN.get(o, o) for o in q["options"]]
+    q["tr"] = tr
+    q["id"] = q["id"].replace("seed-", "seeden-")
+    final.append(q)
+print("not in seed_en.json (kept as is):", sorted(missing))
+json.dump(final, open(os.path.join(HERE, "seed.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 from collections import Counter  # noqa: E402  (only for this report)
 print(len(good), "questions ->", "seed.json", Counter((q["qtype"], q["lang"]) for q, _ in good))

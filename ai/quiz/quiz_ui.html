@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RyanAI Soru Makinesi</title>
+<title>RyanAI Question Machine</title>
 <link rel="manifest" href="/static/manifest.webmanifest">
 <meta name="theme-color" content="#14213d">
 <link rel="icon" href="/static/icon-192.png">
@@ -20,7 +20,7 @@ h1 { font-size:20px; margin:0; } h1 span { color:var(--acc); }
 main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; align-items:start; }
 @media (max-width: 980px) { .layout { grid-template-columns:1fr; } }
-.chat { position:sticky; top:12px; display:flex; flex-direction:column; height:calc(100vh - 140px); min-height:380px; padding:14px; }
+.chat { position:sticky; top:12px; display:flex; flex-direction:column; height:calc(100vh - 220px); min-height:380px; padding:14px; }
 .chat h3 { margin:0 0 4px; font-size:16px; } .chat .hint { font-size:13px; color:var(--soft); margin:0 0 8px; }
 .msgs { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
 .msg { padding:8px 11px; border-radius:12px; font-size:14px; white-space:pre-wrap; max-width:95%; }
@@ -62,54 +62,54 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
 </head>
 <body>
 <header>
-  <h1>RyanAI <span>Soru Makinesi</span></h1>
-  <div class="stats" id="stats">yükleniyor…</div>
+  <h1>RyanAI <span>Question Machine</span></h1>
+  <div class="stats" id="stats">loading…</div>
 </header>
 <main>
   <div class="controls">
-    <label>Tür
+    <label>Type
       <select id="qtype">
-        <option value="auto" selected>Akıllı (önerilen)</option>
-        <option value="random">Karışık</option>
-        <option value="mcq">Çoktan seçmeli</option>
-        <option value="fill">Boşluk doldur</option>
-        <option value="scratch">Sıfırdan yaz</option>
+        <option value="auto" selected>Smart (recommended)</option>
+        <option value="random">Mixed</option>
+        <option value="mcq">Multiple choice</option>
+        <option value="fill">Fill in the blanks</option>
+        <option value="scratch">Write from scratch</option>
       </select></label>
-    <label>Dil
+    <label>Language
       <select id="lang">
-        <option value="auto" selected>Akıllı (önerilen)</option>
-        <option value="mixed">Karışık</option>
+        <option value="auto" selected>Smart (recommended)</option>
+        <option value="mixed">Mixed</option>
         <option value="python">Python</option>
         <option value="ts">TypeScript</option>
-        <option value="concept">Kavram (Playwright, Git, test)</option>
+        <option value="concept">Concept (Playwright, Git, testing)</option>
       </select></label>
-    <label>Odak konu
-      <select id="focus"><option value="">Rastgele</option></select></label>
-    <label>Soru dili
-      <select id="qlang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
-    <button class="main" id="go">Yeni soru</button>
+    <label>Focus topic
+      <select id="focus"><option value="">Any</option></select></label>
+    <button class="main" id="go">New question</button>
   </div>
   <div class="layout">
-  <div class="card" id="q"><div class="empty">"Akıllı" mod önerilen moddur: yeni, tekrar zamanı gelmiş ve zayıf konuları öne alır, Python ile TypeScript'i yan yana sorar, soru türünü konudaki başarına göre seçer.<br><br>"Yeni soru"ya bas. İlk soru 20-40 saniye sürebilir, sonrakiler arkada hazırlanır.</div></div>
-  <aside class="card chat" aria-label="Soru hakkında sohbet">
-    <h3>Bu soruyu sor</h3>
-    <p class="hint">Anlamadığın bir yer ya da hatalı görünen bir şey varsa buraya yaz. Cevap vermeden önce sorarsan ipucu verir, cevabı söylemez.</p>
-    <div class="msgs" id="msgs"><div class="note">Önce bir soru al.</div></div>
+  <div class="card" id="q"><div class="empty">Smart mode is the recommended mode: it puts new, due and weak topics first, mixes Python and TypeScript, and picks the question type from how well the topic is going.<br><br>Press "New question". Didn't understand something? Press "Türkçe" on the question.</div></div>
+  <aside class="card chat" aria-label="Chat about this question">
+    <h3>Ask about this question</h3>
+    <p class="hint">Something unclear or looks wrong? Write here, in English or Turkish. Before you answer it gives a hint, not the answer.</p>
+    <div class="msgs" id="msgs"><div class="note">Get a question first.</div></div>
     <div class="quick">
-      <button data-q="Bu soruda ne isteniyor? Basitçe anlatır mısın?">Ne isteniyor?</button>
-      <button data-q="Bana küçük bir ipucu ver, cevabı söyleme.">İpucu</button>
-      <button data-q="Cevap neden bu? Adım adım iz sürerek anlat.">Neden bu cevap?</button>
-      <button data-q="Bu soruda bir hata ya da belirsizlik var mı?">Soru hatalı mı?</button>
+      <button data-q="What is this question asking? Explain it simply.">What is it asking?</button>
+      <button data-q="Give me a small hint. Do not tell me the answer.">Hint</button>
+      <button data-q="Why is this the answer? Trace it step by step.">Why this answer?</button>
+      <button data-q="Is there a mistake or something unclear in this question?">Is it wrong?</button>
     </div>
-    <div class="chatin"><textarea id="ask" placeholder="Sorunu yaz, Enter ile gönder"></textarea><button class="main" id="send">Gönder</button></div>
+    <div class="chatin"><textarea id="ask" placeholder="Type your question, Enter to send"></textarea><button class="main" id="send">Send</button></div>
   </aside>
   </div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
 let pin = ""; try { pin = localStorage.getItem("quiz_pin") || ""; } catch (e) {}
-let cur = null;
-let talk = [];
+let cur = null;      // the question on screen
+let talk = [];       // chat for this question
+let trOn = false;    // Turkish texts shown for this question
+let trd = null;      // Turkish texts from the server
 
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-Pin": pin },
@@ -120,17 +120,18 @@ async function api(path, body) {
     return api(path, body);
   }
   const j = await r.json();
-  if (!r.ok) throw new Error(j.detail || "hata");
+  if (!r.ok) throw new Error(j.detail || "error");
   return j;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const show = (v) => esc(JSON.stringify(v));
+const T = (k) => (trOn && trd && trd[k] !== undefined ? trd[k] : cur[k]);   // text in the language shown now
 
 async function loadStats() {
   try {
     const s = await api("/api/stats");
-    const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} %${w.rate}`).join(", ") : "yok";
-    $("stats").innerHTML = `Bugün <b>${s.today_correct}/${s.today}</b> · Seri <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Zayıf: <b>${esc(weak)}</b> · Hazır soru: <b>${s.bank}</b>`;
+    const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} ${w.rate}%`).join(", ") : "none";
+    $("stats").innerHTML = `Today <b>${s.today_correct}/${s.today}</b> · Streak <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Weak: <b>${esc(weak)}</b> · Ready: <b>${s.bank}</b>`;
   } catch (e) { $("stats").textContent = ""; }
 }
 
@@ -143,32 +144,36 @@ async function loadTopics() {
 
 async function newQ() {
   $("go").disabled = true;
-  $("q").innerHTML = `<div class="empty"><span class="spin"></span>Soru hazırlanıyor ve kontrol ediliyor…</div>`;
+  $("q").innerHTML = `<div class="empty"><span class="spin"></span>Preparing and checking a question…</div>`;
   try {
-    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: $("qlang").value });
-    render();
+    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" });
+    trOn = false; trd = null; render();
   } catch (e) { $("q").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   $("go").disabled = false;
 }
 
 function render() {
-  const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Kavram" }[q.lang];
-  const typeName = { mcq: "Çoktan seçmeli", fill: "Boşluk doldur", scratch: "Sıfırdan yaz" }[q.qtype];
-  talk = []; $("msgs").innerHTML = `<div class="note">Bu soru hakkında ne istersen sor.</div>`;
-  let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · konular: ${esc(q.topics.join(", "))}</div><button id="bad" title="Hatalı soruyu kaydeder, yanlış sayılmaz, yeni soru getirir">Bu soru hatalı</button></div><h2>${esc(q.title || "")}</h2>`;
+  const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Concept" }[q.lang];
+  const typeName = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch" }[q.qtype];
+  talk = []; $("msgs").innerHTML = `<div class="note">Ask anything about this question.</div>`;
+  let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · topics: ${esc(q.topics.join(", "))}</div>
+           <div><button id="trbtn" title="Show the texts in Turkish. Code stays the same.">Türkçe</button>
+           <button id="bad" title="Saves the question for review, does not count as wrong, brings a new one">Report question</button></div></div>
+           <h2 id="t_title"></h2>`;
   if (q.qtype === "mcq") {
-    h += `<p>${esc(q.question)}</p>`;
+    h += `<p id="t_question"></p>`;
     if (q.code) h += `<pre>${esc(q.code)}</pre>`;
-    h += `<div class="opts">` + q.options.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join("") + `</div><div id="fb"></div>`;
+    h += `<div class="opts">` + q.options.map((o, i) => `<button data-i="${i}"></button>`).join("") + `</div><div id="fb"></div>`;
   } else {
-    h += `<div class="task">${esc(q.task)}</div>`;
-    if (Array.isArray(q.rules)) h += `<ul class="rules">` + q.rules.map((r) => `<li>${esc(r)}</li>`).join("") + `</ul>`;
+    h += `<div class="task" id="t_task"></div><ul class="rules" id="t_rules"></ul>`;
     if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
     h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea>
-          <div class="row"><button class="main" id="check">Kontrol et</button><span class="note">Kısayol: Cmd/Ctrl + Enter</span></div><div id="fb"></div>`;
+          <div class="row"><button class="main" id="check">Check</button><span class="note">Shortcut: Cmd/Ctrl + Enter</span></div><div id="fb"></div>`;
   }
   $("q").innerHTML = h;
+  texts();
   $("bad").onclick = reportBad;
+  $("trbtn").onclick = toggleTr;
   if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
   else {
     const ta = $("code");
@@ -181,14 +186,43 @@ function render() {
   }
 }
 
+function texts() {             // put the texts in, in the language shown now (code is never touched)
+  $("t_title").textContent = T("title") || "";
+  if ($("t_question")) $("t_question").textContent = T("question") || "";
+  if ($("t_task")) $("t_task").textContent = T("task") || "";
+  if ($("t_rules")) $("t_rules").innerHTML = (Array.isArray(T("rules")) ? T("rules") : []).map((r) => `<li>${esc(r)}</li>`).join("");
+  const opts = T("options");
+  document.querySelectorAll(".opts button").forEach((b, i) => { b.textContent = opts[i]; });
+  if ($("t_expl")) $("t_expl").textContent = T("explanation") || "";
+  if ($("trbtn")) $("trbtn").textContent = trOn ? "English" : "Türkçe";
+}
+
+async function loadTr() {      // ask again after an answer so the explanation comes too
+  trd = await api("/api/translate", { id: cur.id });
+}
+async function toggleTr() {
+  if (trOn) { trOn = false; texts(); return; }
+  const b = $("trbtn"); b.disabled = true; b.textContent = "…";
+  try { await loadTr(); trOn = true; } catch (e) { alertNote(e.message); }
+  b.disabled = false; texts();
+}
+function alertNote(m) { $("fb").insertAdjacentHTML("beforeend", `<p class="note">${esc(m)}</p>`); }
+
+async function afterAnswer(r) {
+  cur.explanation = r.explanation;
+  if (trOn) { try { await loadTr(); } catch (e) {} }
+  texts();
+}
+
 async function pick(i) {
   const r = await api("/api/answer", { id: cur.id, choice: i });
   document.querySelectorAll(".opts button").forEach((b, j) => {
     b.disabled = true; if (j === r.answer_index) b.classList.add("right"); else if (j === i) b.classList.add("wrong");
   });
-  $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Doğru! ⚽" : "Olmadı."}</div>`
-    + (r.correct ? "" : `<p><b>Doğru cevap:</b> <code>${esc(r.answer_text)}</code></p>`)
-    + `<p class="note">${esc(r.explanation)}</p>` + nextBtn();
+  $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Correct! ⚽" : "Not this time."}</div>`
+    + (r.correct ? "" : `<p><b>Correct answer:</b> <code>${esc(r.answer_text)}</code></p>`)
+    + `<p class="note" id="t_expl"></p>` + nextBtn();
+  await afterAnswer(r);
   bindNext(); loadStats();
 }
 
@@ -197,30 +231,27 @@ async function check() {
   try {
     const r = await api("/api/answer", { id: cur.id, code: $("code").value });
     if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
-    let h = `<table class="res"><tr><th></th><th>girdi</th><th>beklenen</th><th>senin</th></tr>` + r.results.map((t) =>
+    let h = `<table class="res"><tr><th></th><th>input</th><th>expected</th><th>yours</th></tr>` + r.results.map((t) =>
       `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
-    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Hepsi geçti! ⚽" : "Bazı testler kaldı."}</div>`;
-    if (!r.correct && r.solution) h += `<p><b>Doğru çözüm:</b></p><pre>${esc(r.solution)}</pre>`;
-    if (r.explanation) h += `<p class="note">${esc(r.explanation)}</p>`;
-    if (!r.correct) h += `<p class="note">İstersen yukarıda kodunu düzeltip tekrar "Kontrol et" diyebilirsin. Puan ilk denemeye göre sayılır.</p>`;
+    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "All tests passed! ⚽" : "Some tests failed."}</div>`;
+    if (!r.correct && r.solution) h += `<p><b>Working solution:</b></p><pre>${esc(r.solution)}</pre>`;
+    h += `<p class="note" id="t_expl"></p>`;
+    if (!r.correct) h += `<p class="note">You can fix your code above and press "Check" again. The score counts your first try.</p>`;
     h += nextBtn();
     $("fb").innerHTML = h;
+    await afterAnswer(r);
     bindNext(); loadStats();
   } catch (e) { $("fb").innerHTML = `<div class="verdict bad">${esc(e.message)}</div>`; }
   finally { $("check").disabled = false; }
 }
 
-function nextBtn() { return `<div class="row"><button class="main" id="next">Sonraki soru →</button><span class="note">ya da Enter</span></div>`; }
+function nextBtn() { return `<div class="row"><button class="main" id="next">Next question →</button><span class="note">or press Enter</span></div>`; }
 function bindNext() { const b = $("next"); if (b) { b.onclick = newQ; b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && $("next") && !["code", "ask"].includes(document.activeElement?.id)) { e.preventDefault(); newQ(); }
 });
 function warm() {
-  api("/api/warm", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: $("qlang").value }).catch(() => {});
-}
-async function reveal() {
-  const r = await api("/api/reveal", { id: cur.id });
-  $("fb").insertAdjacentHTML("beforeend", `<p class="note">Çözüm (yarın bu soruyu boş sayfadan tekrar yaz):</p><pre>${esc(r.solution)}</pre>`);
+  api("/api/warm", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: "en" }).catch(() => {});
 }
 
 function addMsg(who, text) {
@@ -232,7 +263,7 @@ async function send(text) {
   text = (text ?? $("ask").value).trim();
   if (!text || !cur) return;
   $("ask").value = ""; addMsg("me", text); talk.push({ role: "user", content: text });
-  const wait = addMsg("ai", "düşünüyor…"); $("send").disabled = true;
+  const wait = addMsg("ai", "thinking…"); $("send").disabled = true;
   try {
     const r = await api("/api/chat", { id: cur.id, messages: talk, code: $("code") ? $("code").value : null });
     wait.textContent = r.reply; talk.push({ role: "assistant", content: r.reply });
@@ -248,11 +279,11 @@ $("send").onclick = () => send();
 $("ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
 document.querySelectorAll(".quick button").forEach((b) => b.onclick = () => send(b.dataset.q));
 
-for (const id of ["qtype", "lang", "focus", "qlang"]) {
+for (const id of ["qtype", "lang", "focus"]) {
   $(id).addEventListener("change", () => { try { localStorage.setItem("quiz_" + id, $(id).value); } catch (e) {} warm(); });
 }
 function restore() {
-  for (const id of ["qtype", "lang", "focus", "qlang"]) {
+  for (const id of ["qtype", "lang", "focus"]) {
     try { const v = localStorage.getItem("quiz_" + id); if (v !== null && [...$(id).options].some((o) => o.value === v)) $(id).value = v; } catch (e) {}
   }
 }
