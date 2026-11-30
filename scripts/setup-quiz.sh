@@ -118,6 +118,15 @@ cd $DIR
 exec sudo -u $SVC_USER env \$(grep -v '^#' $ENV | xargs) $DIR/venv/bin/python $DIR/quiz_app.py user "\$@"
 CLI
 chmod 755 /usr/local/bin/ryanai-quiz-user
+cat > /usr/local/bin/ryanai-quiz-status <<CLI
+#!/usr/bin/env bash
+# What the Soru Makinesi is doing right now and how full the question bank is.
+set -e
+if [ "\$(id -u)" -ne 0 ]; then exec sudo "\$0" "\$@"; fi
+cd $DIR
+exec sudo -u $SVC_USER env \$(grep -v '^#' $ENV | xargs) $DIR/venv/bin/python $DIR/quiz_app.py status
+CLI
+chmod 755 /usr/local/bin/ryanai-quiz-status
 if [ -z "$(ryanai-quiz-user list 2>/dev/null)" ]; then
     echo; echo "No accounts yet. Create your admin account (your old scores move to it)."
     read -r -p "Admin name (letters/numbers, e.g. fikret): " ADMIN

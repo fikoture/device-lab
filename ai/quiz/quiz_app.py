@@ -739,14 +739,36 @@ def thin_topic() -> Optional[NewQ]:
     return NewQ(qlang="en", lang=t["lang"] if t["lang"] in ("python", "ts", "concept") else "auto", focus=t["id"])
 
 
+STATUS_FILE = os.path.join(DATA, "status.json")
+_status: Dict[str, Any] = {"made": 0, "failed": 0}
+
+
+def status(state: str, **extra: Any) -> None:
+    """What the background worker is doing now: written to status.json (read by 'ryanai-quiz-status') and, when
+    it changes, printed to the service log ('journalctl -u ryanai-quiz -f')."""
+    changed = state != _status.get("state") or "line" in extra
+    _status.update(extra, state=state, at=time.strftime("%Y-%m-%d %H:%M:%S"))
+    line = _status.pop("line", None)
+    if changed:
+        print(f"[worker] {line or state}", flush=True)
+    try:
+        tmp = STATUS_FILE + ".tmp"
+        json.dump(_status, open(tmp, "w"))
+        os.replace(tmp, STATUS_FILE)
+    except OSError:
+        pass
+
+
 async def bank_worker() -> None:
     """While plugged in, keep the bank full: first any setting you asked for that has nothing ready, then smart
     (Akilli) questions up to BANK_TARGET. One question at a time, short pause between them so the GPU cools."""
     while True:
         if on_battery():
+            status("paused: on battery (plug in the charger to make questions)")
             await asyncio.sleep(60)
             continue
         if time.time() - CHAT_AT["t"] < 120:
+            status("paused: someone is chatting or translating (the model answers them first)")
             await asyncio.sleep(5)            # you are chatting: the model answers you first
             continue
         urgent = [n for (uid, n) in list(WANTED.values()) if bank_count(uid, n) < 3]
@@ -759,19 +781,29 @@ async def bank_worker() -> None:
         elif total < BANK_MAX and min(bank_count(uid) for uid in active_users()) < BANK_TARGET:
             n = NewQ(qlang="en")
         else:
+            status(f"idle: bank is full ({total} questions); waits until questions are used or new topics come",
+                   bank=total)
             _kick.clear()
             try:
                 await asyncio.wait_for(_kick.wait(), timeout=600)
             except asyncio.TimeoutError:
                 pass
             continue
+        why = "a setting someone picked" if urgent else ("topic " + (n.focus or "") + " needs more" if thin else "filling the bank")
+        status(f"making a question: {n.focus or 'any topic'} ({why})", bank=total, topic=n.focus)
+        started = time.time()
         try:
             GEN_TASK["task"] = asyncio.create_task(make_question(n.qtype, n.lang, n.focus, n.qlang))
             q = await GEN_TASK["task"]
             bank_add(q, n.qlang)
+            _status["made"] += 1
+            status("made", line=f"made {q['qtype']} {q['lang']} {q['topics'][0]} in {time.time() - started:.0f}s "
+                                f"(bank {total + 1})", bank=total + 1, last_made=q.get("title", ""))
         except asyncio.CancelledError:
             pass                              # stopped because you started chatting
-        except Exception:
+        except Exception as e:
+            _status["failed"] += 1
+            status("failed", line=f"could not make a valid question for {n.focus or 'any topic'}: {str(e)[:150]}")
             await asyncio.sleep(10)
         finally:
             GEN_TASK["task"] = None
@@ -1168,10 +1200,36 @@ def page():
     return open(os.path.join(HERE, "quiz_ui.html"), encoding="utf-8").read()
 
 
+# ------------------------------------------------------------------ status (command line, on the server)
+def _print_status() -> int:
+    """ryanai-quiz-status: what the background worker is doing, and how full the bank is per topic."""
+    try:
+        st = json.load(open(STATUS_FILE))
+    except (OSError, ValueError):
+        st = {}
+    print(f"Now ({st.get('at', '?')}): {st.get('state', 'unknown (service not started yet?)')}")
+    print(f"Made since start: {st.get('made', 0)}   failed checks: {st.get('failed', 0)}   last: {st.get('last_made', '-')}")
+    con = bank_db()
+    total = con.execute("SELECT COUNT(*) FROM bank").fetchone()[0]
+    by_topic = dict(con.execute("SELECT focus, COUNT(*) FROM bank GROUP BY focus").fetchall())
+    con.close()
+    print(f"Bank: {total} questions (shared by all users)")
+    short = []
+    for t in get_topics():
+        goal = PER_NEW if t["status"] == "goruldu" else PER_TOPIC
+        if by_topic.get(t["id"], 0) < goal:
+            short.append(f"{t['id']} {by_topic.get(t['id'], 0)}/{goal}")
+    print("Topics still filling: " + (", ".join(short) if short else "none, all topics have their goal"))
+    print("Live log: sudo journalctl -u ryanai-quiz -f")
+    return 0
+
+
 # ------------------------------------------------------------------ user admin (command line, on the server)
 def _cli(argv: List[str]) -> int:
     """python quiz_app.py user add <name> [--admin] | passwd <name> | remove <name> | list
     Passwords are typed (not shown) and stored only as scrypt hashes."""
+    if argv[:1] == ["status"]:
+        return _print_status()
     if len(argv) < 2 or argv[0] != "user" or argv[1] not in ("add", "passwd", "remove", "list"):
         print(_cli.__doc__)
         return 2
