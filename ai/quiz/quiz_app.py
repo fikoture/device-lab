@@ -48,7 +48,7 @@ MODEL = os.environ.get("QUIZ_MODEL", "qwen2.5-coder:7b")
 PIN = os.environ.get("QUIZ_PIN", "")
 RUN_TIMEOUT = 5
 MAX_CODE = 8000
-TRIES = 3
+TRIES = 4
 NODE = shutil.which("node")
 if NODE:  # TS needs Node 22.6+ (runs .ts files directly with --experimental-strip-types)
     try:
@@ -69,9 +69,12 @@ def get_topics() -> List[Dict[str, Any]]:
         _topics_cache["data"] = json.load(open(TOPICS_FILE, encoding="utf-8"))
         _topics_cache["mtime"] = m
     return _topics_cache["data"]
-NOT_TAUGHT = ("Do NOT use anything outside the listed topics. In particular do NOT use: classes, try/except, "
-              "regex, sorted/sort, set, enumerate, zip, Counter, dict comprehension, ternary/conditional "
-              "expressions, filter, reduce, recursion, imports.")
+NOT_TAUGHT = ("Use only beginner tools: for loops, if/else statements, lists, dicts with d.get(k, 0), split, strip, "
+              "lower/upper, int/str, len, append, in, f-strings (TypeScript: for...of, Record, ?? 0, map with arrow "
+              "functions, trim/toLowerCase/split). Do NOT use: dict.fromkeys, set, sorted/sort, enumerate, zip, Counter, "
+              ".items(), map()/filter()/any()/all() in Python, while, break, try/except, classes, imports, dict "
+              "comprehension, ternary (a if b else c / a ? b : c), JS filter/reduce/forEach/spread/template literals. "
+              "Code using these is rejected.")
 
 app = FastAPI(title="RyanAI Soru Makinesi")
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
@@ -274,8 +277,34 @@ async def ask_model(prompt: str) -> Dict[str, Any]:
         return json.loads(r.json()["response"])
 
 
+# Tools NOT taught yet. The prompt asks the model to avoid them, but small models forget, so every question's code
+# is checked and thrown away if it uses one (Fikret's rule: a question never uses something not taught).
+FORBIDDEN = {
+    "python": [r"\bdict\.fromkeys\b", r"\bset\(", r"\bsorted\(", r"\.sort\(", r"\benumerate\(", r"\bzip\(",
+               r"\bCounter\b", r"^\s*(import|from)\s", r"\btry\s*:", r"\bclass\s", r"\bfilter\(", r"\breduce\(",
+               r"\bmap\(", r"\bany\(", r"\ball\(", r"\.items\(\)", r"\.isdigit\(", r"\.isalpha\(", r"\bwhile\b",
+               r"\bbreak\b", r"\{[^{}]*\bfor\b[^{}]*\}", r"=[^=\n]*\bif\b[^:\n]*\belse\b", r"\breturn\b[^\n]*\bif\b[^:\n]*\belse\b",
+               r"\bdefault\s*="],
+    "ts": [r"\.filter\(", r"\.reduce\(", r"\.sort\(", r"\bnew Set\b", r"\bnew Map\b", r"\bObject\.(keys|values|entries)\b",
+           r"\?[^?:\n]*:", r"\.forEach\(", r"\.\.\.", r"`", r"\bclass\s", r"\btry\s*\{", r"\bwhile\b", r"\bimport\b",
+           r"\bJSON\.", r"\binterface\b"],
+}
+
+
+def untaught(lang: str, code: str) -> Optional[str]:
+    for pat in FORBIDDEN.get(lang, []):
+        m = re.search(pat, code or "", re.MULTILINE)
+        if m:
+            return m.group(0).strip()
+    return None
+
+
 def validate(q: Dict[str, Any], qtype: str, lang: str) -> Optional[str]:
     """Return None if the question is usable, else the reason it is not."""
+    for field in ("code", "solution", "template"):
+        bad = untaught(lang, str(q.get(field) or ""))
+        if bad:
+            return f"ogretilmemis arac kullandi: {bad}"
     if qtype == "mcq":
         opts = q.get("options")
         if not (isinstance(opts, list) and len(opts) == 4 and isinstance(q.get("answer_index"), int)
