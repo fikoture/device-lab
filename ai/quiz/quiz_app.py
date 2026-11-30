@@ -415,6 +415,10 @@ def key(n: NewQ) -> str:
 
 
 BANK_TARGET = int(os.environ.get("QUIZ_BANK", "150"))  # unused, already-verified questions kept on disk
+PER_TOPIC = int(os.environ.get("QUIZ_PER_TOPIC", "4"))   # every topic keeps at least this many ready questions
+BANK_MAX = BANK_TARGET + 120                             # hard ceiling, so the disk never fills
+GEN_TASK: Dict[str, Any] = {"task": None}                # the background generation in flight (chat can stop it)
+CHAT_AT = {"t": 0.0}                                     # last chat message time: background waits while you chat
 WANTED: Dict[str, NewQ] = {}          # specific settings someone asked for -> make sure the bank has some
 _kick = asyncio.Event()
 
@@ -486,6 +490,20 @@ def on_battery() -> bool:
     return bool(glob.glob("/sys/class/power_supply/BAT*"))
 
 
+def thin_topic() -> Optional[NewQ]:
+    """A topic with fewer than PER_TOPIC ready questions, new topics (status goruldu) first. This is how a topic
+    added to topics.json after a lesson gets its own questions on top of the full bank."""
+    con = bank_db()
+    have = dict(con.execute("SELECT focus, COUNT(*) FROM bank WHERE used = 0 GROUP BY focus").fetchall())
+    con.close()
+    thin = [t for t in get_topics() if have.get(t["id"], 0) < PER_TOPIC and (t["lang"] != "ts" or NODE)]
+    if not thin:
+        return None
+    thin.sort(key=lambda t: (t["status"] != "goruldu", have.get(t["id"], 0)))
+    t = thin[0]
+    return NewQ(lang=t["lang"] if t["lang"] in ("python", "ts", "concept") else "auto", focus=t["id"])
+
+
 async def bank_worker() -> None:
     """While plugged in, keep the bank full: first any setting you asked for that has nothing ready, then smart
     (Akilli) questions up to BANK_TARGET. One question at a time, short pause between them so the GPU cools."""
@@ -493,9 +511,15 @@ async def bank_worker() -> None:
         if on_battery():
             await asyncio.sleep(60)
             continue
+        if time.time() - CHAT_AT["t"] < 120:
+            await asyncio.sleep(5)            # you are chatting: the model answers you first
+            continue
         urgent = [n for n in list(WANTED.values()) if bank_count(n) < 3]
+        thin = thin_topic() if bank_count() < BANK_MAX else None
         if urgent:
             n = urgent[0]
+        elif thin:
+            n = thin
         elif bank_count() < BANK_TARGET:
             n = NewQ(qlang=random.choice([x.qlang for x in WANTED.values()] or ["tr"]))
         else:
@@ -506,10 +530,15 @@ async def bank_worker() -> None:
                 pass
             continue
         try:
-            q = await make_question(n.qtype, n.lang, n.focus, n.qlang)
+            GEN_TASK["task"] = asyncio.create_task(make_question(n.qtype, n.lang, n.focus, n.qlang))
+            q = await GEN_TASK["task"]
             bank_add(q, n.qlang)
+        except asyncio.CancelledError:
+            pass                              # stopped because you started chatting
         except Exception:
             await asyncio.sleep(10)
+        finally:
+            GEN_TASK["task"] = None
         await asyncio.sleep(3)
 
 
@@ -521,7 +550,6 @@ def want(n: NewQ) -> None:
     _kick.set()
 
 
-@app.on_event("startup")
 def load_seed() -> int:
     """Put the hand-checked seed.json questions into the bank once. Stable ids + INSERT OR IGNORE: a seed question
     you already answered is never added back."""
@@ -539,6 +567,7 @@ def load_seed() -> int:
     return added
 
 
+@app.on_event("startup")
 async def start_bank() -> None:
     bank_db().close()
     load_seed()
@@ -613,6 +642,97 @@ def reveal(a: Answer, x_pin: Optional[str] = Header(default=None)):
     if not q or q["qtype"] == "mcq" or q["tries"] < 1:
         raise HTTPException(400, "cozum bir denemeden sonra acilir")
     return {"solution": q["solution"]}
+
+
+class Chat(BaseModel):
+    id: str
+    messages: List[Dict[str, str]]     # [{"role": "user"|"assistant", "content": "..."}]
+    code: Optional[str] = None         # what you have written so far (coding questions)
+
+
+CHAT_RULES = (
+    "Sen Fikret'in SDET ogretmeninin yardimcisisin. Fikret bir alistirma sorusu cozuyor ve sana soru soruyor.\n"
+    "- Sade Turkce, kisa ve duz cumleler. En fazla 6-8 cumle. Gerekirse kucuk bir kod parcasi ve adim adim iz surme.\n"
+    "- Gunluk hayattan benzetme kullanabilirsin (cekmece, sayac, futbol).\n"
+    "- Fikret henuz cevap vermediyse cevabi ya da tam cozumu soyleme; once yol gosteren tek bir soru sor ya da "
+    "kucuk bir ipucu ver. Ancak acikca 'cevabi soyle' ya da 'cozumu ver' derse soyle.\n"
+    "- Cevap verdiyse (asagida yaziyor) dogru cevabi ve nedenini acikca anlat.\n"
+    "- Asagidaki 'dogru cevap' kod gercekten calistirilarak bulundu, ona guven. Soruda yazim hatasi, belirsiz ya da "
+    "yanlis bir sey varsa durust ol: 'Evet, soru burada hatali/belirsiz' de ve nedenini soyle.\n"
+    "- Sadece bu soru ve Python/TypeScript/test konulari hakkinda konus. Ogrenmedigi araclari (set, sorted, "
+    "dict comprehension, filter, reduce gibi) onerme.\n")
+
+
+def chat_context(q: Dict[str, Any], code: Optional[str]) -> str:
+    lang = {"python": "Python", "ts": "TypeScript", "concept": "Kavram"}[q["lang"]]
+    parts = [f"SORU ({lang}, tur: {q['qtype']}, konular: {', '.join(q['topics'])}): {q.get('title', '')}"]
+    if q["qtype"] == "mcq":
+        parts.append("Soru: " + q.get("question", ""))
+        if q.get("code"):
+            parts.append("Kod:\n" + q["code"])
+        parts.append("Secenekler: " + " | ".join(q["options"]))
+        parts.append("Dogru cevap: " + q["options"][q["answer_index"]])
+    else:
+        parts.append("Gorev: " + q.get("task", ""))
+        parts.append("Kurallar: " + " / ".join(q.get("rules") or []))
+        parts.append("Testler: " + json.dumps(q["tests"], ensure_ascii=False)[:1500])
+        parts.append("Dogru cozum:\n" + q["solution"])
+        if code:
+            parts.append("Fikret'in su anki kodu:\n" + code[:MAX_CODE])
+    if q.get("explanation"):
+        parts.append("Aciklama: " + q["explanation"])
+    parts.append("Fikret cevap verdi mi: " + ("evet" if q["tries"] > 0 else "hayir, henuz cevap vermedi"))
+    return "\n".join(parts)
+
+
+@app.post("/api/chat")
+async def chat(c: Chat, x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    q = PENDING.get(c.id)
+    if not q:
+        raise HTTPException(404, "soru bulunamadi (sunucu yeniden baslamis olabilir). Yeni soru al.")
+    CHAT_AT["t"] = time.time()
+    t = GEN_TASK["task"]
+    if t and not t.done():
+        t.cancel()                            # free the GPU for your answer
+    msgs = [{"role": "system", "content": CHAT_RULES + "\n" + chat_context(q, c.code)}]
+    for m in c.messages[-10:]:
+        if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str):
+            msgs.append({"role": m["role"], "content": m["content"][:2000]})
+    try:
+        async with httpx.AsyncClient(timeout=180) as cl:
+            r = await cl.post(f"{OLLAMA}/api/chat", json={
+                "model": MODEL, "messages": msgs, "stream": False, "keep_alive": "60m",
+                "options": {"temperature": 0.3, "num_ctx": 4096, "num_predict": 450}})
+            r.raise_for_status()
+            text = r.json()["message"]["content"].strip()
+    except Exception as e:
+        raise HTTPException(503, f"Model cevap veremedi: {e}")
+    finally:
+        CHAT_AT["t"] = time.time()
+    return {"reply": text}
+
+
+class Report(BaseModel):
+    id: str
+    note: Optional[str] = None
+
+
+@app.post("/api/report")
+def report(r: Report, x_pin: Optional[str] = Header(default=None)):
+    """'Bu soru hatali': kept for review (the teacher reads these) and not counted as a wrong answer."""
+    check_pin(x_pin)
+    q = PENDING.get(r.id)
+    if not q:
+        raise HTTPException(404, "soru bulunamadi")
+    con = db()
+    con.execute("CREATE TABLE IF NOT EXISTS reports (ts REAL, qid TEXT, note TEXT, data TEXT)")
+    con.execute("INSERT INTO reports VALUES (?,?,?,?)", (time.time(), q["id"], (r.note or "")[:1000], json.dumps(q)))
+    con.execute("DELETE FROM attempts WHERE id = (SELECT MAX(id) FROM attempts WHERE title = ? AND ts > ?)",
+                (q.get("title", ""), time.time() - 3600))
+    con.commit()
+    con.close()
+    return {"ok": True}
 
 
 @app.get("/api/stats")
