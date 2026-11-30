@@ -16,7 +16,8 @@
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
 header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
 h1 { font-size:20px; margin:0; } h1 span { color:var(--acc); }
-.stats { display:flex; gap:14px; font-size:14px; color:var(--soft); } .stats b { color:var(--ink); }
+.stats { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; font-size:14px; color:var(--soft); } .stats b { color:var(--ink); }
+.stats a, .reslist a { color:var(--ink); } .reslist li { margin:6px 0; } .reslist .why { color:var(--soft); font-size:14px; }
 main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) 10px var(--chatw, 380px); gap:6px; align-items:start; }
 .drag { align-self:stretch; cursor:col-resize; border-radius:6px; position:relative; touch-action:none; }
@@ -85,7 +86,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
 <body>
 <header>
   <h1>RyanAI <span>Question Machine</span></h1>
-  <div class="stats"><span id="stats">loading…</span> · <b id="who"></b> <button id="logout" class="link">Log out</button></div>
+  <div class="stats"><span id="res"></span> · <b id="who"></b> <button id="logout" class="link">Log out</button></div>
 </header>
 <form class="card loginbox" id="login" hidden>
   <h2>Log in</h2>
@@ -103,6 +104,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
     <button role="tab" data-tab="interview">Interview mode</button>
     <button role="tab" data-tab="lp">Leadership Principles</button>
     <button role="tab" data-tab="review">My review</button>
+    <button role="tab" data-tab="resources">Resources</button>
     <button role="tab" data-tab="admin" id="admintab" hidden>Admin</button>
   </nav>
   <section class="card" id="panel" hidden></section>
@@ -189,7 +191,7 @@ async function start() {
     for (const v of ["fill", "scratch", "random"]) $("qtype").querySelector(`option[value="${v}"]`)?.remove();
   }
   if ($("focus").options.length <= 1) await loadTopics();
-  restore(); warm(); loadStats();
+  restore(); warm(); loadStats(); showRes(null);
 }
 async function logout() { try { await api("/api/logout", {}); } catch (e) {} location.reload(); }
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -199,10 +201,8 @@ const T = (k) => (trOn && trd && trd[k] !== undefined ? trd[k] : cur[k]);   // t
 async function loadStats() {
   try {
     const s = await api("/api/stats");
-    const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} ${w.rate}%`).join(", ") : "none";
     $("mbadge").hidden = !s.mistakes_due; $("mbadge").textContent = s.mistakes_due || "";
-    $("stats").innerHTML = `Today <b>${s.today_correct}/${s.today}</b> · Streak <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Weak: <b>${esc(weak)}</b> · Ready: <b>${s.bank}</b>`;
-  } catch (e) { $("stats").textContent = ""; }
+  } catch (e) {}
 }
 
 async function loadTopics() {
@@ -250,6 +250,7 @@ function render() {
   }
   $("q").innerHTML = h;
   texts();
+  showRes(q);
   $("bad").onclick = reportBad;
   $("trbtn").onclick = toggleTr;
   if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
@@ -537,10 +538,59 @@ function restore() {
 function showTab(name, load = true) {
   document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
   $("practice").hidden = name !== "practice"; $("panel").hidden = name === "practice";
-  if (load) ({ mistakes: showMistakes, interview: showInterview, lp: showLP, review: showReview, admin: showAdmin }[name] || (() => {}))();
+  if (load) ({ resources: showResources, mistakes: showMistakes, interview: showInterview, lp: showLP, review: showReview, admin: showAdmin }[name] || (() => {}))();
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 const P = (html) => { $("panel").innerHTML = html; };
+
+// ---------- study resources (free, official or well-known). The header shows the ones for the question on screen.
+const RESOURCES = {
+  python: ["Python", [
+    ["https://docs.python.org/3/tutorial/", "The official Python tutorial", "strings, lists, dicts, loops, functions"],
+    ["https://docs.python.org/3/library/stdtypes.html#string-methods", "Python string methods", "split, strip, replace, startswith, join"],
+    ["https://realpython.com/python-dicts/", "Real Python: dictionaries", "counter and grouping patterns (get, in)"],
+    ["https://pythontutor.com/visualize.html", "Python Tutor", "step through your code line by line (trace tables)"]]],
+  ts: ["TypeScript / JavaScript", [
+    ["https://www.typescriptlang.org/docs/handbook/2/everyday-types.html", "TypeScript handbook: everyday types", "number, string, string[], Record"],
+    ["https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map", "MDN: Array.map", "map with arrow functions"],
+    ["https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String", "MDN: String methods", "trim, split, includes, toLowerCase"]]],
+  playwright: ["Playwright", [
+    ["https://playwright.dev/docs/locators", "Playwright: locators", "getByRole, getByText, strict mode"],
+    ["https://playwright.dev/docs/test-assertions", "Playwright: assertions", "toBeVisible, toHaveURL, toHaveTitle"],
+    ["https://playwright.dev/docs/ci-intro", "Playwright: running tests in CI", "GitHub Actions on every pull request"]]],
+  testing: ["Test design and testing", [
+    ["https://www.guru99.com/software-testing.html", "Guru99: software testing tutorial", "smoke, sanity, regression, boundary values"],
+    ["https://docs.pytest.org/en/stable/getting-started.html", "pytest: getting started", "test_ functions and assert (Write tests questions)"]]],
+  git: ["Git", [
+    ["https://git-scm.com/book/en/v2", "Pro Git (free book)", "clone, branch, commit, push, fetch"],
+    ["https://learngitbranching.js.org/", "Learn Git Branching", "interactive practice for branches"]]],
+  sql: ["SQL", [
+    ["https://sqlbolt.com/", "SQLBolt", "interactive lessons: SELECT, WHERE, GROUP BY, JOIN"],
+    ["https://www.sqlite.org/lang_select.html", "SQLite: SELECT", "the exact rules the SQL questions use"]]],
+  interview: ["Interview", [
+    ["https://www.amazon.jobs/content/en/our-workplace/leadership-principles", "Amazon Leadership Principles", "the 16 principles behind the behavioral questions"],
+    ["https://www.techinterviewhandbook.org/behavioral-interview/", "Tech Interview Handbook: behavioral", "STAR answers, common questions"]]],
+};
+function resGroup(q) {
+  if (!q) return null;
+  if (q.lang === "sql") return "sql";
+  if (q.qtype === "testwrite") return "testing";
+  if (q.lang === "python") return "python";
+  if (q.lang === "ts") return "ts";
+  const t = q.topics[0] || "";
+  return t.startsWith("P") ? "playwright" : t.startsWith("E") ? "git" : t.startsWith("F") ? "interview" : "testing";
+}
+function showRes(q) {
+  const g = RESOURCES[resGroup(q)] || RESOURCES.python;
+  $("res").innerHTML = "Study: " + g[1].slice(0, 2).map(([url, name]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`).join(" · ")
+    + ` · <button class="link" id="allres">All resources</button>`;
+  $("allres").onclick = () => showTab("resources");
+}
+function showResources() {
+  P(`<h2>Resources</h2><p class="note">Free, well-known places to study each topic. Links open in your browser.</p>` +
+    Object.values(RESOURCES).map(([title, list]) => `<h3>${esc(title)}</h3><ul class="reslist">` +
+      list.map(([url, name, why]) => `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${esc(name)}</a> <span class="why">${esc(why)}</span></li>`).join("") + `</ul>`).join(""));
+}
 
 // ---------- mistakes notebook
 async function showMistakes() {
