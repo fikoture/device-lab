@@ -62,13 +62,53 @@ _topics_cache: Dict[str, Any] = {"mtime": 0.0, "data": []}
 INTERVALS = [1, 3, 7, 14, 21, 30]  # spaced review days after each correct review (then every 30 days, forever)
 
 
+# After each lesson the teacher pushes a fresh topics.json to GitHub. The server takes it from there when the app
+# starts, when the page opens, or when POST /api/sync is called (no clock-based polling).
+TOPICS_URL = os.environ.get("QUIZ_TOPICS_URL",
+                            "https://raw.githubusercontent.com/fikoture/device-lab/main/ai/quiz/topics.json")
+LIVE_TOPICS = os.path.join(DATA, "topics.json")
+_sync: Dict[str, Any] = {"at": 0.0, "newest": set()}   # newest = topic ids that arrived with the last sync
+
+
 def get_topics() -> List[Dict[str, Any]]:
-    """topics.json is re-read whenever it changes (the sync timer copies a fresh one after every lesson)."""
-    m = os.path.getmtime(TOPICS_FILE)
-    if m != _topics_cache["mtime"]:
-        _topics_cache["data"] = json.load(open(TOPICS_FILE, encoding="utf-8"))
-        _topics_cache["mtime"] = m
+    """The newest topic list: the synced copy if there is one, else the one shipped with the app."""
+    path = LIVE_TOPICS if os.path.exists(LIVE_TOPICS) else TOPICS_FILE
+    m = os.path.getmtime(path)
+    if (path, m) != _topics_cache["mtime"]:
+        _topics_cache["data"] = json.load(open(path, encoding="utf-8"))
+        _topics_cache["mtime"] = (path, m)
     return _topics_cache["data"]
+
+
+def topics_ok(data: Any) -> bool:
+    return isinstance(data, list) and len(data) > 0 and all(
+        isinstance(t, dict) and all(isinstance(t.get(k), str) for k in ("id", "name", "lang", "status")) for t in data)
+
+
+async def sync_topics(min_gap: float = 0) -> Dict[str, Any]:
+    """Fetch topics.json from GitHub; keep it only if it is valid. Never raises."""
+    if time.time() - _sync["at"] < min_gap:
+        return {"synced": False, "reason": "recently synced"}
+    _sync["at"] = time.time()
+    try:
+        async with httpx.AsyncClient(timeout=15) as c:
+            r = await c.get(TOPICS_URL)
+            r.raise_for_status()
+            data = r.json()
+        if not topics_ok(data):
+            return {"synced": False, "reason": "bad topics.json"}
+        old = [t["id"] for t in get_topics()]
+        os.makedirs(DATA, exist_ok=True)
+        tmp = LIVE_TOPICS + ".tmp"
+        json.dump(data, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+        os.replace(tmp, LIVE_TOPICS)
+        new = [t["id"] for t in data if t["id"] not in old]
+        if new:
+            _sync["newest"] = set(new)
+            _kick.set()                   # new topics: start making their questions now
+        return {"synced": True, "topics": len(data), "new": new}
+    except Exception as e:
+        return {"synced": False, "reason": str(e)[:200]}
 NOT_TAUGHT = ("Use only beginner tools: for loops, if/else statements, lists, dicts with d.get(k, 0), split, strip, "
               "lower/upper, int/str, len, append, in, f-strings (TypeScript: for...of, Record, ?? 0, map with arrow "
               "functions, trim/toLowerCase/split). Do NOT use: dict.fromkeys, set, sorted/sort, enumerate, zip, Counter, "
@@ -415,9 +455,10 @@ def key(n: NewQ) -> str:
     return f"{n.qtype}|{n.lang}|{n.focus}|{n.qlang}"
 
 
-BANK_TARGET = int(os.environ.get("QUIZ_BANK", "150"))  # unused, already-verified questions kept on disk
-PER_TOPIC = int(os.environ.get("QUIZ_PER_TOPIC", "4"))   # every topic keeps at least this many ready questions
-BANK_MAX = BANK_TARGET + 120                             # hard ceiling, so the disk never fills
+BANK_TARGET = int(os.environ.get("QUIZ_BANK", "400"))  # unused, already-verified questions kept on disk
+PER_TOPIC = int(os.environ.get("QUIZ_PER_TOPIC", "10"))  # ready questions kept for every topic
+PER_NEW = int(os.environ.get("QUIZ_PER_NEW", "25"))      # ...and for a new topic (status goruldu): more practice
+BANK_MAX = int(os.environ.get("QUIZ_BANK_MAX", "3000"))  # hard ceiling (a question is ~2 KB: 3000 = ~6 MB)
 GEN_TASK: Dict[str, Any] = {"task": None}                # the background generation in flight (chat can stop it)
 CHAT_AT = {"t": 0.0}                                     # last chat message time: background waits while you chat
 WANTED: Dict[str, NewQ] = {}          # specific settings someone asked for -> make sure the bank has some
@@ -515,15 +556,16 @@ def on_battery() -> bool:
 
 
 def thin_topic() -> Optional[NewQ]:
-    """A topic with fewer than PER_TOPIC ready questions, new topics (status goruldu) first. This is how a topic
+    """A topic with fewer ready questions than its goal (PER_NEW for new topics, PER_TOPIC otherwise), new first. This is how a topic
     added to topics.json after a lesson gets its own questions on top of the full bank."""
     con = bank_db()
     have = dict(con.execute("SELECT focus, COUNT(*) FROM bank WHERE used = 0 GROUP BY focus").fetchall())
     con.close()
-    thin = [t for t in get_topics() if have.get(t["id"], 0) < PER_TOPIC and (t["lang"] != "ts" or NODE)]
+    goal = lambda t: PER_NEW if t["status"] == "goruldu" else PER_TOPIC   # noqa: E731
+    thin = [t for t in get_topics() if have.get(t["id"], 0) < goal(t) and (t["lang"] != "ts" or NODE)]
     if not thin:
         return None
-    thin.sort(key=lambda t: (t["status"] != "goruldu", have.get(t["id"], 0)))
+    thin.sort(key=lambda t: (t["id"] not in _sync["newest"], t["status"] != "goruldu", have.get(t["id"], 0)))
     t = thin[0]
     return NewQ(qlang="en", lang=t["lang"] if t["lang"] in ("python", "ts", "concept") else "auto", focus=t["id"])
 
@@ -596,12 +638,21 @@ def load_seed() -> int:
 async def start_bank() -> None:
     bank_db().close()
     load_seed()
+    asyncio.create_task(sync_topics())
     asyncio.create_task(bank_worker())
 
 
+@app.post("/api/sync")
+async def sync_now():
+    """Called by the teacher after a lesson push (from the Mac on the same network). It only fetches the public
+    topics.json from GitHub, so it needs no PIN; at most once every 20 seconds."""
+    return await sync_topics(min_gap=20)
+
+
 @app.get("/api/topics")
-def topics(x_pin: Optional[str] = Header(default=None)):
+async def topics(x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
+    await sync_topics(min_gap=300)        # page opened: take the newest list (at most every 5 minutes)
     return {"topics": get_topics(), "model": MODEL, "ts_runner": bool(NODE)}
 
 
