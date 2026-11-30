@@ -161,6 +161,11 @@ model, so practice never runs out:
 Install: `sudo ./scripts/setup-quiz.sh` (asks for a PIN), then open `http://<aiserver-ip>:8091`.
 This app runs the code you type: keep it LAN only and never forward port 8091.
 
+**Desktop app and outside access (Mac, Windows, phone):** the page is an installable app (PWA). For use away from
+home, put the server and your devices on one private Tailscale network and let Tailscale serve it over HTTPS:
+`sudo tailscale serve --bg 8091`, then open `https://<server>.<tailnet>.ts.net` and choose "Install app" in Chrome or
+Edge (Safari: File > Add to Dock). Nothing is opened to the internet; only your own signed-in devices can reach it.
+
 ## Security notes
 
 - **No port forwarding.** adb on port 5555 must never be reachable from the internet: anyone could install apps on the device or read its data. Everything stays on the local network.

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RyanAI Soru Makinesi</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#14213d">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root { --bg:#f6f5f1; --card:#fff; --ink:#14213d; --soft:#5a6475; --line:#dedbd2; --acc:#e8a33d; --ok:#2f8f5b; --bad:#c2453a; --code:#1e2433; --codeink:#e9edf5; }
 @media (prefers-color-scheme: dark) { :root { --bg:#12161f; --card:#1b2130; --ink:#e9edf5; --soft:#9aa5b8; --line:#2b3345; --code:#0d1119; } }
@@ -185,6 +190,7 @@ function restore() {
     try { const v = localStorage.getItem("quiz_" + id); if (v !== null && [...$(id).options].some((o) => o.value === v)) $(id).value = v; } catch (e) {}
   }
 }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("go").onclick = newQ;
 loadTopics().then(() => { restore(); loadStats(); }).catch(() => {});
 </script>

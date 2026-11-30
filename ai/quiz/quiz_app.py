@@ -36,7 +36,8 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,6 +74,7 @@ NOT_TAUGHT = ("Do NOT use anything outside the listed topics. In particular do N
               "expressions, filter, reduce, recursion, imports.")
 
 app = FastAPI(title="RyanAI Soru Makinesi")
+app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 PENDING: Dict[str, Dict[str, Any]] = {}      # question id -> full question (with solution), server side only
 READY: Dict[str, List[Dict[str, Any]]] = {}  # (type|lang|focus) -> prefetched questions
 
@@ -473,6 +475,12 @@ def stats(x_pin: Optional[str] = Header(default=None)):
     weakest = sorted(((sum(v) / len(v), t) for t, v in weak.items() if len(v) >= 2))[:5]
     return {"today": len(today), "today_correct": sum(r[1] for r in today), "streak": streak,
             "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest]}
+
+
+@app.get("/sw.js")
+def service_worker():
+    # served from the root so the installed app controls the whole site
+    return FileResponse(os.path.join(HERE, "static", "sw.js"), media_type="application/javascript")
 
 
 @app.get("/", response_class=HTMLResponse)

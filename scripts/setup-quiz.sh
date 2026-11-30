@@ -29,6 +29,7 @@ python3 -m venv "$DIR/venv"
 "$DIR/venv/bin/pip" install --upgrade pip
 "$DIR/venv/bin/pip" install fastapi "uvicorn[standard]" httpx
 cp "$HERE/ai/quiz/quiz_app.py" "$HERE/ai/quiz/quiz_ui.html" "$HERE/ai/quiz/topics.json" "$DIR/"
+mkdir -p "$DIR/static" && cp "$HERE"/ai/quiz/static/* "$DIR/static/"
 
 ENV=/etc/ryanai-quiz.env
 if [ ! -f "$ENV" ]; then
