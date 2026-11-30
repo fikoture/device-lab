@@ -672,9 +672,8 @@ GROUP BY status                   -- one row per status</pre>
 };
 function workedExample(q) {
   const key = q.qtype === "query" ? "query_sql" : "testwrite_" + (q.lang === "ts" ? "ts" : "python");
-  let seen = 0; try { seen = +localStorage.getItem("quiz_worked_" + key) || 0; localStorage.setItem("quiz_worked_" + key, seen + 1); } catch (e) {}
-  const w = WORKED[key];
-  return `<details class="card worked" ${seen < 3 ? "open" : ""}><summary><b>${esc(w.title)}</b> (not taught in the lessons yet, read this first)</summary>${w.body}</details>`;
+  const w = WORKED[key];          // closed: the learner opens it when they want it
+  return `<details class="card worked"><summary><b>${esc(w.title)}</b> (not taught in the lessons yet, read this first)</summary>${w.body}</details>`;
 }
 
 // ---------- study resources (free, official or well-known). The header shows the ones for the question on screen.
