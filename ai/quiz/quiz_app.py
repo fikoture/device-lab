@@ -510,6 +510,30 @@ def smart_choice(qtype: str, lang: str) -> tuple:
     return qtype, lang
 
 
+# Concept questions cannot be checked by running code, so the model gets a sheet of correct facts to build on, and
+# every concept question must pass a blind check (below) before it is kept.
+CONCEPT_FACTS = (
+    "FACTS YOU MUST FOLLOW (Playwright, TypeScript):\n"
+    "- getByRole takes a role and an options object: page.getByRole('button', { name: 'Login' }). Add exact: true for an "
+    "exact name match. Writing getByRole('button', 'Login') is wrong.\n"
+    "- Locators are lazy: creating one never fails. A strict mode violation error happens only when you act on it "
+    "(click, fill) or assert on it and it matches more than one element. Use first(), last(), nth() or a better locator.\n"
+    "- nth() is zero-based: nth(0) is the first element, nth(2) the third.\n"
+    "- Web-first assertions must be awaited and retry until the timeout (default 5 seconds): "
+    "await expect(locator).toBeVisible(); await expect(page).toHaveTitle(/Shop/); await expect(page).toHaveURL(/devices/); "
+    "await expect(locator).toHaveText('Saved'); toContainText checks part of the text.\n"
+    "- expect(locator) with no matcher checks nothing, so the test passes anyway.\n"
+    "- A missing await before an action or an assertion makes the next line run too early: a flaky or falsely passing test.\n"
+    "- getByText matches part of the text and ignores case by default; { exact: true } makes it exact.\n"
+    "- getByTestId uses the data-testid attribute by default. getByLabel finds an input by its label text. "
+    "getByPlaceholder by its placeholder.\n"
+    "- locator.fill('text') types into an input; locator.press('Enter') presses a key; locator.click() clicks.\n"
+    "- page.waitForTimeout() is a fixed sleep: avoid it in tests, use web-first assertions instead.\n"
+    "- With baseURL in playwright.config.ts, page.goto('/devices') opens baseURL + '/devices'. Run tests: npx playwright test.\n"
+    "- Test types: smoke = quick check that the build basically works; sanity = narrow check of one change or fix; "
+    "regression = re-running existing tests after a change.\n"
+    "- Boundary values for 'below 20': 19, 20, 21.\n"
+    "- Git: git add, then git commit, then git push. git status does not contact GitHub; git fetch does.\n")
 SQL_TOPIC = {"id": "D00", "name": "SQL basics: SELECT, WHERE, ORDER BY, COUNT, GROUP BY, JOIN (preview, not taught yet)",
              "lang": "sql", "status": "goruldu", "limit": ""}
 TEST_TOPIC = {"id": "C00", "name": "writing tests: test_ functions with assert (preview, not taught yet)",
@@ -548,7 +572,8 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
                    "The program must be complete and runnable as is. Options are possible outputs; exactly one is right; "
                    "the wrong ones are common beginner mistakes.\n" if lang in ("python", "ts") else
                    "It asks about a concept (Playwright locator/assertion, Git, test types, test design). "
-                   "Set code to an empty string unless a short code sample helps.\n")
+                   "Set code to an empty string unless a short code sample helps. The right option must be clearly "
+                   "and only right according to the facts below; wrong options must be clearly wrong.\n" + CONCEPT_FACTS)
                 + 'JSON keys: "title", "question" (in ' + words + '), "code", "options" (list of 4 strings), '
                 '"answer_index" (0-3), "explanation" (in ' + words + ').')
     else:
@@ -568,11 +593,11 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
             f"{body}\nReturn ONLY one JSON object.")
 
 
-async def ask_model(prompt: str) -> Dict[str, Any]:
+async def ask_model(prompt: str, temperature: float = 0.8) -> Dict[str, Any]:
     async with httpx.AsyncClient(timeout=180) as c:
         r = await c.post(f"{OLLAMA}/api/generate", json={
             "model": MODEL, "prompt": prompt, "format": "json", "stream": False,
-            "keep_alive": "60m", "options": {"temperature": 0.8, "num_ctx": 3072, "num_predict": 900}})
+            "keep_alive": "60m", "options": {"temperature": temperature, "num_ctx": 3072, "num_predict": 900}})
         r.raise_for_status()
         return json.loads(r.json()["response"])
 
@@ -737,9 +762,11 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
             last = f"model hatasi: {e}"
             continue
         why = await asyncio.to_thread(validate, q, qtype, lang)
+        if why is None and lang == "concept":
+            why = await blind_check(q)
         if why is None:
             q.update({"id": uuid.uuid4().hex, "qtype": qtype, "lang": lang,
-                      "topics": [t["id"] for t in topics], "tries": 0})
+                      "topics": [t["id"] for t in topics], "tries": 0, "checked": True})
             return q
         last = why
     raise HTTPException(503, f"The model could not make a valid question ({last}). Try again.")
@@ -761,6 +788,25 @@ def score_answer(correct: bool, secs: float, target: int, helped: bool) -> Dict[
     alone = 20 if (correct and not helped) else 0
     return {"total": right + speed + alone, "right": right, "speed": speed, "alone": alone,
             "secs": round(secs), "target": target, "in_time": secs <= target, "helped": helped}
+
+
+async def blind_check(q: Dict[str, Any]) -> Optional[str]:
+    """A concept question is kept only if the model, answering it fresh (without the marked answer, with the facts
+    sheet, temperature 0, options in a new order), picks the same option."""
+    order = list(range(len(q["options"])))
+    random.shuffle(order)
+    shown = [q["options"][i] for i in order]
+    prompt = (CONCEPT_FACTS + "\nAnswer this multiple choice question for a QA engineer. Think about each option "
+              "against the facts. Return JSON {\"answer\": <the exact text of the one correct option>}.\n"
+              f"Question: {q.get('question', '')}\n" + (f"Code:\n{q['code']}\n" if q.get("code") else "") +
+              "\n".join(f"- {o}" for o in shown))
+    try:
+        got = str((await ask_model(prompt, temperature=0.0)).get("answer", ""))
+    except Exception as e:
+        return f"kontrol yapilamadi: {e}"
+    if norm(got) != norm(q["options"][q["answer_index"]]):
+        return "kontrol: model cevabi isaretli secenekle uyusmadi (soru belirsiz ya da yanlis)"
+    return None
 
 
 def public(q: Dict[str, Any]) -> Dict[str, Any]:
@@ -1089,6 +1135,8 @@ def load_seed() -> int:
         q = json.loads(data)                 # questions made before the no-one-letter-names rule: throw away
         if one_letter_name(lang, (q.get("code") or "") + "\n" + (q.get("solution") or "")):
             con.execute("DELETE FROM bank WHERE id = ?", (qid,))
+        elif lang == "concept" and not qid.startswith("seed") and not q.get("checked"):
+            con.execute("DELETE FROM bank WHERE id = ?", (qid,))     # concept made before the blind check
     con.commit()
     added = con.total_changes - before
     con.close()

@@ -64,7 +64,6 @@
 "Playwright'ta 'Giris' yazili butonu bulmanin onerilen yolu hangisi?": "In Playwright, what is the recommended way to find the button labeled 'Login'?",
 "getByRole kullanicinin gordugu gibi bulur ve sayfa yapisi degisince kirilmaz. Uzun CSS yollari kirilgandir.": "getByRole finds elements the way a user sees them and does not break when the page structure changes. Long CSS paths are brittle.",
 "page.getByRole('button', { name: 'Giris' })": "page.getByRole('button', { name: 'Login' })",
-"getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesirse Playwright ne yapar?": "If getByRole('button', { name: 'Save' }) matches 2 buttons on the page, what does Playwright do?",
 "Strict mode: bir locator tek elemana isaret etmeli. Birden fazlaysa first(), nth() ya da daha net bir locator gerekir.": "Strict mode: a locator must point to one element. If it matches more, you need first(), nth() or a more precise locator.",
 "Ikincisine tiklar": "Clicks the second one",
 "Ilkine tiklar": "Clicks the first one",
@@ -205,5 +204,6 @@
 "Dis dongu her donusunde ic dongu bastan sona doner: toplam satir * sutun tur.": "Each turn of the outer loop runs the inner loop from start to end: rows * columns turns in total.",
 "Gruplama: anahtar yoksa bos dizi ac (!(key in groups)), sonra push. Her anahtarin kendi listesi olur.": "Grouping: if the key is missing, open an empty array (!(key in groups)), then push. Each key gets its own list.",
 "Sayac + f-string. f'...{count}...' degiskeni yazinin icine yerlestirir.": "Counter + f-string. f'...{count}...' puts the variable inside the string.",
-"Gruplama: !(key in groups) ise bos dizi ac, sonra push.": "Grouping: if !(key in groups), open an empty array, then push."
+"Gruplama: !(key in groups) ise bos dizi ac, sonra push.": "Grouping: if !(key in groups), open an empty array, then push.",
+"getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesiyor. Bu locator'a click() yapinca Playwright ne yapar?": "getByRole('button', { name: 'Save' }) matches 2 buttons on the page. What does Playwright do when you click() this locator?"
 }

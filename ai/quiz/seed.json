@@ -3336,14 +3336,14 @@
   }
  },
  {
-  "id": "seeden-9aa2ade618a5",
+  "id": "seeden-5050d6cb05be",
   "qtype": "mcq",
   "lang": "concept",
   "topics": [
    "P03"
   ],
   "title": "Strict mode",
-  "question": "If getByRole('button', { name: 'Save' }) matches 2 buttons on the page, what does Playwright do?",
+  "question": "getByRole('button', { name: 'Save' }) matches 2 buttons on the page. What does Playwright do when you click() this locator?",
   "code": "",
   "options": [
    "Clicks the second one",
@@ -3356,7 +3356,7 @@
   "tries": 0,
   "tr": {
    "title": "Strict mode",
-   "question": "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesirse Playwright ne yapar?",
+   "question": "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesiyor. Bu locator'a click() yapinca Playwright ne yapar?",
    "explanation": "Strict mode: bir locator tek elemana isaret etmeli. Birden fazlaysa first(), nth() ya da daha net bir locator gerekir.",
    "options": [
     "Ikincisine tiklar",

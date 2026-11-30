@@ -293,7 +293,7 @@ concept(["P03"], "Locator", "Playwright'ta 'Giris' yazili butonu bulmanin oneril
         ["page.getByRole('button', { name: 'Giris' })", "page.locator('div > div > button:nth-child(3)')",
          "page.getByText('div')", "page.$('#btn123')"], "page.getByRole('button', { name: 'Giris' })",
         "getByRole kullanicinin gordugu gibi bulur ve sayfa yapisi degisince kirilmaz. Uzun CSS yollari kirilgandir.")
-concept(["P03"], "Strict mode", "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesirse Playwright ne yapar?",
+concept(["P03"], "Strict mode", "getByRole('button', { name: 'Kaydet' }) sayfada 2 butonla eslesiyor. Bu locator'a click() yapinca Playwright ne yapar?",
         ["Hata verir (strict mode)", "Ilkine tiklar", "Ikincisine tiklar", "Rastgele birine tiklar"], "Hata verir (strict mode)",
         "Strict mode: bir locator tek elemana isaret etmeli. Birden fazlaysa first(), nth() ya da daha net bir locator gerekir.")
 concept(["P04"], "Assertion", "Bu satirin sorunu ne?  expect(page.getByText('Hos geldin'));",
