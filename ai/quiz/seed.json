@@ -1,6 +1,6 @@
 [
  {
-  "id": "seeden-7a569382de42",
+  "id": "seeden-4155333508a2",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -10,7 +10,7 @@
   ],
   "title": "Status counter",
   "question": "What does this code print?",
-  "code": "logs = ['tablet-1,OFFLINE', 'phone-1,ONLINE', 'tablet-1,OFFLINE', 'cam-2,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "code": "logs = ['tablet-1,OFFLINE', 'phone-1,ONLINE', 'tablet-1,OFFLINE', 'cam-2,OFFLINE']\ncounts = {}\nfor log in logs:\n    name = log.split(',')[0].strip()\n    if log.split(',')[1] == 'OFFLINE':\n        counts[name] = counts.get(name, 0) + 1\nprint(counts)",
   "options": [
    "{'tablet-1': 3}",
    "{'tablet-1': 1, 'cam-2': 1}",
@@ -33,7 +33,7 @@
   }
  },
  {
-  "id": "seeden-94fd3dfcf694",
+  "id": "seeden-19e4eb0ee3b4",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -43,7 +43,7 @@
   ],
   "title": "Status counter",
   "question": "What does this code print?",
-  "code": "logs = ['lobby,OFFLINE', 'door,ONLINE', 'lobby,OFFLINE', 'panel,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "code": "logs = ['lobby,OFFLINE', 'door,ONLINE', 'lobby,OFFLINE', 'panel,OFFLINE']\ncounts = {}\nfor log in logs:\n    name = log.split(',')[0].strip()\n    if log.split(',')[1] == 'OFFLINE':\n        counts[name] = counts.get(name, 0) + 1\nprint(counts)",
   "options": [
    "{'lobby': 1, 'panel': 1}",
    "{'lobby': 2, 'door': 0, 'panel': 1}",
@@ -66,7 +66,7 @@
   }
  },
  {
-  "id": "seeden-71505c5d7ec4",
+  "id": "seeden-e866e0ea5183",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -76,7 +76,7 @@
   ],
   "title": "Status counter",
   "question": "What does this code print?",
-  "code": "logs = ['pos-1,OFFLINE', 'pos-2,ONLINE', 'pos-1,OFFLINE', 'kiosk,OFFLINE']\nd = {}\nfor l in logs:\n    name = l.split(',')[0].strip()\n    if l.split(',')[1] == 'OFFLINE':\n        d[name] = d.get(name, 0) + 1\nprint(d)",
+  "code": "logs = ['pos-1,OFFLINE', 'pos-2,ONLINE', 'pos-1,OFFLINE', 'kiosk,OFFLINE']\ncounts = {}\nfor log in logs:\n    name = log.split(',')[0].strip()\n    if log.split(',')[1] == 'OFFLINE':\n        counts[name] = counts.get(name, 0) + 1\nprint(counts)",
   "options": [
    "{'pos-1': 1, 'kiosk': 1}",
    "{'pos-1': 2, 'kiosk': 1}",
@@ -198,7 +198,7 @@
   }
  },
  {
-  "id": "seeden-93abe240e33b",
+  "id": "seeden-bf9392344baa",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -208,7 +208,7 @@
   ],
   "title": "Slow requests",
   "question": "What does this code print?",
-  "code": "ms = [120, 85, 450, 300]\nslow = [m for m in ms if m > 120]\nprint(len(slow))",
+  "code": "ms = [120, 85, 450, 300]\nslow = [duration for duration in ms if duration > 120]\nprint(len(slow))",
   "options": [
    "1",
    "4",
@@ -231,7 +231,7 @@
   }
  },
  {
-  "id": "seeden-7d9187de9c0e",
+  "id": "seeden-25594a45b32a",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -241,7 +241,7 @@
   ],
   "title": "Slow requests",
   "question": "What does this code print?",
-  "code": "ms = [9, 10, 100, 20]\nslow = [m for m in ms if m > 10]\nprint(len(slow))",
+  "code": "ms = [9, 10, 100, 20]\nslow = [duration for duration in ms if duration > 10]\nprint(len(slow))",
   "options": [
    "4",
    "2",
@@ -264,7 +264,7 @@
   }
  },
  {
-  "id": "seeden-2823ce5b9915",
+  "id": "seeden-eb37b2a8ec10",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -274,7 +274,7 @@
   ],
   "title": "Slow requests",
   "question": "What does this code print?",
-  "code": "ms = [1500, 250, 4000, 800]\nslow = [m for m in ms if m > 800]\nprint(len(slow))",
+  "code": "ms = [1500, 250, 4000, 800]\nslow = [duration for duration in ms if duration > 800]\nprint(len(slow))",
   "options": [
    "1",
    "3",
@@ -393,7 +393,7 @@
   }
  },
  {
-  "id": "seeden-779eca1f1f58",
+  "id": "seeden-04cc4791bc19",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -401,7 +401,7 @@
   ],
   "title": "Tuple is a locked box",
   "question": "What does this code print?",
-  "code": "t = ('tablet', 55)\nt[1] = 60\nprint(t)",
+  "code": "record = ('tablet', 55)\nrecord[1] = 60\nprint(record)",
   "options": [
    "['tablet', 60]",
    "('tablet', 55)",
@@ -409,12 +409,12 @@
    "('tablet', 60)"
   ],
   "answer_index": 2,
-  "explanation": "A tuple cannot be changed (immutable). t[1] = 60 raises TypeError. Use a list for data that changes.",
+  "explanation": "A tuple cannot be changed (immutable). record[1] = 60 raises TypeError. Use a list for data that changes.",
   "tries": 0,
   "tr": {
    "title": "Tuple kilitli kutu",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Tuple degistirilemez (immutable). t[1] = 60 TypeError verir. Degisecek veri icin liste kullan.",
+   "explanation": "Tuple degistirilemez (immutable). record[1] = 60 TypeError verir. Degisecek veri icin liste kullan.",
    "options": [
     "['tablet', 60]",
     "('tablet', 55)",
@@ -456,7 +456,7 @@
   }
  },
  {
-  "id": "seeden-83ddf285bfec",
+  "id": "seeden-9538b67338a4",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -466,7 +466,7 @@
   ],
   "title": "Same list or a copy?",
   "question": "What does this code print?",
-  "code": "a = [1, 2]\nb = a\nb.append(3)\nprint(len(a))",
+  "code": "jobs = [1, 2]\nbackup = jobs\nbackup.append(3)\nprint(len(jobs))",
   "options": [
    "2",
    "4",
@@ -474,12 +474,12 @@
    "3"
   ],
   "answer_index": 3,
-  "explanation": "b = a does not copy; it sticks a second label on the same list. What you add to b shows up in a. For a separate list use a.copy().",
+  "explanation": "backup = jobs does not copy; it sticks a second label on the same list. What you add to backup shows up in jobs. For a separate list use jobs.copy().",
   "tries": 0,
   "tr": {
    "title": "Ayni liste mi, kopya mi?",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+   "explanation": "backup = jobs kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. backup'a eklenen jobs'ta da gorunur. Ayri liste icin jobs.copy().",
    "options": [
     "2",
     "4",
@@ -489,7 +489,7 @@
   }
  },
  {
-  "id": "seeden-261625af5b08",
+  "id": "seeden-e4c36997e717",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -498,7 +498,7 @@
   ],
   "title": "Copy",
   "question": "What does this code print?",
-  "code": "a = [1, 2]\nb = a.copy()\nb.append(3)\nprint(len(a), len(b))",
+  "code": "jobs = [1, 2]\nbackup = jobs.copy()\nbackup.append(3)\nprint(len(jobs), len(backup))",
   "options": [
    "2 3",
    "3 3",
@@ -506,12 +506,12 @@
    "3 2"
   ],
   "answer_index": 0,
-  "explanation": "a.copy() makes a new list. Adding to b does not change a.",
+  "explanation": "jobs.copy() makes a new list. Adding to backup does not change jobs.",
   "tries": 0,
   "tr": {
    "title": "Kopya",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+   "explanation": "jobs.copy() yeni bir liste yapar. backup'a eklenen jobs'u etkilemez.",
    "options": [
     "2 3",
     "3 3",
@@ -521,7 +521,7 @@
   }
  },
  {
-  "id": "seeden-bd4a05f222e2",
+  "id": "seeden-daac4bb6819c",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -531,7 +531,7 @@
   ],
   "title": "Same list or a copy?",
   "question": "What does this code print?",
-  "code": "a = ['smoke']\nb = a\nb.append('nightly')\nprint(len(a))",
+  "code": "jobs = ['smoke']\nbackup = jobs\nbackup.append('nightly')\nprint(len(jobs))",
   "options": [
    "2",
    "3",
@@ -539,12 +539,12 @@
    "0"
   ],
   "answer_index": 0,
-  "explanation": "b = a does not copy; it sticks a second label on the same list. What you add to b shows up in a. For a separate list use a.copy().",
+  "explanation": "backup = jobs does not copy; it sticks a second label on the same list. What you add to backup shows up in jobs. For a separate list use jobs.copy().",
   "tries": 0,
   "tr": {
    "title": "Ayni liste mi, kopya mi?",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+   "explanation": "backup = jobs kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. backup'a eklenen jobs'ta da gorunur. Ayri liste icin jobs.copy().",
    "options": [
     "2",
     "3",
@@ -554,7 +554,7 @@
   }
  },
  {
-  "id": "seeden-f8807d8999de",
+  "id": "seeden-d9fa86fbe3e7",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -563,7 +563,7 @@
   ],
   "title": "Copy",
   "question": "What does this code print?",
-  "code": "a = ['smoke']\nb = a.copy()\nb.append('nightly')\nprint(len(a), len(b))",
+  "code": "jobs = ['smoke']\nbackup = jobs.copy()\nbackup.append('nightly')\nprint(len(jobs), len(backup))",
   "options": [
    "2 1",
    "1 2",
@@ -571,12 +571,12 @@
    "1 1"
   ],
   "answer_index": 1,
-  "explanation": "a.copy() makes a new list. Adding to b does not change a.",
+  "explanation": "jobs.copy() makes a new list. Adding to backup does not change jobs.",
   "tries": 0,
   "tr": {
    "title": "Kopya",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+   "explanation": "jobs.copy() yeni bir liste yapar. backup'a eklenen jobs'u etkilemez.",
    "options": [
     "2 1",
     "1 2",
@@ -586,7 +586,7 @@
   }
  },
  {
-  "id": "seeden-bb81a2a14ac4",
+  "id": "seeden-8bf1241e8e91",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -596,7 +596,7 @@
   ],
   "title": "Same list or a copy?",
   "question": "What does this code print?",
-  "code": "a = ['a', 'b']\nb = a\nb.append('c')\nprint(len(a))",
+  "code": "jobs = ['a', 'b']\nbackup = jobs\nbackup.append('c')\nprint(len(jobs))",
   "options": [
    "4",
    "3",
@@ -604,12 +604,12 @@
    "2"
   ],
   "answer_index": 1,
-  "explanation": "b = a does not copy; it sticks a second label on the same list. What you add to b shows up in a. For a separate list use a.copy().",
+  "explanation": "backup = jobs does not copy; it sticks a second label on the same list. What you add to backup shows up in jobs. For a separate list use jobs.copy().",
   "tries": 0,
   "tr": {
    "title": "Ayni liste mi, kopya mi?",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "b = a kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. b'ye eklenen a'da da gorunur. Ayri liste icin a.copy().",
+   "explanation": "backup = jobs kopya yapmaz, ayni listeye ikinci bir etiket yapistirir. backup'a eklenen jobs'ta da gorunur. Ayri liste icin jobs.copy().",
    "options": [
     "4",
     "3",
@@ -619,7 +619,7 @@
   }
  },
  {
-  "id": "seeden-ce57992bb1c3",
+  "id": "seeden-86e1dd9e9a0d",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -628,7 +628,7 @@
   ],
   "title": "Copy",
   "question": "What does this code print?",
-  "code": "a = ['a', 'b']\nb = a.copy()\nb.append('c')\nprint(len(a), len(b))",
+  "code": "jobs = ['a', 'b']\nbackup = jobs.copy()\nbackup.append('c')\nprint(len(jobs), len(backup))",
   "options": [
    "3 2",
    "3 3",
@@ -636,12 +636,12 @@
    "2 3"
   ],
   "answer_index": 3,
-  "explanation": "a.copy() makes a new list. Adding to b does not change a.",
+  "explanation": "jobs.copy() makes a new list. Adding to backup does not change jobs.",
   "tries": 0,
   "tr": {
    "title": "Kopya",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "a.copy() yeni bir liste yapar. b'ye eklenen a'yi etkilemez.",
+   "explanation": "jobs.copy() yeni bir liste yapar. backup'a eklenen jobs'u etkilemez.",
    "options": [
     "3 2",
     "3 3",
@@ -651,7 +651,7 @@
   }
  },
  {
-  "id": "seeden-498d506aa1fd",
+  "id": "seeden-bd9120c9fea7",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -660,7 +660,7 @@
   ],
   "title": "All of them?",
   "question": "What does this code print?",
-  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online([]))",
+  "code": "def all_online(states):\n    for state in states:\n        if state != 'online':\n            return False\n    return True\n\nprint(all_online([]))",
   "options": [
    "True",
    "None",
@@ -683,7 +683,7 @@
   }
  },
  {
-  "id": "seeden-3545acca1efc",
+  "id": "seeden-a9cab0ebd4fe",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -692,7 +692,7 @@
   ],
   "title": "All of them?",
   "question": "What does this code print?",
-  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'online']))",
+  "code": "def all_online(states):\n    for state in states:\n        if state != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'online']))",
   "options": [
    "False",
    "True",
@@ -715,7 +715,7 @@
   }
  },
  {
-  "id": "seeden-130bd68c2954",
+  "id": "seeden-a154292386be",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -724,7 +724,7 @@
   ],
   "title": "All of them?",
   "question": "What does this code print?",
-  "code": "def all_online(xs):\n    for x in xs:\n        if x != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'offline']))",
+  "code": "def all_online(states):\n    for state in states:\n        if state != 'online':\n            return False\n    return True\n\nprint(all_online(['online', 'offline']))",
   "options": [
    "IndexError",
    "True",
@@ -747,7 +747,7 @@
   }
  },
  {
-  "id": "seeden-513217cb16f3",
+  "id": "seeden-077d222290f4",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -757,7 +757,7 @@
   ],
   "title": "First match",
   "question": "What does this code print?",
-  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 20:\n            return i\n    return -1\n\nprint(first_low(['55', '12', '8']))",
+  "code": "def first_low(batteries):\n    for index in range(len(batteries)):\n        if int(batteries[index]) < 20:\n            return index\n    return -1\n\nprint(first_low(['55', '12', '8']))",
   "options": [
    "2",
    "1",
@@ -780,7 +780,7 @@
   }
  },
  {
-  "id": "seeden-642a366bafd7",
+  "id": "seeden-736edb9735c0",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -790,7 +790,7 @@
   ],
   "title": "First match",
   "question": "What does this code print?",
-  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 20:\n            return i\n    return -1\n\nprint(first_low(['90', '40']))",
+  "code": "def first_low(batteries):\n    for index in range(len(batteries)):\n        if int(batteries[index]) < 20:\n            return index\n    return -1\n\nprint(first_low(['90', '40']))",
   "options": [
    "1",
    "-1",
@@ -813,7 +813,7 @@
   }
  },
  {
-  "id": "seeden-d4ef6e99e382",
+  "id": "seeden-615433d990a0",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -823,7 +823,7 @@
   ],
   "title": "First match",
   "question": "What does this code print?",
-  "code": "def first_low(xs):\n    for i in range(len(xs)):\n        if int(xs[i]) < 5:\n            return i\n    return -1\n\nprint(first_low(['3', '4']))",
+  "code": "def first_low(batteries):\n    for index in range(len(batteries)):\n        if int(batteries[index]) < 5:\n            return index\n    return -1\n\nprint(first_low(['3', '4']))",
   "options": [
    "-1",
    "1",
@@ -846,7 +846,7 @@
   }
  },
  {
-  "id": "seeden-7ffef0c0d44f",
+  "id": "seeden-99f927ad6e5e",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -855,7 +855,7 @@
   ],
   "title": "Record: value and owner",
   "question": "What does this code print?",
-  "code": "rows = [('cam', 40), ('tab', 80), ('pos', 80)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "code": "rows = [('cam', 40), ('tab', 80), ('pos', 80)]\nbest = -1\nname = ''\nfor device, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = device\nprint(name, best)",
   "options": [
    "tab 80",
    "pos 80",
@@ -878,7 +878,7 @@
   }
  },
  {
-  "id": "seeden-78ace9916c4c",
+  "id": "seeden-5397100a3e5e",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -887,7 +887,7 @@
   ],
   "title": "Record: value and owner",
   "question": "What does this code print?",
-  "code": "rows = [('a', 0), ('b', 0)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "code": "rows = [('a', 0), ('b', 0)]\nbest = -1\nname = ''\nfor device, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = device\nprint(name, best)",
   "options": [
    "a 0",
    "b 0",
@@ -910,7 +910,7 @@
   }
  },
  {
-  "id": "seeden-29f9ceb53e36",
+  "id": "seeden-5273be534a47",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -919,7 +919,7 @@
   ],
   "title": "Record: value and owner",
   "question": "What does this code print?",
-  "code": "rows = [('x', 5), ('y', 9), ('z', 2)]\nbest = -1\nname = ''\nfor n, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = n\nprint(name, best)",
+  "code": "rows = [('x', 5), ('y', 9), ('z', 2)]\nbest = -1\nname = ''\nfor device, cpu in rows:\n    if cpu > best:\n        best = cpu\n        name = device\nprint(name, best)",
   "options": [
    "x 5",
    "z 2",
@@ -1038,7 +1038,7 @@
   }
  },
  {
-  "id": "seeden-13a6e1c47ef4",
+  "id": "seeden-8bcd2c392b63",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1047,7 +1047,7 @@
   ],
   "title": "continue",
   "question": "What does this code print?",
-  "code": "total = 0\nfor x in [5, -1, 7, -3]:\n    if x <= 0:\n        continue\n    total += x\nprint(total)",
+  "code": "total = 0\nfor value in [5, -1, 7, -3]:\n    if value <= 0:\n        continue\n    total += value\nprint(total)",
   "options": [
    "13",
    "8",
@@ -1070,7 +1070,7 @@
   }
  },
  {
-  "id": "seeden-5e37f0ac56c5",
+  "id": "seeden-f95746f4995b",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1079,7 +1079,7 @@
   ],
   "title": "continue",
   "question": "What does this code print?",
-  "code": "total = 0\nfor x in [10, 20, 0, 30]:\n    if x <= 0:\n        continue\n    total += x\nprint(total)",
+  "code": "total = 0\nfor value in [10, 20, 0, 30]:\n    if value <= 0:\n        continue\n    total += value\nprint(total)",
   "options": [
    "0",
    "Error",
@@ -1102,7 +1102,7 @@
   }
  },
  {
-  "id": "seeden-38ee3a822fba",
+  "id": "seeden-1e99f1a6f895",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1111,7 +1111,7 @@
   ],
   "title": "continue",
   "question": "What does this code print?",
-  "code": "total = 0\nfor x in [2, 4, 6]:\n    if x <= 4:\n        continue\n    total += x\nprint(total)",
+  "code": "total = 0\nfor value in [2, 4, 6]:\n    if value <= 4:\n        continue\n    total += value\nprint(total)",
   "options": [
    "12",
    "7",
@@ -1230,7 +1230,7 @@
   }
  },
  {
-  "id": "seeden-385b04feda64",
+  "id": "seeden-27f36e39eaf3",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1239,7 +1239,7 @@
   ],
   "title": "replace and count",
   "question": "What does this code print?",
-  "code": "s = 'ERROR-ERROR-INFO'\nprint(s.replace('ERROR', 'E').count('E'))",
+  "code": "log = 'ERROR-ERROR-INFO'\nprint(log.replace('ERROR', 'E').count('E'))",
   "options": [
    "2",
    "0",
@@ -1262,7 +1262,7 @@
   }
  },
  {
-  "id": "seeden-848ad32ef654",
+  "id": "seeden-cac6be797252",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1271,7 +1271,7 @@
   ],
   "title": "replace and count",
   "question": "What does this code print?",
-  "code": "s = 'a,b,,c'\nprint(s.replace(',,', ',').count(','))",
+  "code": "log = 'a,b,,c'\nprint(log.replace(',,', ',').count(','))",
   "options": [
    "2",
    "1",
@@ -1294,7 +1294,7 @@
   }
  },
  {
-  "id": "seeden-e8a2bfd23243",
+  "id": "seeden-42dbd3ecdde2",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1303,7 +1303,7 @@
   ],
   "title": "replace and count",
   "question": "What does this code print?",
-  "code": "s = 'cam 1 cam 2'\nprint(s.replace('cam', '').count(' '))",
+  "code": "log = 'cam 1 cam 2'\nprint(log.replace('cam', '').count(' '))",
   "options": [
    "3",
    "1",
@@ -1422,7 +1422,7 @@
   }
  },
  {
-  "id": "seeden-c53ab19e9eeb",
+  "id": "seeden-3c94f4b51d13",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1432,12 +1432,12 @@
   ],
   "title": "startswith",
   "question": "What does this code print?",
-  "code": "lines = ['ERROR db', 'INFO ok', 'ERROR api']\nhits = []\nfor l in lines:\n    if l.startswith('ERROR'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "code": "lines = ['ERROR db', 'INFO ok', 'ERROR api']\nhits = []\nfor line in lines:\n    if line.startswith('ERROR'):\n        hits.append(line.split()[-1])\nprint(hits)",
   "options": [
    "['db', 'api']",
    "['ERROR db', 'INFO ok', 'ERROR api']",
    "[]",
-   "['api']"
+   "['ok']"
   ],
   "answer_index": 0,
   "explanation": "startswith only checks the START. For matching lines the wanted part is added to the list.",
@@ -1450,12 +1450,12 @@
     "['db', 'api']",
     "['ERROR db', 'INFO ok', 'ERROR api']",
     "[]",
-    "['api']"
+    "['ok']"
    ]
   }
  },
  {
-  "id": "seeden-fb1c92afdf1e",
+  "id": "seeden-94a7bc332163",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1465,12 +1465,12 @@
   ],
   "title": "startswith",
   "question": "What does this code print?",
-  "code": "lines = ['/api/a', '/web/b', '/api/c']\nhits = []\nfor l in lines:\n    if l.startswith('/api'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "code": "lines = ['/api/a', '/web/b', '/api/c']\nhits = []\nfor line in lines:\n    if line.startswith('/api'):\n        hits.append(line.split()[-1])\nprint(hits)",
   "options": [
-   "['api']",
-   "['db', 'api']",
    "['/api/a', '/web/b', '/api/c']",
-   "['a', 'c']"
+   "['/web/b']",
+   "[]",
+   "['/api/a', '/api/c']"
   ],
   "answer_index": 3,
   "explanation": "startswith only checks the START. For matching lines the wanted part is added to the list.",
@@ -1480,15 +1480,15 @@
    "question": "Bu kod ne yazdirir?",
    "explanation": "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.",
    "options": [
-    "['api']",
-    "['db', 'api']",
     "['/api/a', '/web/b', '/api/c']",
-    "['a', 'c']"
+    "['/web/b']",
+    "[]",
+    "['/api/a', '/api/c']"
    ]
   }
  },
  {
-  "id": "seeden-3b16c9e01b0a",
+  "id": "seeden-dd00920bcb95",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1498,12 +1498,12 @@
   ],
   "title": "startswith",
   "question": "What does this code print?",
-  "code": "lines = ['test_login', 'check_x', 'test_sync']\nhits = []\nfor l in lines:\n    if l.startswith('test_'):\n        hits.append(l.split()[-1] if ' ' in l else l[-1])\nprint(hits)",
+  "code": "lines = ['test_login', 'check_x', 'test_sync']\nhits = []\nfor line in lines:\n    if line.startswith('test_'):\n        hits.append(line.split()[-1])\nprint(hits)",
   "options": [
-   "['n', 'c']",
-   "['db', 'api']",
-   "['test_login', 'check_x', 'test_sync']",
-   "['api']"
+   "['test_login', 'test_sync']",
+   "['check_x']",
+   "[]",
+   "['test_login', 'check_x', 'test_sync']"
   ],
   "answer_index": 0,
   "explanation": "startswith only checks the START. For matching lines the wanted part is added to the list.",
@@ -1513,15 +1513,15 @@
    "question": "Bu kod ne yazdirir?",
    "explanation": "startswith sadece BASTAN bakar. Eslesen satirlarda istenen parca listeye eklenir.",
    "options": [
-    "['n', 'c']",
-    "['db', 'api']",
-    "['test_login', 'check_x', 'test_sync']",
-    "['api']"
+    "['test_login', 'test_sync']",
+    "['check_x']",
+    "[]",
+    "['test_login', 'check_x', 'test_sync']"
    ]
   }
  },
  {
-  "id": "seeden-b6832044514c",
+  "id": "seeden-7ce2f5d74cf8",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1530,7 +1530,7 @@
   ],
   "title": "Unique, in order",
   "question": "What does this code print?",
-  "code": "ids = ['cam', 'tab', 'cam', 'pos', 'tab']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "code": "ids = ['cam', 'tab', 'cam', 'pos', 'tab']\nseen = []\nfor device_id in ids:\n    if device_id not in seen:\n        seen.append(device_id)\nprint(seen)",
   "options": [
    "['pos', 'tab', 'cam']",
    "['cam', 'tab', 'pos']",
@@ -1553,7 +1553,7 @@
   }
  },
  {
-  "id": "seeden-4b3291343c84",
+  "id": "seeden-d0c3f56ad678",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1562,7 +1562,7 @@
   ],
   "title": "Unique, in order",
   "question": "What does this code print?",
-  "code": "ids = ['a', 'a', 'a']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "code": "ids = ['a', 'a', 'a']\nseen = []\nfor device_id in ids:\n    if device_id not in seen:\n        seen.append(device_id)\nprint(seen)",
   "options": [
    "['a']",
    "['a', 'a', 'a']",
@@ -1585,7 +1585,7 @@
   }
  },
  {
-  "id": "seeden-b6650965b2c5",
+  "id": "seeden-5991f6c88be6",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1594,7 +1594,7 @@
   ],
   "title": "Unique, in order",
   "question": "What does this code print?",
-  "code": "ids = ['x', 'y']\nseen = []\nfor x in ids:\n    if x not in seen:\n        seen.append(x)\nprint(seen)",
+  "code": "ids = ['x', 'y']\nseen = []\nfor device_id in ids:\n    if device_id not in seen:\n        seen.append(device_id)\nprint(seen)",
   "options": [
    "['x', 'y']",
    "Error",
@@ -1617,7 +1617,7 @@
   }
  },
  {
-  "id": "seeden-aabbf28f9bce",
+  "id": "seeden-796cdaef6366",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1627,7 +1627,7 @@
   ],
   "title": "Palindrome",
   "question": "What does this code print?",
-  "code": "w = 'Level'.strip().lower()\nprint(w == w[::-1])",
+  "code": "word = 'Level'.strip().lower()\nprint(word == word[::-1])",
   "options": [
    "TypeError",
    "None",
@@ -1650,7 +1650,7 @@
   }
  },
  {
-  "id": "seeden-41d235078ca1",
+  "id": "seeden-df4bfb8ba483",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1660,7 +1660,7 @@
   ],
   "title": "Palindrome",
   "question": "What does this code print?",
-  "code": "w = 'Kayak!'.strip().lower()\nprint(w == w[::-1])",
+  "code": "word = 'Kayak!'.strip().lower()\nprint(word == word[::-1])",
   "options": [
    "True",
    "None",
@@ -1683,7 +1683,7 @@
   }
  },
  {
-  "id": "seeden-d24ea8666eb2",
+  "id": "seeden-8766e47bc66a",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1693,7 +1693,7 @@
   ],
   "title": "Palindrome",
   "question": "What does this code print?",
-  "code": "w = 'abba '.strip().lower()\nprint(w == w[::-1])",
+  "code": "word = 'abba '.strip().lower()\nprint(word == word[::-1])",
   "options": [
    "None",
    "True",
@@ -1716,7 +1716,7 @@
   }
  },
  {
-  "id": "seeden-dab5ac9bc759",
+  "id": "seeden-7c169a604115",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1726,7 +1726,7 @@
   ],
   "title": "lambda",
   "question": "What does this code print?",
-  "code": "f = lambda s: s.strip().upper()\nprint(f('  ok '))",
+  "code": "clean = lambda text: text.strip().upper()\nprint(clean('  ok '))",
   "options": [
    "ok",
    "TypeError",
@@ -1734,12 +1734,12 @@
    "OK"
   ],
   "answer_index": 3,
-  "explanation": "lambda is a small machine: s goes in, the cleaned uppercase version comes out. TS: s => s.trim().toUpperCase()",
+  "explanation": "lambda is a small machine: text goes in, the cleaned uppercase version comes out. TS: text => text.trim().toUpperCase()",
   "tries": 0,
   "tr": {
    "title": "lambda",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "lambda kucuk bir makine: s gelir, temizlenmis buyuk harfli hali cikar. TS: s => s.trim().toUpperCase()",
+   "explanation": "lambda kucuk bir makine: text gelir, temizlenmis buyuk harfli hali cikar. TS: text => text.trim().toUpperCase()",
    "options": [
     "ok",
     "TypeError",
@@ -1781,7 +1781,7 @@
   }
  },
  {
-  "id": "seeden-28dcfc4f912e",
+  "id": "seeden-94cb980fc61d",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1790,7 +1790,7 @@
   ],
   "title": "count",
   "question": "What does this code print?",
-  "code": "r = 'FAIL,PASS,FAIL,PASS,FAIL'\nprint(r.split(',').count('FAIL'))",
+  "code": "results = 'FAIL,PASS,FAIL,PASS,FAIL'\nprint(results.split(',').count('FAIL'))",
   "options": [
    "1",
    "2",
@@ -1813,7 +1813,7 @@
   }
  },
  {
-  "id": "seeden-61e798b53ccc",
+  "id": "seeden-027b5bc6c719",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1822,7 +1822,7 @@
   ],
   "title": "count",
   "question": "What does this code print?",
-  "code": "r = 'a,b,a'\nprint(r.split(',').count('a'))",
+  "code": "results = 'a,b,a'\nprint(results.split(',').count('a'))",
   "options": [
    "1",
    "0",
@@ -1845,7 +1845,7 @@
   }
  },
  {
-  "id": "seeden-e5215d044997",
+  "id": "seeden-854872aa9a74",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1854,7 +1854,7 @@
   ],
   "title": "count",
   "question": "What does this code print?",
-  "code": "r = 'x'\nprint(r.split(',').count('x'))",
+  "code": "results = 'x'\nprint(results.split(',').count('x'))",
   "options": [
    "1",
    "3",
@@ -1973,7 +1973,7 @@
   }
  },
  {
-  "id": "seeden-d792201d91d3",
+  "id": "seeden-1f159bd6d9f8",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -1982,7 +1982,7 @@
   ],
   "title": "Nested loop",
   "question": "What does this code print?",
-  "code": "count = 0\nfor i in range(2):\n    for j in range(3):\n        count += 1\nprint(count)",
+  "code": "count = 0\nfor row in range(2):\n    for column in range(3):\n        count += 1\nprint(count)",
   "options": [
    "7",
    "6",
@@ -1990,12 +1990,12 @@
    "3"
   ],
   "answer_index": 1,
-  "explanation": "Each turn of the outer loop runs the inner loop from start to end: a * b turns in total.",
+  "explanation": "Each turn of the outer loop runs the inner loop from start to end: rows * columns turns in total.",
   "tries": 0,
   "tr": {
    "title": "Ic ice dongu",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam satir * sutun tur.",
    "options": [
     "7",
     "6",
@@ -2005,7 +2005,7 @@
   }
  },
  {
-  "id": "seeden-17ce8e656e41",
+  "id": "seeden-1288004fd9b1",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2014,7 +2014,7 @@
   ],
   "title": "Nested loop",
   "question": "What does this code print?",
-  "code": "count = 0\nfor i in range(3):\n    for j in range(3):\n        count += 1\nprint(count)",
+  "code": "count = 0\nfor row in range(3):\n    for column in range(3):\n        count += 1\nprint(count)",
   "options": [
    "10",
    "3",
@@ -2022,12 +2022,12 @@
    "6"
   ],
   "answer_index": 2,
-  "explanation": "Each turn of the outer loop runs the inner loop from start to end: a * b turns in total.",
+  "explanation": "Each turn of the outer loop runs the inner loop from start to end: rows * columns turns in total.",
   "tries": 0,
   "tr": {
    "title": "Ic ice dongu",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam satir * sutun tur.",
    "options": [
     "10",
     "3",
@@ -2037,7 +2037,7 @@
   }
  },
  {
-  "id": "seeden-6bc24bfe9100",
+  "id": "seeden-534bb6f01847",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2046,7 +2046,7 @@
   ],
   "title": "Nested loop",
   "question": "What does this code print?",
-  "code": "count = 0\nfor i in range(1):\n    for j in range(4):\n        count += 1\nprint(count)",
+  "code": "count = 0\nfor row in range(1):\n    for column in range(4):\n        count += 1\nprint(count)",
   "options": [
    "None",
    "4",
@@ -2054,12 +2054,12 @@
    "Error"
   ],
   "answer_index": 1,
-  "explanation": "Each turn of the outer loop runs the inner loop from start to end: a * b turns in total.",
+  "explanation": "Each turn of the outer loop runs the inner loop from start to end: rows * columns turns in total.",
   "tries": 0,
   "tr": {
    "title": "Ic ice dongu",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam a * b tur.",
+   "explanation": "Dis dongu her donusunde ic dongu bastan sona doner: toplam satir * sutun tur.",
    "options": [
     "None",
     "4",
@@ -2069,7 +2069,7 @@
   }
  },
  {
-  "id": "seeden-d38d6e9782c1",
+  "id": "seeden-603e9ae2427d",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2078,7 +2078,7 @@
   ],
   "title": "Escape characters",
   "question": "What does this code print?",
-  "code": "s = 'ERROR\\tdisk\\nINFO\\tok'\nprint(len(s.split()))",
+  "code": "log = 'ERROR\\tdisk\\nINFO\\tok'\nprint(len(log.split()))",
   "options": [
    "2",
    "1",
@@ -2101,7 +2101,7 @@
   }
  },
  {
-  "id": "seeden-f1816b2bf7f0",
+  "id": "seeden-da23570d00b0",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2110,7 +2110,7 @@
   ],
   "title": "Escape characters",
   "question": "What does this code print?",
-  "code": "s = 'a\\tb'\nprint(len(s.split()))",
+  "code": "log = 'a\\tb'\nprint(len(log.split()))",
   "options": [
    "4",
    "2",
@@ -2133,7 +2133,7 @@
   }
  },
  {
-  "id": "seeden-f9f202480ed3",
+  "id": "seeden-867d9a456609",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2142,7 +2142,7 @@
   ],
   "title": "Escape characters",
   "question": "What does this code print?",
-  "code": "s = 'x\\ny\\nz'\nprint(len(s.split()))",
+  "code": "log = 'x\\ny\\nz'\nprint(len(log.split()))",
   "options": [
    "1",
    "3",
@@ -2165,7 +2165,7 @@
   }
  },
  {
-  "id": "seeden-1da7d28dfcae",
+  "id": "seeden-3eaf62edb147",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2173,7 +2173,7 @@
   ],
   "title": "title / capitalize",
   "question": "What does this code print?",
-  "code": "s = 'device offline'\nprint(s.title(), s.capitalize())",
+  "code": "job = 'device offline'\nprint(job.title(), job.capitalize())",
   "options": [
    "Device Offline Device offline",
    "Device offline Device Offline",
@@ -2196,7 +2196,7 @@
   }
  },
  {
-  "id": "seeden-80502545c4d9",
+  "id": "seeden-5143cf6d97dd",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2204,7 +2204,7 @@
   ],
   "title": "title / capitalize",
   "question": "What does this code print?",
-  "code": "s = 'SMOKE test'\nprint(s.title(), s.capitalize())",
+  "code": "job = 'SMOKE test'\nprint(job.title(), job.capitalize())",
   "options": [
    "SMOKE TEST SMOKE test",
    "Smoke Test Smoke test",
@@ -2227,7 +2227,7 @@
   }
  },
  {
-  "id": "seeden-e524a5d075c5",
+  "id": "seeden-12dae8570bd4",
   "qtype": "mcq",
   "lang": "python",
   "topics": [
@@ -2235,7 +2235,7 @@
   ],
   "title": "title / capitalize",
   "question": "What does this code print?",
-  "code": "s = 'nightly'\nprint(s.title(), s.capitalize())",
+  "code": "job = 'nightly'\nprint(job.title(), job.capitalize())",
   "options": [
    "NIGHTLY nightly",
    "Nightly Nightly",
@@ -2258,7 +2258,7 @@
   }
  },
  {
-  "id": "seeden-1458aad44d86",
+  "id": "seeden-b459d825fb3b",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2267,7 +2267,7 @@
   ],
   "title": "map",
   "question": "What does this code print?",
-  "code": "const a: string[] = [\" A \", \"b\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "code": "const ids: string[] = [\" A \", \"b\"];\nconsole.log(ids.map(id => id.trim().toLowerCase()).join(','));",
   "options": [
    " a ,b",
    "undefined",
@@ -2290,7 +2290,7 @@
   }
  },
  {
-  "id": "seeden-a4e29862dd43",
+  "id": "seeden-ae80c1583845",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2299,7 +2299,7 @@
   ],
   "title": "map",
   "question": "What does this code print?",
-  "code": "const a: string[] = [\"Tablet \", \" PHONE\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "code": "const ids: string[] = [\"Tablet \", \" PHONE\"];\nconsole.log(ids.map(id => id.trim().toLowerCase()).join(','));",
   "options": [
    "tablet , phone",
    "undefined",
@@ -2322,7 +2322,7 @@
   }
  },
  {
-  "id": "seeden-b53284812891",
+  "id": "seeden-d9fcbf1d717e",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2331,7 +2331,7 @@
   ],
   "title": "map",
   "question": "What does this code print?",
-  "code": "const a: string[] = [\"x\"];\nconsole.log(a.map(x => x.trim().toLowerCase()).join(','));",
+  "code": "const ids: string[] = [\"x\"];\nconsole.log(ids.map(id => id.trim().toLowerCase()).join(','));",
   "options": [
    "undefined",
    "x",
@@ -2354,7 +2354,7 @@
   }
  },
  {
-  "id": "seeden-3f366a74be9e",
+  "id": "seeden-2860a9605ee9",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2363,7 +2363,7 @@
   ],
   "title": "Record counter",
   "question": "What does this code print?",
-  "code": "const d: Record<string, number> = {};\nfor (const s of [\"a\", \"b\", \"a\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['a']);",
+  "code": "const counts: Record<string, number> = {};\nfor (const state of [\"a\", \"b\", \"a\"]) {\n  counts[state] = (counts[state] ?? 0) + 1;\n}\nconsole.log(counts['a']);",
   "options": [
    "undefined",
    "3",
@@ -2386,7 +2386,7 @@
   }
  },
  {
-  "id": "seeden-2c47ece268fc",
+  "id": "seeden-b54e20dd48e4",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2395,7 +2395,7 @@
   ],
   "title": "Record counter",
   "question": "What does this code print?",
-  "code": "const d: Record<string, number> = {};\nfor (const s of [\"cam\", \"cam\", \"cam\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['cam']);",
+  "code": "const counts: Record<string, number> = {};\nfor (const state of [\"cam\", \"cam\", \"cam\"]) {\n  counts[state] = (counts[state] ?? 0) + 1;\n}\nconsole.log(counts['cam']);",
   "options": [
    "undefined",
    "1",
@@ -2418,7 +2418,7 @@
   }
  },
  {
-  "id": "seeden-5423111d20d3",
+  "id": "seeden-ed6e83b9d7ab",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2427,7 +2427,7 @@
   ],
   "title": "Record counter",
   "question": "What does this code print?",
-  "code": "const d: Record<string, number> = {};\nfor (const s of [\"x\", \"y\"]) {\n  d[s] = (d[s] ?? 0) + 1;\n}\nconsole.log(d['x']);",
+  "code": "const counts: Record<string, number> = {};\nfor (const state of [\"x\", \"y\"]) {\n  counts[state] = (counts[state] ?? 0) + 1;\n}\nconsole.log(counts['x']);",
   "options": [
    "1",
    "2",
@@ -2450,7 +2450,7 @@
   }
  },
  {
-  "id": "seeden-1a0f0cfff71b",
+  "id": "seeden-da7752ea7f10",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2459,7 +2459,7 @@
   ],
   "title": "map + Number",
   "question": "What does this code print?",
-  "code": "const lines: string[] = [\"tablet-1,55\", \"phone-1,12\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "code": "const lines: string[] = [\"tablet-1,55\", \"phone-1,12\"];\nconst values = lines.map(line => Number(line.split(',')[1]));\nconsole.log(values.length, values[0] + 1);",
   "options": [
    "2 551",
    "undefined",
@@ -2482,7 +2482,7 @@
   }
  },
  {
-  "id": "seeden-e06538e98814",
+  "id": "seeden-bc085afa7866",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2491,7 +2491,7 @@
   ],
   "title": "map + Number",
   "question": "What does this code print?",
-  "code": "const lines: string[] = [\"a,1\", \"b,2\", \"c,3\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "code": "const lines: string[] = [\"a,1\", \"b,2\", \"c,3\"];\nconst values = lines.map(line => Number(line.split(',')[1]));\nconsole.log(values.length, values[0] + 1);",
   "options": [
    "1 2",
    "3 11",
@@ -2514,7 +2514,7 @@
   }
  },
  {
-  "id": "seeden-2bcf1cec9c46",
+  "id": "seeden-00dc5c989fcb",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2523,7 +2523,7 @@
   ],
   "title": "map + Number",
   "question": "What does this code print?",
-  "code": "const lines: string[] = [\"job,300\"];\nconst v = lines.map(l => Number(l.split(',')[1]));\nconsole.log(v.length, v[0] + 1);",
+  "code": "const lines: string[] = [\"job,300\"];\nconst values = lines.map(line => Number(line.split(',')[1]));\nconsole.log(values.length, values[0] + 1);",
   "options": [
    "undefined",
    "1 301",
@@ -2639,7 +2639,7 @@
   }
  },
  {
-  "id": "seeden-1c0ef3f18303",
+  "id": "seeden-8fe405eae138",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2648,7 +2648,7 @@
   ],
   "title": "String methods",
   "question": "What does this code print?",
-  "code": "const s = 'ERROR db down';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "code": "const line = 'ERROR db down';\nconsole.log(line.toUpperCase().startsWith('ERROR'), line.split(' ').length);",
   "options": [
    "false 3",
    "true 3",
@@ -2671,7 +2671,7 @@
   }
  },
  {
-  "id": "seeden-e94610a657a5",
+  "id": "seeden-039438c51f44",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2680,7 +2680,7 @@
   ],
   "title": "String methods",
   "question": "What does this code print?",
-  "code": "const s = 'info ok';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "code": "const line = 'info ok';\nconsole.log(line.toUpperCase().startsWith('ERROR'), line.split(' ').length);",
   "options": [
    "false 3",
    "true 3",
@@ -2703,7 +2703,7 @@
   }
  },
  {
-  "id": "seeden-01613d752ad6",
+  "id": "seeden-3174f30db6fa",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2712,7 +2712,7 @@
   ],
   "title": "String methods",
   "question": "What does this code print?",
-  "code": "const s = 'WARN  low';\nconsole.log(s.toUpperCase().startsWith('ERROR'), s.split(' ').length);",
+  "code": "const line = 'WARN  low';\nconsole.log(line.toUpperCase().startsWith('ERROR'), line.split(' ').length);",
   "options": [
    "true 2",
    "true 3",
@@ -2735,7 +2735,7 @@
   }
  },
  {
-  "id": "seeden-fe28cc45772d",
+  "id": "seeden-9022f6ac1272",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2744,7 +2744,7 @@
   ],
   "title": "String or number?",
   "question": "What does this code print?",
-  "code": "const a = '55';\nconsole.log(a + 1, Number(a) + 1);",
+  "code": "const battery = '55';\nconsole.log(battery + 1, Number(battery) + 1);",
   "options": [
    "551 551",
    "551 56",
@@ -2767,7 +2767,7 @@
   }
  },
  {
-  "id": "seeden-fd87c6676495",
+  "id": "seeden-c0a2ddd5b669",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2776,7 +2776,7 @@
   ],
   "title": "String or number?",
   "question": "What does this code print?",
-  "code": "const a = '7';\nconsole.log(a + 3, Number(a) + 3);",
+  "code": "const battery = '7';\nconsole.log(battery + 3, Number(battery) + 3);",
   "options": [
    "10 73",
    "73 73",
@@ -2799,7 +2799,7 @@
   }
  },
  {
-  "id": "seeden-5f444b7fdcd8",
+  "id": "seeden-93badc24bd95",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2808,7 +2808,7 @@
   ],
   "title": "String or number?",
   "question": "What does this code print?",
-  "code": "const a = '10';\nconsole.log(a + 10, Number(a) + 10);",
+  "code": "const battery = '10';\nconsole.log(battery + 10, Number(battery) + 10);",
   "options": [
    "1010 1010",
    "20 20",
@@ -2831,7 +2831,7 @@
   }
  },
  {
-  "id": "seeden-5ec40c12c699",
+  "id": "seeden-398f9e228247",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2840,7 +2840,7 @@
   ],
   "title": "join",
   "question": "What does this code print?",
-  "code": "const xs: string[] = [\"t1\", \"t2\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(' - '));",
+  "code": "const jobs: string[] = [\"t1\", \"t2\"];\nconsole.log(jobs.map(job => job.toUpperCase()).join(' - '));",
   "options": [
    "t1 - t2",
    "undefined",
@@ -2863,7 +2863,7 @@
   }
  },
  {
-  "id": "seeden-4ccb62305687",
+  "id": "seeden-7d834422d1d4",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2872,7 +2872,7 @@
   ],
   "title": "join",
   "question": "What does this code print?",
-  "code": "const xs: string[] = [\"a\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(','));",
+  "code": "const jobs: string[] = [\"a\"];\nconsole.log(jobs.map(job => job.toUpperCase()).join(','));",
   "options": [
    "a",
    "undefined",
@@ -2895,7 +2895,7 @@
   }
  },
  {
-  "id": "seeden-b67f165d166e",
+  "id": "seeden-c005e1dd468e",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2904,7 +2904,7 @@
   ],
   "title": "join",
   "question": "What does this code print?",
-  "code": "const xs: string[] = [\"x\", \"y\", \"z\"];\nconsole.log(xs.map(x => x.toUpperCase()).join(''));",
+  "code": "const jobs: string[] = [\"x\", \"y\", \"z\"];\nconsole.log(jobs.map(job => job.toUpperCase()).join(''));",
   "options": [
    "X,Y,Z",
    "XYZ",
@@ -2927,7 +2927,7 @@
   }
  },
  {
-  "id": "seeden-6055fa726b1e",
+  "id": "seeden-c47d685fc755",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2935,7 +2935,7 @@
   ],
   "title": "replace (TS)",
   "question": "What does this code print?",
-  "code": "const s = 'a-b-c';\nconsole.log(s.replace('-', '+'));",
+  "code": "const text = 'a-b-c';\nconsole.log(text.replace('-', '+'));",
   "options": [
    "a-b-c",
    "+",
@@ -2958,7 +2958,7 @@
   }
  },
  {
-  "id": "seeden-c6ae7eef3a5c",
+  "id": "seeden-92581a9b5fbd",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2966,7 +2966,7 @@
   ],
   "title": "replace (TS)",
   "question": "What does this code print?",
-  "code": "const s = 'ERR ERR';\nconsole.log(s.replace('ERR', 'OK'));",
+  "code": "const text = 'ERR ERR';\nconsole.log(text.replace('ERR', 'OK'));",
   "options": [
    "ERR ERR",
    "OK ERR",
@@ -2989,7 +2989,7 @@
   }
  },
  {
-  "id": "seeden-b27c056b7365",
+  "id": "seeden-e4e498be601f",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -2997,7 +2997,7 @@
   ],
   "title": "replace (TS)",
   "question": "What does this code print?",
-  "code": "const s = 'x.y.z';\nconsole.log(s.replace('.', '/'));",
+  "code": "const text = 'x.y.z';\nconsole.log(text.replace('.', '/'));",
   "options": [
    "x/y.z",
    "/",
@@ -3020,7 +3020,7 @@
   }
  },
  {
-  "id": "seeden-fa0c5bc5dfe7",
+  "id": "seeden-ab6de0bc61f7",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3029,7 +3029,7 @@
   ],
   "title": "for...of sum",
   "question": "What does this code print?",
-  "code": "let total = 0;\nfor (const x of [3, 9, 4]) {\n  total += x;\n}\nconsole.log(total);",
+  "code": "let total = 0;\nfor (const value of [3, 9, 4]) {\n  total += value;\n}\nconsole.log(total);",
   "options": [
    "0",
    "394",
@@ -3052,7 +3052,7 @@
   }
  },
  {
-  "id": "seeden-5453e1097b31",
+  "id": "seeden-0b74a2dd569d",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3061,7 +3061,7 @@
   ],
   "title": "for...of sum",
   "question": "What does this code print?",
-  "code": "let total = 0;\nfor (const x of [10]) {\n  total += x;\n}\nconsole.log(total);",
+  "code": "let total = 0;\nfor (const value of [10]) {\n  total += value;\n}\nconsole.log(total);",
   "options": [
    "10",
    "1",
@@ -3084,7 +3084,7 @@
   }
  },
  {
-  "id": "seeden-b6c27e7451a8",
+  "id": "seeden-0d431e2b46d4",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3093,7 +3093,7 @@
   ],
   "title": "for...of sum",
   "question": "What does this code print?",
-  "code": "let total = 0;\nfor (const x of [5, 5, 1]) {\n  total += x;\n}\nconsole.log(total);",
+  "code": "let total = 0;\nfor (const value of [5, 5, 1]) {\n  total += value;\n}\nconsole.log(total);",
   "options": [
    "551",
    "11",
@@ -3116,7 +3116,7 @@
   }
  },
  {
-  "id": "seeden-d6af9ffe55db",
+  "id": "seeden-f4d1c7eef812",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3125,7 +3125,7 @@
   ],
   "title": "Grouping",
   "question": "What does this code print?",
-  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"cam,a\", \"tab,b\", \"cam,c\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['cam'].length);",
+  "code": "const groups: Record<string, string[]> = {};\nfor (const line of [\"cam,a\", \"tab,b\", \"cam,c\"]) {\n  const parts = line.split(',');\n  if (!(parts[0] in groups)) {\n    groups[parts[0]] = [];\n  }\n  groups[parts[0]].push(parts[1]);\n}\nconsole.log(groups['cam'].length);",
   "options": [
    "3",
    "undefined",
@@ -3133,12 +3133,12 @@
    "2"
   ],
   "answer_index": 3,
-  "explanation": "Grouping: if the key is missing, open an empty array (!(k in g)), then push. Each key gets its own list.",
+  "explanation": "Grouping: if the key is missing, open an empty array (!(key in groups)), then push. Each key gets its own list.",
   "tries": 0,
   "tr": {
    "title": "Gruplama",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(key in groups)), sonra push. Her anahtarin kendi listesi olur.",
    "options": [
     "3",
     "undefined",
@@ -3148,7 +3148,7 @@
   }
  },
  {
-  "id": "seeden-08ff1ad499d8",
+  "id": "seeden-d9b98c7c2fb9",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3157,7 +3157,7 @@
   ],
   "title": "Grouping",
   "question": "What does this code print?",
-  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"x,1\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['x'].length);",
+  "code": "const groups: Record<string, string[]> = {};\nfor (const line of [\"x,1\"]) {\n  const parts = line.split(',');\n  if (!(parts[0] in groups)) {\n    groups[parts[0]] = [];\n  }\n  groups[parts[0]].push(parts[1]);\n}\nconsole.log(groups['x'].length);",
   "options": [
    "2",
    "3",
@@ -3165,12 +3165,12 @@
    "1"
   ],
   "answer_index": 3,
-  "explanation": "Grouping: if the key is missing, open an empty array (!(k in g)), then push. Each key gets its own list.",
+  "explanation": "Grouping: if the key is missing, open an empty array (!(key in groups)), then push. Each key gets its own list.",
   "tries": 0,
   "tr": {
    "title": "Gruplama",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(key in groups)), sonra push. Her anahtarin kendi listesi olur.",
    "options": [
     "2",
     "3",
@@ -3180,7 +3180,7 @@
   }
  },
  {
-  "id": "seeden-3be42041ed59",
+  "id": "seeden-2d26a0388d67",
   "qtype": "mcq",
   "lang": "ts",
   "topics": [
@@ -3189,7 +3189,7 @@
   ],
   "title": "Grouping",
   "question": "What does this code print?",
-  "code": "const g: Record<string, string[]> = {};\nfor (const l of [\"p,1\", \"p,2\", \"p,3\"]) {\n  const [k, v] = l.split(',');\n  if (!(k in g)) g[k] = [];\n  g[k].push(v);\n}\nconsole.log(g['p'].length);",
+  "code": "const groups: Record<string, string[]> = {};\nfor (const line of [\"p,1\", \"p,2\", \"p,3\"]) {\n  const parts = line.split(',');\n  if (!(parts[0] in groups)) {\n    groups[parts[0]] = [];\n  }\n  groups[parts[0]].push(parts[1]);\n}\nconsole.log(groups['p'].length);",
   "options": [
    "2",
    "3",
@@ -3197,12 +3197,12 @@
    "1"
   ],
   "answer_index": 1,
-  "explanation": "Grouping: if the key is missing, open an empty array (!(k in g)), then push. Each key gets its own list.",
+  "explanation": "Grouping: if the key is missing, open an empty array (!(key in groups)), then push. Each key gets its own list.",
   "tries": 0,
   "tr": {
    "title": "Gruplama",
    "question": "Bu kod ne yazdirir?",
-   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(k in g)), sonra push. Her anahtarin kendi listesi olur.",
+   "explanation": "Gruplama: anahtar yoksa bos dizi ac (!(key in groups)), sonra push. Her anahtarin kendi listesi olur.",
    "options": [
     "2",
     "3",
@@ -3807,7 +3807,7 @@
   }
  },
  {
-  "id": "seeden-19af66f8ea5b",
+  "id": "seeden-bf2a71294b51",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -3822,8 +3822,8 @@
    "Return: order is kept, empty -> []"
   ],
   "function_name": "offline_ids",
-  "solution": "def offline_ids(lines):\n    return [l.split(',')[0].strip() for l in lines if l.split(',')[1].strip() == 'offline']",
-  "template": "def offline_ids(lines):\n    return [l.split(',')[___].strip() for l in lines if l.split(',')[1].strip() == '___']",
+  "solution": "def offline_ids(lines):\n    return [line.split(',')[0].strip() for line in lines if line.split(',')[1].strip() == 'offline']",
+  "template": "def offline_ids(lines):\n    return [line.split(',')[___].strip() for line in lines if line.split(',')[1].strip() == '___']",
   "signature": "def offline_ids(lines):",
   "tests": [
    {
@@ -3877,7 +3877,7 @@
   }
  },
  {
-  "id": "seeden-b49a07c6b4be",
+  "id": "seeden-a30da41399e8",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -3892,8 +3892,8 @@
    "Return: order is kept, empty -> []"
   ],
   "function_name": "offline_ids",
-  "solution": "def offline_ids(lines):\n    return [l.split(',')[0].strip() for l in lines if l.split(',')[1].strip() == 'offline']",
-  "template": "def offline_ids(lines):\n    return [l.split(',')[___].strip() for l in lines if l.split(',')[1].strip() == '___']",
+  "solution": "def offline_ids(lines):\n    return [line.split(',')[0].strip() for line in lines if line.split(',')[1].strip() == 'offline']",
+  "template": "def offline_ids(lines):\n    return [line.split(',')[___].strip() for line in lines if line.split(',')[1].strip() == '___']",
   "signature": "def offline_ids(lines):",
   "tests": [
    {
@@ -3947,7 +3947,7 @@
   }
  },
  {
-  "id": "seeden-1706203afdad",
+  "id": "seeden-da1c5e428937",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -3962,8 +3962,8 @@
    "Return: empty -> ''"
   ],
   "function_name": "slowest_name",
-  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) > best:\n            best = int(p[1])\n            name = p[0]\n    return name",
-  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) ___ best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for line in lines:\n        parts = line.split(',')\n        if int(parts[1]) > best:\n            best = int(parts[1])\n            name = parts[0]\n    return name",
+  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for line in lines:\n        parts = line.split(',')\n        if int(parts[1]) ___ best:\n            best = int(parts[1])\n            name = parts[0]\n    return name",
   "signature": "def slowest_name(lines):",
   "tests": [
    {
@@ -4013,7 +4013,7 @@
   }
  },
  {
-  "id": "seeden-8ada39f9abb9",
+  "id": "seeden-db7a4e96aa38",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4028,8 +4028,8 @@
    "Return: empty -> ''"
   ],
   "function_name": "slowest_name",
-  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) > best:\n            best = int(p[1])\n            name = p[0]\n    return name",
-  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for l in lines:\n        p = l.split(',')\n        if int(p[1]) ___ best:\n            best = int(p[1])\n            name = p[0]\n    return name",
+  "solution": "def slowest_name(lines):\n    best = -1\n    name = ''\n    for line in lines:\n        parts = line.split(',')\n        if int(parts[1]) > best:\n            best = int(parts[1])\n            name = parts[0]\n    return name",
+  "template": "def slowest_name(lines):\n    best = ___\n    name = ''\n    for line in lines:\n        parts = line.split(',')\n        if int(parts[1]) ___ best:\n            best = int(parts[1])\n            name = parts[0]\n    return name",
   "signature": "def slowest_name(lines):",
   "tests": [
    {
@@ -4079,7 +4079,7 @@
   }
  },
  {
-  "id": "seeden-b61ecf08245e",
+  "id": "seeden-7a5776d06438",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4094,8 +4094,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "group_by_device",
-  "solution": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev not in g:\n            g[dev] = []\n        g[dev].append(err)\n    return g",
-  "template": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev ___ g:\n            g[dev] = []\n        g[dev].___(err)\n    return g",
+  "solution": "def group_by_device(lines):\n    groups = {}\n    for line in lines:\n        dev, err = line.split(',')\n        if dev not in groups:\n            groups[dev] = []\n        groups[dev].append(err)\n    return groups",
+  "template": "def group_by_device(lines):\n    groups = {}\n    for line in lines:\n        dev, err = line.split(',')\n        if dev ___ groups:\n            groups[dev] = []\n        groups[dev].___(err)\n    return groups",
   "signature": "def group_by_device(lines):",
   "tests": [
    {
@@ -4148,7 +4148,7 @@
   }
  },
  {
-  "id": "seeden-f81903d370af",
+  "id": "seeden-7419b8c673ed",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4163,8 +4163,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "group_by_device",
-  "solution": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev not in g:\n            g[dev] = []\n        g[dev].append(err)\n    return g",
-  "template": "def group_by_device(lines):\n    g = {}\n    for l in lines:\n        dev, err = l.split(',')\n        if dev ___ g:\n            g[dev] = []\n        g[dev].___(err)\n    return g",
+  "solution": "def group_by_device(lines):\n    groups = {}\n    for line in lines:\n        dev, err = line.split(',')\n        if dev not in groups:\n            groups[dev] = []\n        groups[dev].append(err)\n    return groups",
+  "template": "def group_by_device(lines):\n    groups = {}\n    for line in lines:\n        dev, err = line.split(',')\n        if dev ___ groups:\n            groups[dev] = []\n        groups[dev].___(err)\n    return groups",
   "signature": "def group_by_device(lines):",
   "tests": [
    {
@@ -4217,7 +4217,7 @@
   }
  },
  {
-  "id": "seeden-248455888cd2",
+  "id": "seeden-b4cb4a782937",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4232,8 +4232,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "total_ms",
-  "solution": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, 0) + int(ms)\n    return d",
-  "template": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, ___) + ___(ms)\n    return d",
+  "solution": "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, 0) + int(ms)\n    return totals",
+  "template": "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, ___) + ___(ms)\n    return totals",
   "signature": "def total_ms(lines):",
   "tests": [
    {
@@ -4279,7 +4279,7 @@
   }
  },
  {
-  "id": "seeden-28e9b91c3a14",
+  "id": "seeden-8e42403277d9",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4294,8 +4294,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "total_ms",
-  "solution": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, 0) + int(ms)\n    return d",
-  "template": "def total_ms(lines):\n    d = {}\n    for l in lines:\n        job, ms = l.split(',')\n        d[job] = d.get(job, ___) + ___(ms)\n    return d",
+  "solution": "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, 0) + int(ms)\n    return totals",
+  "template": "def total_ms(lines):\n    totals = {}\n    for line in lines:\n        job, ms = line.split(',')\n        totals[job] = totals.get(job, ___) + ___(ms)\n    return totals",
   "signature": "def total_ms(lines):",
   "tests": [
    {
@@ -4341,7 +4341,7 @@
   }
  },
  {
-  "id": "seeden-03310c2c7b57",
+  "id": "seeden-ade4362f9786",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4356,8 +4356,8 @@
    "Return: -1 if none"
   ],
   "function_name": "first_low",
-  "solution": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return i\n    return -1",
-  "template": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return ___\n    return ___",
+  "solution": "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return index\n    return -1",
+  "template": "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return ___\n    return ___",
   "signature": "def first_low(lines):",
   "tests": [
    {
@@ -4407,7 +4407,7 @@
   }
  },
  {
-  "id": "seeden-f89038a4b391",
+  "id": "seeden-b538e3fbec8a",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4422,8 +4422,8 @@
    "Return: -1 if none"
   ],
   "function_name": "first_low",
-  "solution": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return i\n    return -1",
-  "template": "def first_low(lines):\n    for i in range(len(lines)):\n        if int(lines[i].split(',')[1]) < 20:\n            return ___\n    return ___",
+  "solution": "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return index\n    return -1",
+  "template": "def first_low(lines):\n    for index in range(len(lines)):\n        if int(lines[index].split(',')[1]) < 20:\n            return ___\n    return ___",
   "signature": "def first_low(lines):",
   "tests": [
    {
@@ -4473,7 +4473,7 @@
   }
  },
  {
-  "id": "seeden-93c29e67edf6",
+  "id": "seeden-23102cb45d20",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4488,8 +4488,8 @@
    "Return: empty list -> True"
   ],
   "function_name": "all_passed",
-  "solution": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return False\n    return True",
-  "template": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return ___\n    return ___",
+  "solution": "def all_passed(results):\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return False\n    return True",
+  "template": "def all_passed(results):\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return ___\n    return ___",
   "signature": "def all_passed(results):",
   "tests": [
    {
@@ -4538,7 +4538,7 @@
   }
  },
  {
-  "id": "seeden-9bdb31be19b9",
+  "id": "seeden-03f783fa3880",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4553,8 +4553,8 @@
    "Return: empty list -> True"
   ],
   "function_name": "all_passed",
-  "solution": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return False\n    return True",
-  "template": "def all_passed(results):\n    for r in results:\n        if r.strip().upper() != 'PASS':\n            return ___\n    return ___",
+  "solution": "def all_passed(results):\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return False\n    return True",
+  "template": "def all_passed(results):\n    for result in results:\n        if result.strip().upper() != 'PASS':\n            return ___\n    return ___",
   "signature": "def all_passed(results):",
   "tests": [
    {
@@ -4603,7 +4603,7 @@
   }
  },
  {
-  "id": "seeden-29e227ea53c7",
+  "id": "seeden-c566c8d1fca9",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4618,8 +4618,8 @@
    "Return: empty -> []"
   ],
   "function_name": "unique_ids",
-  "solution": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x not in seen:\n            seen.append(x)\n    return seen",
-  "template": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x ___ seen:\n            seen.___(x)\n    return seen",
+  "solution": "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id not in seen:\n            seen.append(device_id)\n    return seen",
+  "template": "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id ___ seen:\n            seen.___(device_id)\n    return seen",
   "signature": "def unique_ids(ids):",
   "tests": [
    {
@@ -4666,7 +4666,7 @@
   }
  },
  {
-  "id": "seeden-d23483847103",
+  "id": "seeden-8f759c1f4300",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4681,8 +4681,8 @@
    "Return: empty -> []"
   ],
   "function_name": "unique_ids",
-  "solution": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x not in seen:\n            seen.append(x)\n    return seen",
-  "template": "def unique_ids(ids):\n    seen = []\n    for x in ids:\n        x = x.strip()\n        if x ___ seen:\n            seen.___(x)\n    return seen",
+  "solution": "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id not in seen:\n            seen.append(device_id)\n    return seen",
+  "template": "def unique_ids(ids):\n    seen = []\n    for device_id in ids:\n        device_id = device_id.strip()\n        if device_id ___ seen:\n            seen.___(device_id)\n    return seen",
   "signature": "def unique_ids(ids):",
   "tests": [
    {
@@ -4729,7 +4729,7 @@
   }
  },
  {
-  "id": "seeden-ca611d98c299",
+  "id": "seeden-7012ef1bc399",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4744,9 +4744,9 @@
    "Return: empty string -> ''"
   ],
   "function_name": "clean_name",
-  "solution": "def clean_name(s):\n    return s.strip().replace('_', ' ').title()",
-  "template": "def clean_name(s):\n    return s.___().replace('_', ' ').___()",
-  "signature": "def clean_name(s):",
+  "solution": "def clean_name(name):\n    return name.strip().replace('_', ' ').title()",
+  "template": "def clean_name(name):\n    return name.___().replace('_', ' ').___()",
+  "signature": "def clean_name(name):",
   "tests": [
    {
     "args": [
@@ -4780,7 +4780,7 @@
   }
  },
  {
-  "id": "seeden-c50f8e237126",
+  "id": "seeden-e7baac626d26",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4795,9 +4795,9 @@
    "Return: empty string -> ''"
   ],
   "function_name": "clean_name",
-  "solution": "def clean_name(s):\n    return s.strip().replace('_', ' ').title()",
-  "template": "def clean_name(s):\n    return s.___().replace('_', ' ').___()",
-  "signature": "def clean_name(s):",
+  "solution": "def clean_name(name):\n    return name.strip().replace('_', ' ').title()",
+  "template": "def clean_name(name):\n    return name.___().replace('_', ' ').___()",
+  "signature": "def clean_name(name):",
   "tests": [
    {
     "args": [
@@ -4831,7 +4831,7 @@
   }
  },
  {
-  "id": "seeden-fcdbba88fc6b",
+  "id": "seeden-f18d1d554bf9",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -4846,8 +4846,8 @@
    "Return: empty -> []"
   ],
   "function_name": "error_codes",
-  "solution": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].startswith('5')]",
-  "template": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].___('5')]",
+  "solution": "def error_codes(lines):\n    return [line.split(',')[1] for line in lines if line.split(',')[1].startswith('5')]",
+  "template": "def error_codes(lines):\n    return [line.split(',')[1] for line in lines if line.split(',')[1].___('5')]",
   "signature": "def error_codes(lines):",
   "tests": [
    {
@@ -4891,7 +4891,7 @@
   }
  },
  {
-  "id": "seeden-7839728aac54",
+  "id": "seeden-365c6e1e1184",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4906,8 +4906,8 @@
    "Return: empty -> []"
   ],
   "function_name": "error_codes",
-  "solution": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].startswith('5')]",
-  "template": "def error_codes(lines):\n    return [l.split(',')[1] for l in lines if l.split(',')[1].___('5')]",
+  "solution": "def error_codes(lines):\n    return [line.split(',')[1] for line in lines if line.split(',')[1].startswith('5')]",
+  "template": "def error_codes(lines):\n    return [line.split(',')[1] for line in lines if line.split(',')[1].___('5')]",
   "signature": "def error_codes(lines):",
   "tests": [
    {
@@ -4951,7 +4951,7 @@
   }
  },
  {
-  "id": "seeden-62be44cd2576",
+  "id": "seeden-685bd07db8a8",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -4966,8 +4966,8 @@
    "Return: empty -> 0"
   ],
   "function_name": "avg_battery",
-  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(l.split(',')[1]) for l in lines]\n    return sum(vals) / len(vals)",
-  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(l.split(',')[1]) for l in lines]\n    return ___(vals) / len(vals)",
+  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(line.split(',')[1]) for line in lines]\n    return sum(vals) / len(vals)",
+  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(line.split(',')[1]) for line in lines]\n    return ___(vals) / len(vals)",
   "signature": "def avg_battery(lines):",
   "tests": [
    {
@@ -5007,7 +5007,7 @@
   }
  },
  {
-  "id": "seeden-e114a746506d",
+  "id": "seeden-6309f3713c0b",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -5022,8 +5022,8 @@
    "Return: empty -> 0"
   ],
   "function_name": "avg_battery",
-  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(l.split(',')[1]) for l in lines]\n    return sum(vals) / len(vals)",
-  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(l.split(',')[1]) for l in lines]\n    return ___(vals) / len(vals)",
+  "solution": "def avg_battery(lines):\n    if len(lines) == 0:\n        return 0\n    vals = [int(line.split(',')[1]) for line in lines]\n    return sum(vals) / len(vals)",
+  "template": "def avg_battery(lines):\n    if len(lines) == 0:\n        return ___\n    vals = [int(line.split(',')[1]) for line in lines]\n    return ___(vals) / len(vals)",
   "signature": "def avg_battery(lines):",
   "tests": [
    {
@@ -5063,7 +5063,7 @@
   }
  },
  {
-  "id": "seeden-8d1add83b41b",
+  "id": "seeden-40ad6ebaffe2",
   "qtype": "scratch",
   "lang": "python",
   "topics": [
@@ -5078,8 +5078,8 @@
    "Return: empty -> 'FAIL: 0'"
   ],
   "function_name": "fail_report",
-  "solution": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {n}'",
-  "template": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {___}'",
+  "solution": "def fail_report(lines):\n    count = 0\n    for line in lines:\n        if line.startswith('FAIL'):\n            count += 1\n    return f'FAIL: {count}'",
+  "template": "def fail_report(lines):\n    count = 0\n    for line in lines:\n        if line.startswith('FAIL'):\n            count += 1\n    return f'FAIL: {___}'",
   "signature": "def fail_report(lines):",
   "tests": [
    {
@@ -5108,7 +5108,7 @@
     "expected": "FAIL: 1"
    }
   ],
-  "explanation": "Counter + f-string. f'...{n}...' puts the variable inside the string.",
+  "explanation": "Counter + f-string. f'...{count}...' puts the variable inside the string.",
   "tries": 0,
   "tr": {
    "title": "Basarisiz rapor satiri",
@@ -5117,11 +5117,11 @@
     "Ara: 'FAIL' ile baslayan satir   ['FAIL a', 'PASS b'] -> 'FAIL: 1'",
     "Dondur: bos -> 'FAIL: 0'"
    ],
-   "explanation": "Sayac + f-string. f'...{n}...' degiskeni yazinin icine yerlestirir."
+   "explanation": "Sayac + f-string. f'...{count}...' degiskeni yazinin icine yerlestirir."
   }
  },
  {
-  "id": "seeden-570d1b75e7f0",
+  "id": "seeden-3592fe109c9d",
   "qtype": "fill",
   "lang": "python",
   "topics": [
@@ -5136,8 +5136,8 @@
    "Return: empty -> 'FAIL: 0'"
   ],
   "function_name": "fail_report",
-  "solution": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {n}'",
-  "template": "def fail_report(lines):\n    n = 0\n    for l in lines:\n        if l.startswith('FAIL'):\n            n += 1\n    return f'FAIL: {___}'",
+  "solution": "def fail_report(lines):\n    count = 0\n    for line in lines:\n        if line.startswith('FAIL'):\n            count += 1\n    return f'FAIL: {count}'",
+  "template": "def fail_report(lines):\n    count = 0\n    for line in lines:\n        if line.startswith('FAIL'):\n            count += 1\n    return f'FAIL: {___}'",
   "signature": "def fail_report(lines):",
   "tests": [
    {
@@ -5166,7 +5166,7 @@
     "expected": "FAIL: 2"
    }
   ],
-  "explanation": "Counter + f-string. f'...{n}...' puts the variable inside the string.",
+  "explanation": "Counter + f-string. f'...{count}...' puts the variable inside the string.",
   "tries": 0,
   "tr": {
    "title": "Basarisiz rapor satiri (2)",
@@ -5175,11 +5175,11 @@
     "Ara: 'FAIL' ile baslayan satir   ['FAIL a', 'PASS b'] -> 'FAIL: 1'",
     "Dondur: bos -> 'FAIL: 0'"
    ],
-   "explanation": "Sayac + f-string. f'...{n}...' degiskeni yazinin icine yerlestirir."
+   "explanation": "Sayac + f-string. f'...{count}...' degiskeni yazinin icine yerlestirir."
   }
  },
  {
-  "id": "seeden-2c9d15f160bf",
+  "id": "seeden-32da54d5b959",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5193,8 +5193,8 @@
    "Return: empty -> []"
   ],
   "function_name": "cleanIds",
-  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(x => x.trim().toUpperCase());\n}",
-  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(x => x.trim().___());\n}",
+  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(device_id => device_id.trim().toUpperCase());\n}",
+  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(device_id => device_id.trim().___());\n}",
   "signature": "function cleanIds(ids: string[]): string[] {",
   "tests": [
    {
@@ -5239,7 +5239,7 @@
   }
  },
  {
-  "id": "seeden-5b30926d843e",
+  "id": "seeden-e453d7782abd",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5253,8 +5253,8 @@
    "Return: empty -> []"
   ],
   "function_name": "cleanIds",
-  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(x => x.trim().toUpperCase());\n}",
-  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(x => x.trim().___());\n}",
+  "solution": "function cleanIds(ids: string[]): string[] {\n  return ids.map(device_id => device_id.trim().toUpperCase());\n}",
+  "template": "function cleanIds(ids: string[]): string[] {\n  return ids.___(device_id => device_id.trim().___());\n}",
   "signature": "function cleanIds(ids: string[]): string[] {",
   "tests": [
    {
@@ -5299,7 +5299,7 @@
   }
  },
  {
-  "id": "seeden-baf0a60bafb4",
+  "id": "seeden-12c4ec641054",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5314,8 +5314,8 @@
    "Return: empty -> []"
   ],
   "function_name": "jobNames",
-  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[0].trim());\n}",
-  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[___].___());\n}",
+  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(line => line.split(',')[0].trim());\n}",
+  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(line => line.split(',')[___].___());\n}",
   "signature": "function jobNames(lines: string[]): string[] {",
   "tests": [
    {
@@ -5360,7 +5360,7 @@
   }
  },
  {
-  "id": "seeden-29de1ed3afc6",
+  "id": "seeden-e122885b7b71",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5375,8 +5375,8 @@
    "Return: empty -> []"
   ],
   "function_name": "jobNames",
-  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[0].trim());\n}",
-  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(l => l.split(',')[___].___());\n}",
+  "solution": "function jobNames(lines: string[]): string[] {\n  return lines.map(line => line.split(',')[0].trim());\n}",
+  "template": "function jobNames(lines: string[]): string[] {\n  return lines.map(line => line.split(',')[___].___());\n}",
   "signature": "function jobNames(lines: string[]): string[] {",
   "tests": [
    {
@@ -5421,7 +5421,7 @@
   }
  },
  {
-  "id": "seeden-d9ac06f52a7f",
+  "id": "seeden-a016849523c1",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5435,8 +5435,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "countStates",
-  "solution": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s of states) {\n    d[s] = (d[s] ?? 0) + 1;\n  }\n  return d;\n}",
-  "template": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s ___ states) {\n    d[s] = (d[s] ?? ___) + 1;\n  }\n  return d;\n}",
+  "solution": "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}",
+  "template": "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state ___ states) {\n    counts[state] = (counts[state] ?? ___) + 1;\n  }\n  return counts;\n}",
   "signature": "function countStates(states: string[]): Record<string, number> {",
   "tests": [
    {
@@ -5482,7 +5482,7 @@
   }
  },
  {
-  "id": "seeden-2f72ad802aa6",
+  "id": "seeden-8e438db231d1",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5496,8 +5496,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "countStates",
-  "solution": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s of states) {\n    d[s] = (d[s] ?? 0) + 1;\n  }\n  return d;\n}",
-  "template": "function countStates(states: string[]): Record<string, number> {\n  const d: Record<string, number> = {};\n  for (const s ___ states) {\n    d[s] = (d[s] ?? ___) + 1;\n  }\n  return d;\n}",
+  "solution": "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state of states) {\n    counts[state] = (counts[state] ?? 0) + 1;\n  }\n  return counts;\n}",
+  "template": "function countStates(states: string[]): Record<string, number> {\n  const counts: Record<string, number> = {};\n  for (const state ___ states) {\n    counts[state] = (counts[state] ?? ___) + 1;\n  }\n  return counts;\n}",
   "signature": "function countStates(states: string[]): Record<string, number> {",
   "tests": [
    {
@@ -5543,7 +5543,7 @@
   }
  },
  {
-  "id": "seeden-a0750c6b2a1b",
+  "id": "seeden-0e81d5013df7",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5557,8 +5557,8 @@
    "Return: empty -> []"
   ],
   "function_name": "secs",
-  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(l => Number(l.split(',')[1]) / 1000);\n}",
-  "template": "function secs(lines: string[]): number[] {\n  return lines.map(l => ___(l.split(',')[1]) / 1000);\n}",
+  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 1000);\n}",
+  "template": "function secs(lines: string[]): number[] {\n  return lines.map(line => ___(line.split(',')[1]) / 1000);\n}",
   "signature": "function secs(lines: string[]): number[] {",
   "tests": [
    {
@@ -5603,7 +5603,7 @@
   }
  },
  {
-  "id": "seeden-521a326fcaf0",
+  "id": "seeden-33e7b35d1e0b",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5617,8 +5617,8 @@
    "Return: empty -> []"
   ],
   "function_name": "secs",
-  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(l => Number(l.split(',')[1]) / 1000);\n}",
-  "template": "function secs(lines: string[]): number[] {\n  return lines.map(l => ___(l.split(',')[1]) / 1000);\n}",
+  "solution": "function secs(lines: string[]): number[] {\n  return lines.map(line => Number(line.split(',')[1]) / 1000);\n}",
+  "template": "function secs(lines: string[]): number[] {\n  return lines.map(line => ___(line.split(',')[1]) / 1000);\n}",
   "signature": "function secs(lines: string[]): number[] {",
   "tests": [
    {
@@ -5663,7 +5663,7 @@
   }
  },
  {
-  "id": "seeden-e15f948ef266",
+  "id": "seeden-8ed777232158",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5677,8 +5677,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "groupErrors",
-  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] in g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].push(parts[1]);\n  }\n  return g;\n}",
-  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] ___ g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].___(parts[1]);\n  }\n  return g;\n}",
+  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const groups: Record<string, string[]> = {};\n  for (const line of lines) {\n    const parts = line.split(',');\n    if (!(parts[0] in groups)) {\n      groups[parts[0]] = [];\n    }\n    groups[parts[0]].push(parts[1]);\n  }\n  return groups;\n}",
+  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const groups: Record<string, string[]> = {};\n  for (const line of lines) {\n    const parts = line.split(',');\n    if (!(parts[0] ___ groups)) {\n      groups[parts[0]] = [];\n    }\n    groups[parts[0]].___(parts[1]);\n  }\n  return groups;\n}",
   "signature": "function groupErrors(lines: string[]): Record<string, string[]> {",
   "tests": [
    {
@@ -5718,7 +5718,7 @@
     }
    }
   ],
-  "explanation": "Grouping: if !(k in g), open an empty array, then push.",
+  "explanation": "Grouping: if !(key in groups), open an empty array, then push.",
   "tries": 0,
   "tr": {
    "title": "Hatalari grupla",
@@ -5727,11 +5727,11 @@
     "Grupla: ['cam,e1','cam,e2'] -> {cam: ['e1','e2']}",
     "Dondur: bos -> {}"
    ],
-   "explanation": "Gruplama: !(k in g) ise bos dizi ac, sonra push."
+   "explanation": "Gruplama: !(key in groups) ise bos dizi ac, sonra push."
   }
  },
  {
-  "id": "seeden-c6541c00503a",
+  "id": "seeden-a65307531976",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5745,8 +5745,8 @@
    "Return: empty -> {}"
   ],
   "function_name": "groupErrors",
-  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] in g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].push(parts[1]);\n  }\n  return g;\n}",
-  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const g: Record<string, string[]> = {};\n  for (const l of lines) {\n    const parts = l.split(',');\n    if (!(parts[0] ___ g)) {\n      g[parts[0]] = [];\n    }\n    g[parts[0]].___(parts[1]);\n  }\n  return g;\n}",
+  "solution": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const groups: Record<string, string[]> = {};\n  for (const line of lines) {\n    const parts = line.split(',');\n    if (!(parts[0] in groups)) {\n      groups[parts[0]] = [];\n    }\n    groups[parts[0]].push(parts[1]);\n  }\n  return groups;\n}",
+  "template": "function groupErrors(lines: string[]): Record<string, string[]> {\n  const groups: Record<string, string[]> = {};\n  for (const line of lines) {\n    const parts = line.split(',');\n    if (!(parts[0] ___ groups)) {\n      groups[parts[0]] = [];\n    }\n    groups[parts[0]].___(parts[1]);\n  }\n  return groups;\n}",
   "signature": "function groupErrors(lines: string[]): Record<string, string[]> {",
   "tests": [
    {
@@ -5786,7 +5786,7 @@
     }
    }
   ],
-  "explanation": "Grouping: if !(k in g), open an empty array, then push.",
+  "explanation": "Grouping: if !(key in groups), open an empty array, then push.",
   "tries": 0,
   "tr": {
    "title": "Hatalari grupla (2)",
@@ -5795,11 +5795,11 @@
     "Grupla: ['cam,e1','cam,e2'] -> {cam: ['e1','e2']}",
     "Dondur: bos -> {}"
    ],
-   "explanation": "Gruplama: !(k in g) ise bos dizi ac, sonra push."
+   "explanation": "Gruplama: !(key in groups) ise bos dizi ac, sonra push."
   }
  },
  {
-  "id": "seeden-621320ffc4f0",
+  "id": "seeden-eb2fd1f65161",
   "qtype": "scratch",
   "lang": "ts",
   "topics": [
@@ -5813,8 +5813,8 @@
    "Return: empty list -> false"
   ],
   "function_name": "hasDevice",
-  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).includes(target.toLowerCase());\n}",
-  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).___(target.toLowerCase());\n}",
+  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(device_id => device_id.toLowerCase()).includes(target.toLowerCase());\n}",
+  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(device_id => device_id.toLowerCase()).___(target.toLowerCase());\n}",
   "signature": "function hasDevice(ids: string[], target: string): boolean {",
   "tests": [
    {
@@ -5857,7 +5857,7 @@
   }
  },
  {
-  "id": "seeden-42d8caab9195",
+  "id": "seeden-57debfcd9880",
   "qtype": "fill",
   "lang": "ts",
   "topics": [
@@ -5871,8 +5871,8 @@
    "Return: empty list -> false"
   ],
   "function_name": "hasDevice",
-  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).includes(target.toLowerCase());\n}",
-  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(x => x.toLowerCase()).___(target.toLowerCase());\n}",
+  "solution": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(device_id => device_id.toLowerCase()).includes(target.toLowerCase());\n}",
+  "template": "function hasDevice(ids: string[], target: string): boolean {\n  return ids.map(device_id => device_id.toLowerCase()).___(target.toLowerCase());\n}",
   "signature": "function hasDevice(ids: string[], target: string): boolean {",
   "tests": [
    {

@@ -114,7 +114,9 @@ NOT_TAUGHT = ("Use only beginner tools: for loops, if/else statements, lists, di
               "functions, trim/toLowerCase/split). Do NOT use: dict.fromkeys, set, sorted/sort, enumerate, zip, Counter, "
               ".items(), map()/filter()/any()/all() in Python, while, break, try/except, classes, imports, dict "
               "comprehension, ternary (a if b else c / a ? b : c), JS filter/reduce/forEach/spread/template literals. "
-              "Code using these is rejected.")
+              "Code using these is rejected. "
+              "Every variable and parameter name must say what it holds (line, device, count, index, result): "
+              "NEVER one-letter names like l, s, k, v, d, i, x, n.")
 
 app = FastAPI(title="RyanAI Soru Makinesi")
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
@@ -338,12 +340,39 @@ def untaught(lang: str, code: str) -> Optional[str]:
     return None
 
 
+# Fikret's rule: no one-letter variable names (l, s, k, d, i...): they make code hard to read. Names must say what
+# they hold (line, device, count, index).
+_STRINGS = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)""")
+_SHORT = {
+    "python": [r"\bfor\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s+in\b", r"\blambda\s+([^:]*):",
+               r"^\s*([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?:[-+*/]?=)(?!=)", r"\bdef\s+\w+\s*\(([^)]*)\)"],
+    "ts": [r"\b(?:const|let|var)\s+\[?([A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*)\]?",
+           r"\(([A-Za-z_$][\w$]*(?:\s*:\s*[^,)]+)?(?:\s*,\s*[A-Za-z_$][\w$]*(?:\s*:\s*[^,)]+)?)*)\)\s*(?::\s*[^={]+)?(?:=>|\{)",
+           r"(?<![\w$.])([A-Za-z_$])\s*=>"],
+}
+
+
+def one_letter_name(lang: str, code: str) -> Optional[str]:
+    """Return a one-letter variable / parameter name used in the code, or None."""
+    text = _STRINGS.sub('""', code or "")
+    for pat in _SHORT.get(lang, []):
+        for m in re.finditer(pat, text, re.MULTILINE):
+            for part in m.group(1).split(","):
+                name = part.split(":")[0].split("=")[0].strip().lstrip("*")
+                if len(name) == 1 and name != "_" and (name.isalpha() or name == "$"):
+                    return name
+    return None
+
+
 def validate(q: Dict[str, Any], qtype: str, lang: str) -> Optional[str]:
     """Return None if the question is usable, else the reason it is not."""
     for field in ("code", "solution", "template"):
         bad = untaught(lang, str(q.get(field) or ""))
         if bad:
             return f"ogretilmemis arac kullandi: {bad}"
+        short = one_letter_name(lang, str(q.get(field) or ""))
+        if short:
+            return f"tek harfli degisken adi: {short}"
     if qtype == "mcq":
         opts = q.get("options")
         if not (isinstance(opts, list) and len(opts) == 4 and isinstance(q.get("answer_index"), int)
@@ -628,6 +657,10 @@ def load_seed() -> int:
         con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
                     (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], "en", json.dumps(q)))
     con.execute("DELETE FROM bank WHERE used = 0 AND qlang != 'en'")     # old Turkish questions: page is English now
+    for qid, lang, data in con.execute("SELECT id, lang, data FROM bank WHERE used = 0").fetchall():
+        q = json.loads(data)                 # questions made before the no-one-letter-names rule: throw away
+        if one_letter_name(lang, (q.get("code") or "") + "\n" + (q.get("solution") or "")):
+            con.execute("DELETE FROM bank WHERE id = ?", (qid,))
     con.commit()
     added = con.total_changes - before
     con.close()
