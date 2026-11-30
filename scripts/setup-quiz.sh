@@ -98,7 +98,8 @@ WantedBy=timers.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now ryanai-quiz
+systemctl enable ryanai-quiz
+systemctl restart ryanai-quiz   # restart so an update takes effect
 systemctl enable --now ryanai-quiz-sync.timer
 sleep 2
 systemctl --no-pager --lines=5 status ryanai-quiz || true
