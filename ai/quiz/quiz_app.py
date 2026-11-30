@@ -1261,9 +1261,12 @@ def _cli(argv: List[str]) -> int:
     if argv[1] == "passwd" and not exists:
         print("No such user.")
         return 1
-    pw = getpass.getpass(f"New password for {name}: ")
-    if len(pw) < 8 or pw != getpass.getpass("Again: "):
-        print("Passwords do not match or are shorter than 8 characters.")
+    pw = getpass.getpass(f"New password for {name} (at least 8 characters, not shown while typing): ")
+    if len(pw) < 8:
+        print(f"Too short: {len(pw)} characters. Use at least 8. Nothing was saved.")
+        return 1
+    if pw != getpass.getpass("Type the same password again: "):
+        print("The two passwords are different. Nothing was saved.")
         return 1
     if argv[1] == "passwd":
         con.execute("UPDATE users SET pw = ? WHERE id = ?", (hash_pw(pw), exists[0]))
