@@ -596,10 +596,10 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
 
 
 async def ask_model(prompt: str, temperature: float = 0.8, model: Optional[str] = None) -> Dict[str, Any]:
-    async with httpx.AsyncClient(timeout=180) as c:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=10)) as c:
         r = await c.post(f"{OLLAMA}/api/generate", json={
             "model": model or MODEL, "prompt": prompt, "format": "json", "stream": False,
-            "keep_alive": "60m", "options": {"temperature": temperature, "num_ctx": 3072, "num_predict": 900}})
+            "keep_alive": "3m" if (model and model != MODEL) else "60m", "options": {"temperature": temperature, "num_ctx": 3072, "num_predict": 900}})
         r.raise_for_status()
         return json.loads(r.json()["response"])
 
@@ -761,7 +761,9 @@ async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str,
         try:
             q = await ask_model(prompt_for(qtype, lang, topics, qlang))
         except Exception as e:  # model down, bad JSON
-            last = f"model hatasi: {e}"
+            last = f"model hatasi: {type(e).__name__} {e}".strip()
+            if isinstance(e, httpx.TimeoutException):
+                break                      # the model is not answering: do not wait 3 more minutes per try
             continue
         why = await asyncio.to_thread(validate, q, qtype, lang)
         if why is None and lang == "concept":
@@ -948,7 +950,9 @@ def bank_take(n: NewQ, uid: int) -> Optional[Dict[str, Any]]:
     return json.loads(pick[2])
 
 
-BOOST: Dict[int, Dict[str, int]] = {}   # user -> {topic: how many more similar questions to bring soon}
+BOOST: Dict[int, Dict[str, int]] = {}
+TOPIC_COOLDOWN: Dict[str, float] = {}   # topic -> time it may be tried again after failing 2 times in a row
+TOPIC_FAILS: Dict[str, int] = {}   # user -> {topic: how many more similar questions to bring soon}
 MISTAKE_DAYS = [1, 3, 7]    # a wrong question comes back after 1, then 3, then 7 days; 3 right in a row = learned
 
 
@@ -1031,7 +1035,9 @@ def thin_topic() -> Optional[NewQ]:
             have[t["id"]] = min(have.get(t["id"], 10 ** 9), mine.get(t["id"], 0))
     con.close()
     goal = lambda t: PER_NEW if t["status"] == "goruldu" else PER_TOPIC   # noqa: E731
-    thin = [t for t in get_topics() if have.get(t["id"], 0) < goal(t) and (t["lang"] != "ts" or NODE)]
+    now = time.time()
+    thin = [t for t in get_topics() if have.get(t["id"], 0) < goal(t) and (t["lang"] != "ts" or NODE)
+            and TOPIC_COOLDOWN.get(t["id"], 0) <= now]          # a topic that just failed waits; others go first
     if not thin:
         return None
     thin.sort(key=lambda t: (t["id"] not in _sync["newest"], t["status"] != "goruldu", have.get(t["id"], 0)))
@@ -1068,6 +1074,7 @@ async def bank_worker() -> None:
             await asyncio.sleep(60)
             continue
         if time.time() - CHAT_AT["t"] < 120:
+            _status["chat_unloaded"] = False
             status("paused: someone is chatting or translating (the model answers them first)")
             await asyncio.sleep(5)            # you are chatting: the model answers you first
             continue
@@ -1089,6 +1096,14 @@ async def bank_worker() -> None:
             except asyncio.TimeoutError:
                 pass
             continue
+        if CHAT_MODEL != MODEL and not _status.get("chat_unloaded"):
+            # the 6 GB card cannot hold both models: free the chat model so question making runs on the GPU
+            try:
+                async with httpx.AsyncClient(timeout=20) as cl:
+                    await cl.post(f"{OLLAMA}/api/generate", json={"model": CHAT_MODEL, "keep_alive": 0})
+            except Exception:
+                pass
+            _status["chat_unloaded"] = True
         why = "a setting someone picked" if urgent else ("topic " + (n.focus or "") + " needs more" if thin else "filling the bank")
         status(f"making a question: {n.focus or 'any topic'} ({why})", bank=total, topic=n.focus)
         started = time.time()
@@ -1103,8 +1118,20 @@ async def bank_worker() -> None:
             pass                              # stopped because you started chatting
         except Exception as e:
             _status["failed"] += 1
-            status("failed", line=f"could not make a valid question for {n.focus or 'any topic'}: {str(e)[:150]}")
+            detail = str(getattr(e, "detail", "") or e)
+            status("failed", line=f"could not make a valid question for {n.focus or 'any topic'}: {detail[:160]}")
+            if n.focus:
+                TOPIC_FAILS[n.focus] = TOPIC_FAILS.get(n.focus, 0) + 1
+                if TOPIC_FAILS[n.focus] >= 2:          # stop hammering one hard topic: try others, come back later
+                    TOPIC_COOLDOWN[n.focus] = time.time() + 30 * 60
+                    TOPIC_FAILS[n.focus] = 0
+            if "Timeout" in detail or "ConnectError" in detail:
+                status("waiting: the model (Ollama) is not answering; check: ollama ps / sudo systemctl restart ollama")
+                await asyncio.sleep(120)
             await asyncio.sleep(10)
+        else:
+            if n.focus:
+                TOPIC_FAILS[n.focus] = 0
         finally:
             GEN_TASK["task"] = None
         await asyncio.sleep(3)
@@ -1646,7 +1673,7 @@ async def chat(c: Chat, user: Dict[str, Any] = Depends(current_user)):
     try:
         async with httpx.AsyncClient(timeout=180) as cl:
             r = await cl.post(f"{OLLAMA}/api/chat", json={
-                "model": CHAT_MODEL, "messages": msgs, "stream": False, "keep_alive": "60m",
+                "model": CHAT_MODEL, "messages": msgs, "stream": False, "keep_alive": "3m",
                 "options": {"temperature": 0.3, "num_ctx": 4096, "num_predict": 450}})
             r.raise_for_status()
             text = r.json()["message"]["content"].strip()
