@@ -103,7 +103,7 @@ async function loadStats() {
   try {
     const s = await api("/api/stats");
     const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} %${w.rate}`).join(", ") : "yok";
-    $("stats").innerHTML = `Bugün <b>${s.today_correct}/${s.today}</b> · Seri <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Zayıf: <b>${esc(weak)}</b>`;
+    $("stats").innerHTML = `Bugün <b>${s.today_correct}/${s.today}</b> · Seri <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Zayıf: <b>${esc(weak)}</b> · Hazır soru: <b>${s.bank}</b>`;
   } catch (e) { $("stats").textContent = ""; }
 }
 

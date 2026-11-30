@@ -79,7 +79,6 @@ NOT_TAUGHT = ("Use only beginner tools: for loops, if/else statements, lists, di
 app = FastAPI(title="RyanAI Soru Makinesi")
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 PENDING: Dict[str, Dict[str, Any]] = {}      # question id -> full question (with solution), server side only
-READY: Dict[str, List[Dict[str, Any]]] = {}  # (type|lang|focus) -> prefetched questions
 
 
 # ------------------------------------------------------------------ storage
@@ -415,13 +414,68 @@ def key(n: NewQ) -> str:
     return f"{n.qtype}|{n.lang}|{n.focus}|{n.qlang}"
 
 
-POOL_SIZE = int(os.environ.get("QUIZ_POOL", "3"))
-WANTED: Dict[str, NewQ] = {}          # settings someone used recently -> keep a pool ready for them
+BANK_TARGET = int(os.environ.get("QUIZ_BANK", "150"))  # unused, already-verified questions kept on disk
+WANTED: Dict[str, NewQ] = {}          # specific settings someone asked for -> make sure the bank has some
 _kick = asyncio.Event()
 
 
+def bank_db() -> sqlite3.Connection:
+    con = db()
+    con.execute("""CREATE TABLE IF NOT EXISTS bank (id TEXT PRIMARY KEY, created REAL, qtype TEXT, lang TEXT,
+        focus TEXT, qlang TEXT, data TEXT, used INTEGER DEFAULT 0)""")
+    return con
+
+
+def bank_add(q: Dict[str, Any], qlang: str) -> None:
+    con = bank_db()
+    con.execute("INSERT OR IGNORE INTO bank (id, created, qtype, lang, focus, qlang, data) VALUES (?,?,?,?,?,?,?)",
+                (q["id"], time.time(), q["qtype"], q["lang"], q["topics"][0], qlang, json.dumps(q)))
+    con.commit()
+    con.close()
+
+
+def bank_where(n: NewQ) -> tuple:
+    cond, args = ["used = 0", "qlang = ?"], [n.qlang]
+    if n.qtype in ("mcq", "fill", "scratch"):
+        cond.append("qtype = ?"); args.append(n.qtype)
+    if n.lang in ("python", "ts", "concept"):
+        cond.append("lang = ?"); args.append(n.lang)
+    if n.focus:
+        cond.append("focus = ?"); args.append(n.focus)
+    return " AND ".join(cond), args
+
+
+def bank_count(n: Optional[NewQ] = None) -> int:
+    con = bank_db()
+    if n is None:
+        c = con.execute("SELECT COUNT(*) FROM bank WHERE used = 0").fetchone()[0]
+    else:
+        w, a = bank_where(n)
+        c = con.execute(f"SELECT COUNT(*) FROM bank WHERE {w}", a).fetchone()[0]
+    con.close()
+    return c
+
+
+def bank_take(n: NewQ) -> Optional[Dict[str, Any]]:
+    """Take one ready question. Smart mode prefers questions whose focus topic is new, due or weak right now."""
+    w, a = bank_where(n)
+    con = bank_db()
+    rows = con.execute(f"SELECT id, focus, data FROM bank WHERE {w} ORDER BY RANDOM() LIMIT 200", a).fetchall()
+    if not rows:
+        con.close()
+        return None
+    topics = {t["id"]: t for t in get_topics()}
+    hist = history()
+    rows = [r for r in rows if r[1] in topics] or rows
+    pick = random.choices(rows, weights=[weight(topics[r[1]], hist) if r[1] in topics else 0.1 for r in rows])[0]
+    con.execute("UPDATE bank SET used = 1 WHERE id = ?", (pick[0],))
+    con.commit()
+    con.close()
+    return json.loads(pick[2])
+
+
 def on_battery() -> bool:
-    """True when the laptop runs on battery: then the pool waits, so the GPU does not drain the battery."""
+    """True when the laptop runs on battery: then generation waits, so the GPU does not drain the battery."""
     import glob
     for f in glob.glob("/sys/class/power_supply/*/online"):
         try:
@@ -432,37 +486,45 @@ def on_battery() -> bool:
     return bool(glob.glob("/sys/class/power_supply/BAT*"))
 
 
-async def pool_worker() -> None:
-    """One question at a time (the GPU is shared), always topping up the pools, so a new question is instant.
-    On battery it pauses; questions are then made only when you ask for one."""
+async def bank_worker() -> None:
+    """While plugged in, keep the bank full: first any setting you asked for that has nothing ready, then smart
+    (Akilli) questions up to BANK_TARGET. One question at a time, short pause between them so the GPU cools."""
     while True:
         if on_battery():
             await asyncio.sleep(60)
             continue
-        need = [(k, n) for k, n in list(WANTED.items()) if len(READY.get(k, [])) < POOL_SIZE]
-        if not need:
+        urgent = [n for n in list(WANTED.values()) if bank_count(n) < 3]
+        if urgent:
+            n = urgent[0]
+        elif bank_count() < BANK_TARGET:
+            n = NewQ(qlang=random.choice([x.qlang for x in WANTED.values()] or ["tr"]))
+        else:
             _kick.clear()
-            await _kick.wait()
+            try:
+                await asyncio.wait_for(_kick.wait(), timeout=600)
+            except asyncio.TimeoutError:
+                pass
             continue
-        k, n = need[0]
         try:
             q = await make_question(n.qtype, n.lang, n.focus, n.qlang)
-            READY.setdefault(k, []).append(q)
+            bank_add(q, n.qlang)
         except Exception:
-            await asyncio.sleep(5)
+            await asyncio.sleep(10)
+        await asyncio.sleep(3)
 
 
 def want(n: NewQ) -> None:
-    WANTED[key(n)] = n
-    while len(WANTED) > 4:                 # remember only the last few setting combinations
-        WANTED.pop(next(iter(WANTED)))
+    if n.qtype in ("mcq", "fill", "scratch") or n.lang in ("python", "ts", "concept") or n.focus or n.qlang != "tr":
+        WANTED[key(n)] = n
+        while len(WANTED) > 4:
+            WANTED.pop(next(iter(WANTED)))
     _kick.set()
 
 
 @app.on_event("startup")
-async def start_pool() -> None:
-    want(NewQ())                           # the default (Akilli) pool fills while nobody is waiting
-    asyncio.create_task(pool_worker())
+async def start_bank() -> None:
+    bank_db().close()
+    asyncio.create_task(bank_worker())
 
 
 @app.get("/api/topics")
@@ -478,9 +540,8 @@ async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
             n.lang not in ("auto", "mixed", "python", "ts", "concept"):
         raise HTTPException(400, "bilinmeyen secim")
     want(n)
-    box = READY.get(key(n)) or []
-    q = box.pop(0) if box else await make_question(n.qtype, n.lang, n.focus, n.qlang)
-    _kick.set()                            # refill the pool while you solve this one
+    q = await asyncio.to_thread(bank_take, n) or await make_question(n.qtype, n.lang, n.focus, n.qlang)
+    _kick.set()                            # the bank refills while you solve this one
     PENDING[q["id"]] = q
     if len(PENDING) > 200:
         PENDING.pop(next(iter(PENDING)))
@@ -492,7 +553,7 @@ async def warm(n: NewQ, x_pin: Optional[str] = Header(default=None)):
     """Called when the page opens or settings change: start filling that pool before the first click."""
     check_pin(x_pin)
     want(n)
-    return {"ready": len(READY.get(key(n), []))}
+    return {"ready": bank_count(n)}
 
 
 @app.post("/api/answer")
@@ -556,7 +617,8 @@ def stats(x_pin: Optional[str] = Header(default=None)):
             weak.setdefault(t, []).append(r[1])
     weakest = sorted(((sum(v) / len(v), t) for t, v in weak.items() if len(v) >= 2))[:5]
     return {"today": len(today), "today_correct": sum(r[1] for r in today), "streak": streak,
-            "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest]}
+            "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest],
+            "bank": bank_count()}
 
 
 @app.get("/sw.js")
