@@ -25,6 +25,7 @@ main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; }
 .msgs { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
 .msg { padding:8px 11px; border-radius:12px; font-size:14px; white-space:pre-wrap; max-width:95%; }
 .msg.me { align-self:flex-end; background:color-mix(in srgb, var(--acc) 22%, var(--card)); }
+.msg .trl { display:block; margin-top:4px; font-size:12px; padding:2px 6px; }
 .msg.ai { align-self:flex-start; background:color-mix(in srgb, var(--ink) 7%, var(--card)); border:1px solid var(--line); }
 .chatin { display:flex; gap:8px; margin-top:8px; }
 .chatin textarea { min-height:44px; height:56px; background:var(--card); color:var(--ink); border:1px solid var(--line); font-family:inherit; font-size:14px; padding:8px 10px; resize:vertical; }
@@ -265,10 +266,26 @@ async function send(text) {
   $("ask").value = ""; addMsg("me", text); talk.push({ role: "user", content: text });
   const wait = addMsg("ai", "thinking…"); $("send").disabled = true;
   try {
-    const r = await api("/api/chat", { id: cur.id, messages: talk, code: $("code") ? $("code").value : null });
+    const r = await api("/api/chat", { id: cur.id, messages: talk, code: $("code") ? $("code").value : null, reply_lang: trOn ? "tr" : null });
     wait.textContent = r.reply; talk.push({ role: "assistant", content: r.reply });
+    if (!trOn) addTrButton(wait, r.reply);
   } catch (e) { wait.textContent = e.message; talk.pop(); }
   finally { $("send").disabled = false; $("msgs").scrollTop = $("msgs").scrollHeight; }
+}
+function addTrButton(box, original) {   // "Türkçe" under one chat reply; press again for English
+  const b = document.createElement("button"); b.className = "trl"; b.textContent = "Türkçe";
+  let tr = null, showingTr = false;
+  b.onclick = async () => {
+    if (!tr) {
+      b.disabled = true; b.textContent = "…";
+      try { tr = (await api("/api/translate-text", { text: original })).text; } catch (e) { b.disabled = false; b.textContent = "Türkçe"; return; }
+      b.disabled = false;
+    }
+    showingTr = !showingTr;
+    box.firstChild.textContent = showingTr ? tr : original;
+    b.textContent = showingTr ? "English" : "Türkçe";
+  };
+  box.appendChild(b);
 }
 async function reportBad() {
   const note = talk.filter((m) => m.role === "user").map((m) => m.content).join(" | ");

@@ -649,6 +649,7 @@ class Chat(BaseModel):
     id: str
     messages: List[Dict[str, str]]     # [{"role": "user"|"assistant", "content": "..."}]
     code: Optional[str] = None         # what you have written so far (coding questions)
+    reply_lang: Optional[str] = None   # "tr" when the Turkish view is on: answer in Turkish
 
 
 CHAT_RULES = (
@@ -698,7 +699,8 @@ async def chat(c: Chat, x_pin: Optional[str] = Header(default=None)):
     t = GEN_TASK["task"]
     if t and not t.done():
         t.cancel()                            # free the GPU for your answer
-    msgs = [{"role": "system", "content": CHAT_RULES + "\n" + chat_context(q, c.code)}]
+    rules = CHAT_RULES + ("- Always reply in simple Turkish.\n" if c.reply_lang == "tr" else "")
+    msgs = [{"role": "system", "content": rules + "\n" + chat_context(q, c.code)}]
     for m in c.messages[-10:]:
         if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str):
             msgs.append({"role": m["role"], "content": m["content"][:2000]})
@@ -754,6 +756,33 @@ async def translate(a: Answer, x_pin: Optional[str] = Header(default=None)):
             raise HTTPException(503, f"Translation failed: {e}")
         q["tr"] = {k: out[k] for k in src if k in out and type(out[k]) is type(src[k])}
     return tr_view(q)
+
+
+class TrText(BaseModel):
+    text: str
+
+
+@app.post("/api/translate-text")
+async def translate_text(t: TrText, x_pin: Optional[str] = Header(default=None)):
+    """'Turkce' under a chat reply: that one reply in simple Turkish, code kept as is."""
+    check_pin(x_pin)
+    CHAT_AT["t"] = time.time()
+    g = GEN_TASK["task"]
+    if g and not g.done():
+        g.cancel()
+    prompt = ("Translate this text into simple Turkish (short, plain sentences). Keep code, names and examples "
+              "exactly as they are. Return only the translation.\n\n" + t.text[:3000])
+    try:
+        async with httpx.AsyncClient(timeout=180) as cl:
+            r = await cl.post(f"{OLLAMA}/api/generate", json={
+                "model": MODEL, "prompt": prompt, "stream": False, "keep_alive": "60m",
+                "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 600}})
+            r.raise_for_status()
+            return {"text": r.json()["response"].strip()}
+    except Exception as e:
+        raise HTTPException(503, f"Translation failed: {e}")
+    finally:
+        CHAT_AT["t"] = time.time()
 
 
 class Report(BaseModel):
