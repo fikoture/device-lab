@@ -1,0 +1,60 @@
+name: Soru Makinesi desktop app
+
+# Builds the Mac (.dmg) and Windows (.exe) installers and attaches them to a GitHub Release.
+# Run it by pushing a tag like  soru-v1.0.0  or from the Actions tab (Run workflow).
+on:
+  push:
+    tags: ["soru-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop/soru-makinesi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"   # not code-signed (personal app)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            desktop/soru-makinesi/dist/*.dmg
+            desktop/soru-makinesi/dist/*.exe
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('soru-build-{0}', github.run_number) }}
+          name: Soru Makinesi ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          files: out/*
+          body: |
+            RyanAI Soru Makinesi desktop app.
+            - Mac: download the .dmg (arm64 for Apple silicon, x64 for Intel), open it, drag the app to Applications.
+              First launch: right-click the app > Open (the app is not code-signed).
+            - Windows: run the .exe installer. If SmartScreen warns, choose More info > Run anyway.
+            On first launch, enter your server address (home: http://192.168.1.2:8091, away: your Tailscale https address).

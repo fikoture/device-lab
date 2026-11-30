@@ -1,0 +1,59 @@
+{
+  "name": "ryanai-soru-makinesi",
+  "productName": "Soru Makinesi",
+  "version": "1.0.0",
+  "description": "RyanAI Soru Makinesi desktop app: endless SDET practice questions from your own AI server",
+  "main": "main.js",
+  "author": "Ryan Ture",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.ryanai.sorumakinesi",
+    "productName": "Soru Makinesi",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "settings.html",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "artifactName": "SoruMakinesi-${version}-${os}-${arch}.${ext}"
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Soru Makinesi · Sunucu</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+body { margin:0; background:#14213d; color:#e9edf5; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; display:grid; place-items:center; min-height:100vh; }
+.box { width:min(520px, 90vw); }
+h1 { font-size:22px; margin:0 0 6px; } h1 span { color:#e8a33d; }
+p { color:#aeb8ca; margin:6px 0 16px; }
+input { width:100%; padding:12px; border-radius:10px; border:1px solid #33405e; background:#1b2540; color:#e9edf5; font:inherit; box-sizing:border-box; }
+button { margin-top:12px; padding:10px 18px; border:0; border-radius:10px; background:#e8a33d; color:#14213d; font:inherit; font-weight:700; cursor:pointer; }
+.err { color:#ff8a7a; min-height:24px; margin-top:8px; }
+code { color:#e8a33d; }
+</style></head>
+<body><div class="box">
+  <h1>Soru <span>Makinesi</span></h1>
+  <p>AI sunucunun adresini yaz. Evde: <code>http://192.168.1.2:8091</code><br>Disarida (Tailscale ile): <code>https://jenkinsaiserver.….ts.net</code></p>
+  <input id="u" placeholder="https://jenkinsaiserver.xxxx.ts.net" autofocus>
+  <button id="b">Kaydet ve ac</button>
+  <div class="err" id="e"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById("u").value = q.get("current") || "";
+  async function save() {
+    const err = await window.soru.saveServer(document.getElementById("u").value.trim());
+    document.getElementById("e").textContent = err || "";
+  }
+  document.getElementById("b").onclick = save;
+  document.getElementById("u").addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+</script>
+</body></html>
