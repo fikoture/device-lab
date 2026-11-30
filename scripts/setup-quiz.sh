@@ -16,12 +16,27 @@ DIR=/opt/ryanai-quiz
 DATA=/var/lib/ryanai-quiz
 SVC_USER=ryanai-quiz
 
-apt-get install -y python3-venv nodejs
-if node --experimental-strip-types -e "const x: number = 1" >/dev/null 2>&1; then
-    echo "Node $(node --version): TypeScript questions ON"
+apt-get install -y python3-venv curl xz-utils
+# TypeScript questions need Node 22.6+ (runs .ts directly). Ubuntu's own nodejs is older, so if the system node
+# cannot do it, install the official Node 22 build from nodejs.org into /opt/node22 (checksum verified).
+NODE_BIN=""
+if command -v node >/dev/null && node --experimental-strip-types -e "const x: number = 1" >/dev/null 2>&1; then
+    NODE_BIN="$(command -v node)"
 else
-    echo "Node is missing or older than 22.6: TypeScript questions OFF (Python and concept questions still work)."
+    NV=v22.12.0
+    ARCH="$(uname -m)"; case "$ARCH" in x86_64) NA=x64 ;; aarch64) NA=arm64 ;; *) NA="" ;; esac
+    if [ -n "$NA" ] && [ ! -x /opt/node22/bin/node ]; then
+        T="$(mktemp -d)"
+        curl -fsSL "https://nodejs.org/dist/$NV/node-$NV-linux-$NA.tar.xz" -o "$T/node.tar.xz"
+        curl -fsSL "https://nodejs.org/dist/$NV/SHASUMS256.txt" -o "$T/SHASUMS256.txt"
+        (cd "$T" && grep " node-$NV-linux-$NA.tar.xz\$" SHASUMS256.txt | sed "s/node-$NV-linux-$NA.tar.xz/node.tar.xz/" | sha256sum -c -)
+        mkdir -p /opt/node22 && tar -xJf "$T/node.tar.xz" -C /opt/node22 --strip-components=1
+        rm -rf "$T"
+    fi
+    [ -x /opt/node22/bin/node ] && NODE_BIN=/opt/node22/bin/node
 fi
+if [ -n "$NODE_BIN" ]; then echo "Node $($NODE_BIN --version) at $NODE_BIN: TypeScript questions ON"
+else echo "No usable Node: TypeScript coding questions OFF (Python, concept and TS multiple choice still work)."; fi
 
 id "$SVC_USER" >/dev/null 2>&1 || useradd --system --home-dir "$DIR" --shell /usr/sbin/nologin "$SVC_USER"
 mkdir -p "$DIR" "$DATA"
@@ -45,6 +60,8 @@ OLLAMA_URL=http://127.0.0.1:11434
 QUIZ_MODEL=$MODEL
 CONF
 fi
+sed -i "/^QUIZ_NODE=/d" "$ENV"
+[ -n "$NODE_BIN" ] && echo "QUIZ_NODE=$NODE_BIN" >> "$ENV"
 if ! grep -q "^QUIZ_MODEL=" "$ENV"; then echo "QUIZ_MODEL=$MODEL" >> "$ENV"; fi
 sed -i "s/^QUIZ_MODEL=qwen2.5-coder:7b$/QUIZ_MODEL=$MODEL/" "$ENV"     # one-time move from 7b to the faster 3b
 ollama pull "$(grep '^QUIZ_MODEL=' "$ENV" | cut -d= -f2)"

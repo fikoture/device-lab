@@ -49,7 +49,7 @@ PIN = os.environ.get("QUIZ_PIN", "")
 RUN_TIMEOUT = 5
 MAX_CODE = 8000
 TRIES = 4
-NODE = shutil.which("node")
+NODE = os.environ.get("QUIZ_NODE") or shutil.which("node")   # setup-quiz.sh installs Node 22 in /opt if needed
 if NODE:  # TS needs Node 22.6+ (runs .ts files directly with --experimental-strip-types)
     try:
         _chk = subprocess.run([NODE, "--experimental-strip-types", "-e", "const x: number = 1"], capture_output=True, timeout=10)
@@ -130,7 +130,7 @@ def run_snippet(lang: str, code: str) -> Dict[str, Any]:
             f = os.path.join(tmp, "main.ts")
             open(f, "w").write(code)
             return _run([NODE, "--max-old-space-size=256", "--experimental-strip-types", f], f)
-    return {"out": "", "err": "calistirilamadi", "code": -1}
+    return {"out": "", "err": "TypeScript runner is missing on the server (needs Node 22.6+). Run setup-quiz.sh again.", "code": -1}
 
 
 def run_tests(lang: str, code: str, fn: str, tests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -440,6 +440,8 @@ def bank_add(q: Dict[str, Any], qlang: str) -> None:
 
 def bank_where(n: NewQ) -> tuple:
     cond, args = ["used = 0", "qlang = ?"], [n.qlang]
+    if not NODE:
+        cond.append("NOT (lang = 'ts' AND qtype != 'mcq')")   # no TS runner: never serve a TS question it cannot check
     if n.qtype in ("mcq", "fill", "scratch"):
         cond.append("qtype = ?"); args.append(n.qtype)
     if n.lang in ("python", "ts", "concept"):
