@@ -258,7 +258,8 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
                 '"signature" (only the first line of the function, e.g. def f(lines): or '
                 'function f(lines: string[]): number {), '
                 '"tests" (4-6 items, each {"args": [JSON arguments], "expected": JSON result}; '
-                'include a normal case, an empty input and one tricky case).')
+                'include a normal case, an empty input and one tricky case), '
+                '"explanation" (2-3 sentences in ' + words + ': why the solution works and the most common mistake).')
     return (f"You write practice questions for a QA engineer preparing for SDET interviews.\n{ctx}\n"
             f"The question MUST practise all of these topics together, in a natural way:\n{tl}\n{NOT_TAUGHT}\n"
             f"{body}\nReturn ONLY one JSON object.")
@@ -268,7 +269,7 @@ async def ask_model(prompt: str) -> Dict[str, Any]:
     async with httpx.AsyncClient(timeout=180) as c:
         r = await c.post(f"{OLLAMA}/api/generate", json={
             "model": MODEL, "prompt": prompt, "format": "json", "stream": False,
-            "options": {"temperature": 0.8, "num_ctx": 4096}})
+            "keep_alive": "60m", "options": {"temperature": 0.8, "num_ctx": 3072, "num_predict": 900}})
         r.raise_for_status()
         return json.loads(r.json()["response"])
 
@@ -385,12 +386,38 @@ def key(n: NewQ) -> str:
     return f"{n.qtype}|{n.lang}|{n.focus}|{n.qlang}"
 
 
-async def prefetch(n: NewQ) -> None:
-    try:
-        q = await make_question(n.qtype, n.lang, n.focus, n.qlang)
-        READY.setdefault(key(n), []).append(q)
-    except Exception:
-        pass
+POOL_SIZE = int(os.environ.get("QUIZ_POOL", "3"))
+WANTED: Dict[str, NewQ] = {}          # settings someone used recently -> keep a pool ready for them
+_kick = asyncio.Event()
+
+
+async def pool_worker() -> None:
+    """One question at a time (the GPU is shared), always topping up the pools, so a new question is instant."""
+    while True:
+        need = [(k, n) for k, n in list(WANTED.items()) if len(READY.get(k, [])) < POOL_SIZE]
+        if not need:
+            _kick.clear()
+            await _kick.wait()
+            continue
+        k, n = need[0]
+        try:
+            q = await make_question(n.qtype, n.lang, n.focus, n.qlang)
+            READY.setdefault(k, []).append(q)
+        except Exception:
+            await asyncio.sleep(5)
+
+
+def want(n: NewQ) -> None:
+    WANTED[key(n)] = n
+    while len(WANTED) > 4:                 # remember only the last few setting combinations
+        WANTED.pop(next(iter(WANTED)))
+    _kick.set()
+
+
+@app.on_event("startup")
+async def start_pool() -> None:
+    want(NewQ())                           # the default (Akilli) pool fills while nobody is waiting
+    asyncio.create_task(pool_worker())
 
 
 @app.get("/api/topics")
@@ -405,13 +432,22 @@ async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
     if n.qtype not in ("auto", "random", "mcq", "fill", "scratch") or \
             n.lang not in ("auto", "mixed", "python", "ts", "concept"):
         raise HTTPException(400, "bilinmeyen secim")
+    want(n)
     box = READY.get(key(n)) or []
     q = box.pop(0) if box else await make_question(n.qtype, n.lang, n.focus, n.qlang)
+    _kick.set()                            # refill the pool while you solve this one
     PENDING[q["id"]] = q
     if len(PENDING) > 200:
         PENDING.pop(next(iter(PENDING)))
-    asyncio.create_task(prefetch(n))  # the next question is cooking while you solve this one
     return public(q)
+
+
+@app.post("/api/warm")
+async def warm(n: NewQ, x_pin: Optional[str] = Header(default=None)):
+    """Called when the page opens or settings change: start filling that pool before the first click."""
+    check_pin(x_pin)
+    want(n)
+    return {"ready": len(READY.get(key(n), []))}
 
 
 @app.post("/api/answer")
@@ -427,15 +463,16 @@ async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
         if a.choice is None:
             raise HTTPException(400, "secim yok")
         correct = a.choice == q["answer_index"]
-        out = {"correct": correct, "answer_index": q["answer_index"], "explanation": q.get("explanation", "")}
+        out = {"correct": correct, "answer_index": q["answer_index"], "explanation": q.get("explanation", ""),
+               "answer_text": q["options"][q["answer_index"]]}
     else:
         code = (a.code or "")[:MAX_CODE]
         results = await asyncio.to_thread(run_tests, q["lang"], code, q["function_name"], q["tests"])
         correct = all(r["ok"] for r in results)
-        out = {"correct": correct, "results": results}
-        if not correct and q["tries"] >= 2:
-            out["can_reveal"] = True
-    if correct or q["tries"] >= 3 or q["qtype"] == "mcq":
+        out = {"correct": correct, "results": results, "explanation": q.get("explanation", "")}
+        if not correct:
+            out["solution"] = q["solution"]      # wrong: show the working solution and why, right away
+    if q["tries"] == 1 or q["qtype"] == "mcq":     # score the FIRST attempt (honest stats)
         con = db()
         con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries) VALUES (?,?,?,?,?,?,?)",
                     (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""),
@@ -449,8 +486,8 @@ async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
 def reveal(a: Answer, x_pin: Optional[str] = Header(default=None)):
     check_pin(x_pin)
     q = PENDING.get(a.id)
-    if not q or q["qtype"] == "mcq" or q["tries"] < 2:
-        raise HTTPException(400, "cozum iki denemeden sonra acilir")
+    if not q or q["qtype"] == "mcq" or q["tries"] < 1:
+        raise HTTPException(400, "cozum bir denemeden sonra acilir")
     return {"solution": q["solution"]}
 
 

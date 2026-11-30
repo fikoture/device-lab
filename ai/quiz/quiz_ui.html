@@ -157,8 +157,10 @@ async function pick(i) {
   document.querySelectorAll(".opts button").forEach((b, j) => {
     b.disabled = true; if (j === r.answer_index) b.classList.add("right"); else if (j === i) b.classList.add("wrong");
   });
-  $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Doğru! ⚽" : "Olmadı."}</div><p class="note">${esc(r.explanation)}</p>`;
-  loadStats();
+  $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Doğru! ⚽" : "Olmadı."}</div>`
+    + (r.correct ? "" : `<p><b>Doğru cevap:</b> <code>${esc(r.answer_text)}</code></p>`)
+    + `<p class="note">${esc(r.explanation)}</p>` + nextBtn();
+  bindNext(); loadStats();
 }
 
 async function check() {
@@ -168,22 +170,32 @@ async function check() {
     if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
     let h = `<table class="res"><tr><th></th><th>girdi</th><th>beklenen</th><th>senin</th></tr>` + r.results.map((t) =>
       `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
-    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Hepsi geçti! ⚽" : "Bazı testler kaldı. Tabloya bak, tekrar dene."}</div>`;
-    if (r.can_reveal) h += `<div class="row"><button id="rev">Çözümü göster</button></div>`;
+    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Hepsi geçti! ⚽" : "Bazı testler kaldı."}</div>`;
+    if (!r.correct && r.solution) h += `<p><b>Doğru çözüm:</b></p><pre>${esc(r.solution)}</pre>`;
+    if (r.explanation) h += `<p class="note">${esc(r.explanation)}</p>`;
+    if (!r.correct) h += `<p class="note">İstersen yukarıda kodunu düzeltip tekrar "Kontrol et" diyebilirsin. Puan ilk denemeye göre sayılır.</p>`;
+    h += nextBtn();
     $("fb").innerHTML = h;
-    if (r.can_reveal) $("rev").onclick = reveal;
-    loadStats();
+    bindNext(); loadStats();
   } catch (e) { $("fb").innerHTML = `<div class="verdict bad">${esc(e.message)}</div>`; }
   finally { $("check").disabled = false; }
 }
 
+function nextBtn() { return `<div class="row"><button class="main" id="next">Sonraki soru →</button><span class="note">ya da Enter</span></div>`; }
+function bindNext() { const b = $("next"); if (b) { b.onclick = newQ; b.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && $("next") && document.activeElement?.id !== "code") { e.preventDefault(); newQ(); }
+});
+function warm() {
+  api("/api/warm", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: $("qlang").value }).catch(() => {});
+}
 async function reveal() {
   const r = await api("/api/reveal", { id: cur.id });
   $("fb").insertAdjacentHTML("beforeend", `<p class="note">Çözüm (yarın bu soruyu boş sayfadan tekrar yaz):</p><pre>${esc(r.solution)}</pre>`);
 }
 
 for (const id of ["qtype", "lang", "focus", "qlang"]) {
-  $(id).addEventListener("change", () => { try { localStorage.setItem("quiz_" + id, $(id).value); } catch (e) {} });
+  $(id).addEventListener("change", () => { try { localStorage.setItem("quiz_" + id, $(id).value); } catch (e) {} warm(); });
 }
 function restore() {
   for (const id of ["qtype", "lang", "focus", "qlang"]) {
@@ -192,7 +204,7 @@ function restore() {
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("go").onclick = newQ;
-loadTopics().then(() => { restore(); loadStats(); }).catch(() => {});
+loadTopics().then(() => { restore(); warm(); loadStats(); }).catch(() => {});
 </script>
 </body>
 </html>
