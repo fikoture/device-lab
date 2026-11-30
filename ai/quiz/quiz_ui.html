@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RyanAI Soru Makinesi</title>
+<style>
+:root { --bg:#f6f5f1; --card:#fff; --ink:#14213d; --soft:#5a6475; --line:#dedbd2; --acc:#e8a33d; --ok:#2f8f5b; --bad:#c2453a; --code:#1e2433; --codeink:#e9edf5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#12161f; --card:#1b2130; --ink:#e9edf5; --soft:#9aa5b8; --line:#2b3345; --code:#0d1119; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
+h1 { font-size:20px; margin:0; } h1 span { color:var(--acc); }
+.stats { display:flex; gap:14px; font-size:14px; color:var(--soft); } .stats b { color:var(--ink); }
+main { max-width:900px; margin:0 auto; padding:18px 16px 60px; }
+.controls { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:16px; }
+label { font-size:13px; color:var(--soft); display:flex; flex-direction:column; gap:4px; }
+select, button { font:inherit; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+button { cursor:pointer; } button.main { background:var(--acc); border-color:var(--acc); color:#14213d; font-weight:600; }
+button:disabled { opacity:.5; cursor:wait; }
+button:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+.meta { font-size:13px; color:var(--soft); margin-bottom:6px; }
+h2 { margin:0 0 10px; font-size:20px; }
+.task { font-weight:600; margin:6px 0 10px; }
+ul.rules { margin:0 0 12px; padding-left:20px; } ul.rules li { margin:3px 0; }
+pre, textarea { font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+pre { background:var(--code); color:var(--codeink); padding:14px; border-radius:12px; overflow-x:auto; white-space:pre; }
+textarea { width:100%; min-height:220px; background:var(--code); color:var(--codeink); border:0; border-radius:12px; padding:14px; tab-size:4; }
+.opts { display:grid; gap:8px; margin-top:10px; }
+.opts button { text-align:left; font-family:ui-monospace,Menlo,monospace; white-space:pre-wrap; }
+.opts button.right { border-color:var(--ok); background:color-mix(in srgb, var(--ok) 18%, var(--card)); }
+.opts button.wrong { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 18%, var(--card)); }
+.row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.res { margin-top:14px; border-collapse:collapse; width:100%; font-size:14px; }
+.res td, .res th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; font-family:ui-monospace,Menlo,monospace; }
+.verdict { margin-top:12px; font-weight:700; } .verdict.ok { color:var(--ok); } .verdict.bad { color:var(--bad); }
+.note { color:var(--soft); font-size:14px; margin-top:8px; }
+.ex { font-size:14px; color:var(--soft); margin-bottom:8px; font-family:ui-monospace,Menlo,monospace; }
+.empty { text-align:center; color:var(--soft); padding:40px 10px; }
+.spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--acc); border-radius:50%; animation:s 0.8s linear infinite; vertical-align:-2px; margin-right:6px; }
+@keyframes s { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>RyanAI <span>Soru Makinesi</span></h1>
+  <div class="stats" id="stats">yükleniyor…</div>
+</header>
+<main>
+  <div class="controls">
+    <label>Tür
+      <select id="qtype">
+        <option value="random">Karışık</option>
+        <option value="mcq">Çoktan seçmeli</option>
+        <option value="fill">Boşluk doldur</option>
+        <option value="scratch">Sıfırdan yaz</option>
+      </select></label>
+    <label>Dil
+      <select id="lang">
+        <option value="mixed">Karışık</option>
+        <option value="python">Python</option>
+        <option value="ts">TypeScript</option>
+        <option value="concept">Kavram (Playwright, Git, test)</option>
+      </select></label>
+    <label>Odak konu
+      <select id="focus"><option value="">Rastgele</option></select></label>
+    <label>Soru dili
+      <select id="qlang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+    <button class="main" id="go">Yeni soru</button>
+  </div>
+  <div class="card" id="q"><div class="empty">"Yeni soru"ya bas. İlk soru 20-40 saniye sürebilir, sonrakiler arkada hazırlanır.</div></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let pin = ""; try { pin = localStorage.getItem("quiz_pin") || ""; } catch (e) {}
+let cur = null;
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "X-Pin": pin },
+                                body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) {
+    pin = prompt("PIN") || "";
+    try { localStorage.setItem("quiz_pin", pin); } catch (e) {}
+    return api(path, body);
+  }
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || "hata");
+  return j;
+}
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const show = (v) => esc(JSON.stringify(v));
+
+async function loadStats() {
+  try {
+    const s = await api("/api/stats");
+    const weak = s.weakest.length ? s.weakest.map((w) => `${w.topic} %${w.rate}`).join(", ") : "yok";
+    $("stats").innerHTML = `Bugün <b>${s.today_correct}/${s.today}</b> · Seri <b>${s.streak}</b>${s.streak >= 3 ? " 🔥" : ""} · Zayıf: <b>${esc(weak)}</b>`;
+  } catch (e) { $("stats").textContent = ""; }
+}
+
+async function loadTopics() {
+  const t = await api("/api/topics");
+  for (const x of t.topics) {
+    const o = document.createElement("option"); o.value = x.id; o.textContent = `${x.id} · ${x.name}`; $("focus").appendChild(o);
+  }
+}
+
+async function newQ() {
+  $("go").disabled = true;
+  $("q").innerHTML = `<div class="empty"><span class="spin"></span>Soru hazırlanıyor ve kontrol ediliyor…</div>`;
+  try {
+    cur = await api("/api/question", { qtype: $("qtype").value, lang: $("lang").value, focus: $("focus").value || null, qlang: $("qlang").value });
+    render();
+  } catch (e) { $("q").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  $("go").disabled = false;
+}
+
+function render() {
+  const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Kavram" }[q.lang];
+  const typeName = { mcq: "Çoktan seçmeli", fill: "Boşluk doldur", scratch: "Sıfırdan yaz" }[q.qtype];
+  let h = `<div class="meta">${typeName} · ${langName} · konular: ${esc(q.topics.join(", "))}</div><h2>${esc(q.title || "")}</h2>`;
+  if (q.qtype === "mcq") {
+    h += `<p>${esc(q.question)}</p>`;
+    if (q.code) h += `<pre>${esc(q.code)}</pre>`;
+    h += `<div class="opts">` + q.options.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join("") + `</div><div id="fb"></div>`;
+  } else {
+    h += `<div class="task">${esc(q.task)}</div>`;
+    if (Array.isArray(q.rules)) h += `<ul class="rules">` + q.rules.map((r) => `<li>${esc(r)}</li>`).join("") + `</ul>`;
+    if (q.examples) h += q.examples.map((t) => `<div class="ex">${esc(q.function_name)}(${t.args.map(show).join(", ")}) → ${show(t.expected)}</div>`).join("");
+    h += `<textarea id="code" spellcheck="false">${esc(q.starter)}</textarea>
+          <div class="row"><button class="main" id="check">Kontrol et</button><span class="note">Kısayol: Cmd/Ctrl + Enter</span></div><div id="fb"></div>`;
+  }
+  $("q").innerHTML = h;
+  if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
+  else {
+    const ta = $("code");
+    ta.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText("    ", s, ta.selectionEnd, "end"); }
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); check(); }
+    });
+    $("check").onclick = check;
+    ta.focus();
+  }
+}
+
+async function pick(i) {
+  const r = await api("/api/answer", { id: cur.id, choice: i });
+  document.querySelectorAll(".opts button").forEach((b, j) => {
+    b.disabled = true; if (j === r.answer_index) b.classList.add("right"); else if (j === i) b.classList.add("wrong");
+  });
+  $("fb").innerHTML = `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Doğru! ⚽" : "Olmadı."}</div><p class="note">${esc(r.explanation)}</p>`;
+  loadStats();
+}
+
+async function check() {
+  $("check").disabled = true;
+  try {
+    const r = await api("/api/answer", { id: cur.id, code: $("code").value });
+    if (r.message) { $("fb").innerHTML = `<div class="verdict bad">${esc(r.message)}</div>`; return; }
+    let h = `<table class="res"><tr><th></th><th>girdi</th><th>beklenen</th><th>senin</th></tr>` + r.results.map((t) =>
+      `<tr><td>${t.ok ? "✅" : "❌"}</td><td>${t.args.map(show).join(", ")}</td><td>${show(t.expected)}</td><td>${t.error ? esc(t.error) : show(t.got)}</td></tr>`).join("") + `</table>`;
+    h += `<div class="verdict ${r.correct ? "ok" : "bad"}">${r.correct ? "Hepsi geçti! ⚽" : "Bazı testler kaldı. Tabloya bak, tekrar dene."}</div>`;
+    if (r.can_reveal) h += `<div class="row"><button id="rev">Çözümü göster</button></div>`;
+    $("fb").innerHTML = h;
+    if (r.can_reveal) $("rev").onclick = reveal;
+    loadStats();
+  } catch (e) { $("fb").innerHTML = `<div class="verdict bad">${esc(e.message)}</div>`; }
+  finally { $("check").disabled = false; }
+}
+
+async function reveal() {
+  const r = await api("/api/reveal", { id: cur.id });
+  $("fb").insertAdjacentHTML("beforeend", `<p class="note">Çözüm (yarın bu soruyu boş sayfadan tekrar yaz):</p><pre>${esc(r.solution)}</pre>`);
+}
+
+$("go").onclick = newQ;
+loadTopics().then(loadStats).catch(() => {});
+</script>
+</body>
+</html>

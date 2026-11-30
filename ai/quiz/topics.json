@@ -1,0 +1,410 @@
+[
+ {
+  "id": "K01",
+  "name": "sayac kalibi (d.get(k 0)+1)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K02",
+  "name": "gruplama (deger liste + append)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K03",
+  "name": "toplama (d.get(k 0)+tutar)",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K04",
+  "name": "rekor tutma (tek deger)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K05",
+  "name": "rekor tutma iki degisken (ad + deger)",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K06",
+  "name": "kalip A hepsi mi (return False icerde)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K07",
+  "name": "kalip B ilk eslesme (return -1 DISARIDA)",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K08",
+  "name": "sirali tekrarsiz liste (and + not in)",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K09",
+  "name": "comprehension ile suzme",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": "list comprehension with optional if. Dict/set comprehension NOT taught."
+ },
+ {
+  "id": "K10",
+  "name": "palindrom + normallestirme",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "K11",
+  "name": "flaky test bulma (topla sonra karar ver)",
+  "line": "A3",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T01",
+  "name": "split (bosluga gore)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T02",
+  "name": "lower / upper",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T03",
+  "name": "replace (silme dahil)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T04",
+  "name": "join",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T05",
+  "name": "count",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T06",
+  "name": "indeks / dilim / [::-1]",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T07",
+  "name": "int() / str()",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T08",
+  "name": "len / range(a b)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T09",
+  "name": "append / in / not in",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T10",
+  "name": "lambda",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T11",
+  "name": "continue",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T12",
+  "name": "list() donusumu",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T13",
+  "name": ".index",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T14",
+  "name": ".copy / .remove (liste)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T15",
+  "name": "ic ice dongu",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T16",
+  "name": "strip",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T17",
+  "name": "split ayracla (virgul)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T18",
+  "name": "f-string",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T19",
+  "name": "startswith / endswith",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T20",
+  "name": "sum / min / max",
+  "line": "A",
+  "status": "goruldu",
+  "lang": "python",
+  "limit": "sum, min, max on lists. default= is NOT taught."
+ },
+ {
+  "id": "T31",
+  "name": "tuple",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "B01",
+  "name": "test tasarimi 7 adim sablonu",
+  "line": "B",
+  "status": "goruldu",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "B03",
+  "name": "test turleri: smoke sanity regression",
+  "line": "B",
+  "status": "goruldu",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "E01",
+  "name": "Git temel: clone branch commit push",
+  "line": "E",
+  "status": "goruldu",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "T39",
+  "name": "capitalize / title (ilk harfi buyutmek)",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T40",
+  "name": "kacis karakterleri \\n ve \\t",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T41",
+  "name": "yazi birlestirme + += ve * tekrar",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "T49",
+  "name": "mutable / immutable + is ile == farki",
+  "line": "A",
+  "status": "kapi_gecti",
+  "lang": "python",
+  "limit": ""
+ },
+ {
+  "id": "S01",
+  "name": "TS const/let + turler (number string string[])",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S02",
+  "name": "TS for...of if push split Number",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S03",
+  "name": "TS sozluk sayac/toplama Record + ?? 0",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S04",
+  "name": "TS gruplama Record<string,string[]> !(k in d) push",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S05",
+  "name": "TS in (sozluk anahtar) / includes (liste) / of (dongu)",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S07",
+  "name": "TS map filter reduce + arrow function",
+  "line": "S",
+  "status": "goruldu",
+  "lang": "ts",
+  "limit": "arrow function + map ONLY. filter and reduce are NOT taught yet."
+ },
+ {
+  "id": "S08",
+  "name": "TS fonksiyon tur imzasi (params): donus",
+  "line": "S",
+  "status": "goruldu",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "S09",
+  "name": "TS string metotlari (toUpperCase toLowerCase trim includes startsWith endsWith split('') reverse join replace)",
+  "line": "S",
+  "status": "kapi_gecti",
+  "lang": "ts",
+  "limit": ""
+ },
+ {
+  "id": "P03",
+  "name": "Playwright locator getByRole name exact strict + HTML temeli",
+  "line": "P",
+  "status": "kapi_gecti",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "P04",
+  "name": "Playwright assertion toBeVisible toHaveTitle toHaveURL guard",
+  "line": "P",
+  "status": "kapi_gecti",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "P05",
+  "name": "Playwright fill press getByLabel getByPlaceholder getByTestId",
+  "line": "P",
+  "status": "kapi_gecti",
+  "lang": "concept",
+  "limit": ""
+ },
+ {
+  "id": "P13",
+  "name": "Playwright getByText getByAltText getByTitle locator(css/xpath) filter first nth",
+  "line": "P",
+  "status": "goruldu",
+  "lang": "concept",
+  "limit": ""
+ }
+]

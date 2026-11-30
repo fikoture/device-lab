@@ -1,0 +1,404 @@
+"""
+RyanAI Soru Makinesi: endless practice questions from the home AI server.
+
+- Three question types:
+    mcq      "what does this print?" with 4 options (Python, TS or concept: Playwright, Git, test theory)
+    fill     a working function with 1-3 parts replaced by ___ (fill the blanks)
+    scratch  only the function signature; write it from zero
+- Questions only use topics already taught (topics.json, exported from the StartOver tracker), and every
+  question mixes one focus topic with 2 random older topics, so old lessons keep coming back.
+- Every generated question is checked BEFORE it is shown: the model's own solution must pass its own tests,
+  and an mcq's correct option must match what the code really prints. Broken questions are thrown away.
+- Answers are graded by running the code in a short-lived subprocess with a time and memory limit.
+- Every attempt is saved (SQLite), so progress can be copied into ILERLEME.md.
+
+Run on aiserver:
+  QUIZ_PIN=<your pin> uvicorn quiz_app:app --host 0.0.0.0 --port 8091
+Security: this app RUNS CODE that you type. Keep it LAN only (never port-forward 8091), set QUIZ_PIN, and run it
+as an unprivileged user (scripts/setup-quiz.sh creates one).
+"""
+import asyncio
+import json
+import os
+import random
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from typing import Any, Dict, List, Optional
+
+import httpx
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("QUIZ_DATA", os.path.join(HERE, "data"))
+DB_PATH = os.path.join(DATA, "quiz.db")
+OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+MODEL = os.environ.get("QUIZ_MODEL", "qwen2.5-coder:7b")
+PIN = os.environ.get("QUIZ_PIN", "")
+RUN_TIMEOUT = 5
+MAX_CODE = 8000
+TRIES = 3
+NODE = shutil.which("node")
+if NODE:  # TS needs Node 22.6+ (runs .ts files directly with --experimental-strip-types)
+    try:
+        _chk = subprocess.run([NODE, "--experimental-strip-types", "-e", "const x: number = 1"], capture_output=True, timeout=10)
+        NODE = NODE if _chk.returncode == 0 else None
+    except Exception:
+        NODE = None
+
+TOPICS: List[Dict[str, Any]] = json.load(open(os.path.join(HERE, "topics.json"), encoding="utf-8"))
+NOT_TAUGHT = ("Do NOT use anything outside the listed topics. In particular do NOT use: classes, try/except, "
+              "regex, sorted/sort, set, enumerate, zip, Counter, dict comprehension, ternary/conditional "
+              "expressions, filter, reduce, recursion, imports.")
+
+app = FastAPI(title="RyanAI Soru Makinesi")
+PENDING: Dict[str, Dict[str, Any]] = {}      # question id -> full question (with solution), server side only
+READY: Dict[str, List[Dict[str, Any]]] = {}  # (type|lang|focus) -> prefetched questions
+
+
+# ------------------------------------------------------------------ storage
+def db() -> sqlite3.Connection:
+    os.makedirs(DATA, exist_ok=True)
+    con = sqlite3.connect(DB_PATH)
+    con.execute("""CREATE TABLE IF NOT EXISTS attempts (
+        id INTEGER PRIMARY KEY, ts REAL, qtype TEXT, lang TEXT, topics TEXT, title TEXT,
+        correct INTEGER, tries INTEGER)""")
+    return con
+
+
+def check_pin(pin: Optional[str]) -> None:
+    if PIN and pin != PIN:
+        raise HTTPException(401, "PIN gerekli")
+
+
+# ------------------------------------------------------------------ running code
+def _limits_python() -> None:  # runs in the child process only (Linux)
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (RUN_TIMEOUT, RUN_TIMEOUT))
+    resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024, 512 * 1024 * 1024))
+
+
+def _limits_node() -> None:  # V8 reserves a lot of virtual memory, so node gets a heap cap instead of RLIMIT_AS
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (RUN_TIMEOUT, RUN_TIMEOUT))
+
+
+def _run(cmd: List[str], path: str) -> Dict[str, Any]:
+    lim = _limits_node if cmd[0] == NODE else _limits_python
+    try:
+        p = subprocess.run(cmd, cwd=os.path.dirname(path), capture_output=True, text=True, timeout=RUN_TIMEOUT,
+                           env={"PATH": "/usr/bin:/bin", "NODE_NO_WARNINGS": "1"},
+                           preexec_fn=lim if sys.platform.startswith("linux") else None)
+        return {"out": p.stdout, "err": p.stderr[-1500:], "code": p.returncode}
+    except subprocess.TimeoutExpired:
+        return {"out": "", "err": f"Zaman asimi: kod {RUN_TIMEOUT} saniyede bitmedi (sonsuz dongu?)", "code": -1}
+
+
+def run_snippet(lang: str, code: str) -> Dict[str, Any]:
+    """Run a full program, return its stdout (used to verify mcq answers)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if lang == "python":
+            f = os.path.join(tmp, "main.py")
+            open(f, "w").write(code)
+            return _run([sys.executable, "-I", f], f)
+        if lang == "ts" and NODE:
+            f = os.path.join(tmp, "main.ts")
+            open(f, "w").write(code)
+            return _run([NODE, "--max-old-space-size=256", "--experimental-strip-types", f], f)
+    return {"out": "", "err": "calistirilamadi", "code": -1}
+
+
+def run_tests(lang: str, code: str, fn: str, tests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Run fn(*args) for every test; return one result per test: ok, got, expected, error."""
+    args = json.dumps([t["args"] for t in tests])
+    if lang == "python":
+        prog = (code + "\n\nimport json as _j\nfor _a in _j.loads(" + repr(args) + "):\n"
+                "    try:\n        print(_j.dumps({'ok': True, 'v': " + fn + "(*_a)}))\n"
+                "    except Exception as _e:\n        print(_j.dumps({'ok': False, 'e': type(_e).__name__ + ': ' + str(_e)}))\n")
+    else:
+        prog = (code + "\n\nconst _A: any[] = JSON.parse(" + json.dumps(args) + ");\n"
+                "for (const _a of _A) {\n  try { const _v = (" + fn + " as any)(..._a); "
+                "console.log(JSON.stringify({ ok: true, v: _v === undefined ? null : _v })); }\n"
+                "  catch (_e) { console.log(JSON.stringify({ ok: false, e: String(_e) })); }\n}\n")
+    r = run_snippet(lang, prog)
+    lines = [ln for ln in r["out"].splitlines() if ln.startswith("{")]
+    results = []
+    for i, t in enumerate(tests):
+        res = {"args": t["args"], "expected": t["expected"], "ok": False, "got": None, "error": ""}
+        if i < len(lines):
+            try:
+                o = json.loads(lines[i])
+            except ValueError:
+                o = {"ok": False, "e": "okunamadi"}
+            if o.get("ok"):
+                res["got"] = o["v"]
+                res["ok"] = same(o["v"], t["expected"])
+            else:
+                res["error"] = o.get("e", "")
+        else:
+            res["error"] = (r["err"].strip().splitlines() or ["calismadi"])[-1]
+        results.append(res)
+    return results
+
+
+def same(a: Any, b: Any) -> bool:
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) < 1e-9
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    return a == b
+
+
+# ------------------------------------------------------------------ generating questions
+def pick_topics(lang: str, focus: Optional[str]) -> List[Dict[str, Any]]:
+    pool = [t for t in TOPICS if t["lang"] == lang] or TOPICS
+    first = next((t for t in TOPICS if t["id"] == focus), None) or random.choice(pool)
+    rest = [t for t in pool if t["id"] != first["id"]]
+    return [first] + random.sample(rest, min(2, len(rest)))
+
+
+def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) -> str:
+    tl = "\n".join(f"- {t['id']}: {t['name']}" + (f" ({t['limit']})" if t["limit"] else "") for t in topics)
+    words = "simple Turkish (short sentences)" if qlang == "tr" else "simple English (short sentences)"
+    ctx = ("Context must be real SDET work: test logs, Jenkins build results, device battery or online status, "
+           "proof-of-play logs from digital signage screens, API status codes. No fruit, no toy examples.")
+    if qtype == "mcq":
+        kind = "Python" if lang == "python" else ("TypeScript" if lang == "ts" else "a QA/test automation concept")
+        body = (f"Write ONE multiple choice question about {kind}.\n"
+                + ("It shows a SHORT program (3-8 lines) that prints exactly one line; the question is 'what does it print?'. "
+                   "The program must be complete and runnable as is. Options are possible outputs; exactly one is right; "
+                   "the wrong ones are common beginner mistakes.\n" if lang in ("python", "ts") else
+                   "It asks about a concept (Playwright locator/assertion, Git, test types, test design). "
+                   "Set code to an empty string unless a short code sample helps.\n")
+                + 'JSON keys: "title", "question" (in ' + words + '), "code", "options" (list of 4 strings), '
+                '"answer_index" (0-3), "explanation" (in ' + words + ').')
+    else:
+        lname = "Python" if lang == "python" else "TypeScript (typed parameters and return type)"
+        body = (f"Write ONE small {lname} coding exercise: one function, 5-12 lines, beginner level.\n"
+                'JSON keys: "title", "task" (one line: what to return, in ' + words + '), '
+                '"rules" (2-4 short lines, each with a tiny example like  input -> output, in ' + words + '), '
+                '"function_name", "solution" (the full working function only, no prints), '
+                '"template" (the solution with 1-3 key parts replaced by ___ ; same as solution otherwise), '
+                '"signature" (only the first line of the function, e.g. def f(lines): or '
+                'function f(lines: string[]): number {), '
+                '"tests" (4-6 items, each {"args": [JSON arguments], "expected": JSON result}; '
+                'include a normal case, an empty input and one tricky case).')
+    return (f"You write practice questions for a QA engineer preparing for SDET interviews.\n{ctx}\n"
+            f"The question MUST practise all of these topics together, in a natural way:\n{tl}\n{NOT_TAUGHT}\n"
+            f"{body}\nReturn ONLY one JSON object.")
+
+
+async def ask_model(prompt: str) -> Dict[str, Any]:
+    async with httpx.AsyncClient(timeout=180) as c:
+        r = await c.post(f"{OLLAMA}/api/generate", json={
+            "model": MODEL, "prompt": prompt, "format": "json", "stream": False,
+            "options": {"temperature": 0.8, "num_ctx": 4096}})
+        r.raise_for_status()
+        return json.loads(r.json()["response"])
+
+
+def validate(q: Dict[str, Any], qtype: str, lang: str) -> Optional[str]:
+    """Return None if the question is usable, else the reason it is not."""
+    if qtype == "mcq":
+        opts = q.get("options")
+        if not (isinstance(opts, list) and len(opts) == 4 and isinstance(q.get("answer_index"), int)
+                and 0 <= q["answer_index"] < 4 and q.get("question")):
+            return "mcq bicimi bozuk"
+        opts = [str(o) for o in opts]
+        if len(set(o.strip() for o in opts)) < 4:
+            return "secenekler ayni"
+        q["options"] = opts
+        if lang in ("python", "ts") and q.get("code"):
+            r = run_snippet(lang, q["code"])
+            if r["code"] != 0 and not r["err"]:
+                return "kod calismadi"
+            out = (r["out"].strip() or (r["err"].strip().splitlines() or [""])[-1])
+            hits = [i for i, o in enumerate(opts) if norm(o) == norm(out) or (r["code"] != 0 and norm(o) in norm(out))]
+            if len(hits) != 1:
+                return f"dogru secenek gercek ciktiyla uyusmuyor (cikti: {out!r})"
+            q["answer_index"] = hits[0]
+        return None
+    for k in ("task", "function_name", "solution", "tests"):
+        if not q.get(k):
+            return f"{k} eksik"
+    if not re.fullmatch(r"[A-Za-z_]\w*", str(q["function_name"])):
+        return "fonksiyon adi bozuk"
+    tests = q["tests"]
+    if not (isinstance(tests, list) and len(tests) >= 3 and all(isinstance(t, dict) and isinstance(t.get("args"), list)
+                                                                  and "expected" in t for t in tests)):
+        return "testler bozuk"
+    if qtype == "fill" and "___" not in str(q.get("template", "")):
+        return "doldurulacak bosluk yok"
+    res = run_tests(lang, q["solution"], q["function_name"], tests)
+    bad = [r for r in res if not r["ok"]]
+    if bad:
+        return f"cozum kendi testini gecmedi: {bad[0]}"
+    return None
+
+
+def norm(s: str) -> str:
+    return re.sub(r"\s+", " ", str(s).strip().strip("'\"`")).replace('"', "'")
+
+
+async def make_question(qtype: str, lang: str, focus: Optional[str], qlang: str) -> Dict[str, Any]:
+    if qtype == "random":
+        qtype = random.choice(["mcq", "fill", "scratch"])
+    if lang == "mixed":
+        lang = random.choice(["python", "python", "ts", "concept"])
+    if lang == "ts" and not NODE:
+        lang = "python"
+    if lang == "concept":
+        qtype = "mcq"
+    last = ""
+    for _ in range(TRIES):
+        topics = pick_topics(lang, focus)
+        try:
+            q = await ask_model(prompt_for(qtype, lang, topics, qlang))
+        except Exception as e:  # model down, bad JSON
+            last = f"model hatasi: {e}"
+            continue
+        why = await asyncio.to_thread(validate, q, qtype, lang)
+        if why is None:
+            q.update({"id": uuid.uuid4().hex, "qtype": qtype, "lang": lang,
+                      "topics": [t["id"] for t in topics], "tries": 0})
+            return q
+        last = why
+    raise HTTPException(503, f"Model gecerli bir soru uretemedi ({last}). Tekrar dene.")
+
+
+def public(q: Dict[str, Any]) -> Dict[str, Any]:
+    """What the browser may see: never the solution or the answer."""
+    keep = ["id", "qtype", "lang", "topics", "title", "question", "code", "options", "task", "rules",
+            "function_name"]
+    p = {k: q[k] for k in keep if k in q}
+    if q["qtype"] == "fill":
+        p["starter"] = q["template"]
+    elif q["qtype"] == "scratch":
+        sig = (q.get("signature") or "").strip() or q["solution"].splitlines()[0]
+        p["starter"] = sig + ("\n    \n" if q["lang"] == "python" else "\n  \n}\n")
+    if q["qtype"] != "mcq":
+        p["examples"] = q["tests"][:2]
+    return p
+
+
+# ------------------------------------------------------------------ API
+class NewQ(BaseModel):
+    qtype: str = "random"   # random | mcq | fill | scratch
+    lang: str = "mixed"     # mixed | python | ts | concept
+    focus: Optional[str] = None
+    qlang: str = "tr"       # tr | en
+
+
+class Answer(BaseModel):
+    id: str
+    choice: Optional[int] = None
+    code: Optional[str] = None
+
+
+def key(n: NewQ) -> str:
+    return f"{n.qtype}|{n.lang}|{n.focus}|{n.qlang}"
+
+
+async def prefetch(n: NewQ) -> None:
+    try:
+        q = await make_question(n.qtype, n.lang, n.focus, n.qlang)
+        READY.setdefault(key(n), []).append(q)
+    except Exception:
+        pass
+
+
+@app.get("/api/topics")
+def topics(x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    return {"topics": TOPICS, "model": MODEL, "ts_runner": bool(NODE)}
+
+
+@app.post("/api/question")
+async def new_question(n: NewQ, x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    if n.qtype not in ("random", "mcq", "fill", "scratch") or n.lang not in ("mixed", "python", "ts", "concept"):
+        raise HTTPException(400, "bilinmeyen secim")
+    box = READY.get(key(n)) or []
+    q = box.pop(0) if box else await make_question(n.qtype, n.lang, n.focus, n.qlang)
+    PENDING[q["id"]] = q
+    if len(PENDING) > 200:
+        PENDING.pop(next(iter(PENDING)))
+    asyncio.create_task(prefetch(n))  # the next question is cooking while you solve this one
+    return public(q)
+
+
+@app.post("/api/answer")
+async def answer(a: Answer, x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    q = PENDING.get(a.id)
+    if not q:
+        raise HTTPException(404, "soru bulunamadi (sunucu yeniden baslamis olabilir)")
+    if q["qtype"] != "mcq" and "___" in (a.code or ""):
+        return {"correct": False, "results": [], "message": "Hala ___ olan yer var. Bosluklari doldur."}
+    q["tries"] += 1
+    if q["qtype"] == "mcq":
+        if a.choice is None:
+            raise HTTPException(400, "secim yok")
+        correct = a.choice == q["answer_index"]
+        out = {"correct": correct, "answer_index": q["answer_index"], "explanation": q.get("explanation", "")}
+    else:
+        code = (a.code or "")[:MAX_CODE]
+        results = await asyncio.to_thread(run_tests, q["lang"], code, q["function_name"], q["tests"])
+        correct = all(r["ok"] for r in results)
+        out = {"correct": correct, "results": results}
+        if not correct and q["tries"] >= 2:
+            out["can_reveal"] = True
+    if correct or q["tries"] >= 3 or q["qtype"] == "mcq":
+        con = db()
+        con.execute("INSERT INTO attempts (ts, qtype, lang, topics, title, correct, tries) VALUES (?,?,?,?,?,?,?)",
+                    (time.time(), q["qtype"], q["lang"], ",".join(q["topics"]), q.get("title", ""),
+                     1 if correct else 0, q["tries"]))
+        con.commit()
+        con.close()
+    return out
+
+
+@app.post("/api/reveal")
+def reveal(a: Answer, x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    q = PENDING.get(a.id)
+    if not q or q["qtype"] == "mcq" or q["tries"] < 2:
+        raise HTTPException(400, "cozum iki denemeden sonra acilir")
+    return {"solution": q["solution"]}
+
+
+@app.get("/api/stats")
+def stats(x_pin: Optional[str] = Header(default=None)):
+    check_pin(x_pin)
+    con = db()
+    rows = con.execute("SELECT ts, correct, tries, topics FROM attempts ORDER BY ts").fetchall()
+    con.close()
+    day = time.time() - 86400
+    today = [r for r in rows if r[0] >= day]
+    streak = 0
+    for r in reversed(rows):
+        if r[1] and r[2] == 1:
+            streak += 1
+        else:
+            break
+    weak: Dict[str, List[int]] = {}
+    for r in rows[-100:]:
+        for t in (r[3] or "").split(","):
+            weak.setdefault(t, []).append(r[1])
+    weakest = sorted(((sum(v) / len(v), t) for t, v in weak.items() if len(v) >= 2))[:5]
+    return {"today": len(today), "today_correct": sum(r[1] for r in today), "streak": streak,
+            "total": len(rows), "weakest": [{"topic": t, "rate": round(s * 100)} for s, t in weakest]}
+
+
+@app.get("/", response_class=HTMLResponse)
+def page():
+    return open(os.path.join(HERE, "quiz_ui.html"), encoding="utf-8").read()

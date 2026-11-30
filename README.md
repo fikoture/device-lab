@@ -144,6 +144,23 @@ Remote access: no port forwarding. Use a private network (Tailscale) or Cloudfla
 
 ---
 
+## RyanAI Soru Makinesi: endless practice questions
+
+`ai/quiz/` is a small web app on the AI server (port 8091) that keeps generating SDET practice questions with the local
+model, so practice never runs out:
+
+- **Three types:** multiple choice ("what does this print?"), fill in the blanks, and write the function from zero.
+- **Python, TypeScript and concepts** (Playwright, Git, test types).
+- **Only taught topics:** `topics.json` comes from the lesson tracker (`export_topics.py`). Every question mixes one focus
+  topic with two older ones, so earlier lessons keep coming back.
+- **Checked before it is shown:** the model's own solution must pass its own tests, and a multiple choice answer must
+  match what the code really prints. Broken questions are thrown away and regenerated.
+- **Graded by running your code** in a short-lived process with a time and memory limit; every attempt is saved
+  (today's score, streak, weakest topics).
+
+Install: `sudo ./scripts/setup-quiz.sh` (asks for a PIN), then open `http://<aiserver-ip>:8091`.
+This app runs the code you type: keep it LAN only and never forward port 8091.
+
 ## Security notes
 
 - **No port forwarding.** adb on port 5555 must never be reachable from the internet: anyone could install apps on the device or read its data. Everything stays on the local network.
