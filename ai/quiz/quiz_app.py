@@ -55,6 +55,8 @@ DATA = os.environ.get("QUIZ_DATA", os.path.join(HERE, "data"))
 DB_PATH = os.path.join(DATA, "quiz.db")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.environ.get("QUIZ_MODEL", "qwen2.5-coder:7b")
+# Talking to the learner (chat, hints, examples) uses the bigger model: quality matters more than speed there.
+CHAT_MODEL = os.environ.get("QUIZ_CHAT_MODEL", "qwen2.5-coder:7b")
 RUN_TIMEOUT = 5
 MAX_CODE = 8000
 TRIES = 4
@@ -593,10 +595,10 @@ def prompt_for(qtype: str, lang: str, topics: List[Dict[str, Any]], qlang: str) 
             f"{body}\nReturn ONLY one JSON object.")
 
 
-async def ask_model(prompt: str, temperature: float = 0.8) -> Dict[str, Any]:
+async def ask_model(prompt: str, temperature: float = 0.8, model: Optional[str] = None) -> Dict[str, Any]:
     async with httpx.AsyncClient(timeout=180) as c:
         r = await c.post(f"{OLLAMA}/api/generate", json={
-            "model": MODEL, "prompt": prompt, "format": "json", "stream": False,
+            "model": model or MODEL, "prompt": prompt, "format": "json", "stream": False,
             "keep_alive": "60m", "options": {"temperature": temperature, "num_ctx": 3072, "num_predict": 900}})
         r.raise_for_status()
         return json.loads(r.json()["response"])
@@ -1392,7 +1394,8 @@ async def make_example(q: Dict[str, Any]) -> Dict[str, Any]:
     last = ""
     for _ in range(3):
         try:
-            ex = await ask_model(EXAMPLE_PROMPT.format(rules=rules, lang=lname, question=text[:2500]), temperature=0.5)
+            ex = await ask_model(EXAMPLE_PROMPT.format(rules=rules, lang=lname, question=text[:2500]), temperature=0.5,
+                                 model=CHAT_MODEL)
         except Exception as e:
             last = str(e)
             continue
@@ -1441,6 +1444,95 @@ async def example(a: Answer, user: Dict[str, Any] = Depends(current_user)):
             con.commit()
         con.close()
     return dict(q["example"], tips=q.get("tips", []))
+
+
+def _fmt(value: Any, lang: str) -> str:
+    if lang == "python":
+        return repr(value) if not isinstance(value, list) else "[" + ", ".join(_fmt(x, lang) for x in value) + "]"
+    return json.dumps(value)
+
+
+def _call(q: Dict[str, Any], test: Dict[str, Any]) -> str:
+    return f"{q['function_name']}({', '.join(_fmt(a, q['lang']) for a in test['args'])})"
+
+
+@app.post("/api/hint")
+async def hint(a: Answer, user: Dict[str, Any] = Depends(current_user)):
+    """Tip 2: one concrete, checked hint. For code questions it comes from really running things (never a guess):
+    which input your code gets wrong, or which input catches a hidden bug. Each call gives the next hint."""
+    q = pending(user, a.id)
+    if q["tries"] == 0:
+        q["help"] = True
+        add_tip(q, "hint")
+    level = q.get("hint_level", 0)
+    q["hint_level"] = level + 1
+    code = (a.code or "")[:MAX_CODE]
+    text = ""
+    if q["qtype"] == "testwrite":
+        # tests from the question that catch a hidden bug: tell one input + its right result per hint
+        catching = []
+        for test in q["tests"]:
+            caught = [index for index, mutant in enumerate(q["mutants"])
+                      if not run_tests(q["lang"], mutant, q["function_name"], [test])[0]["ok"]]
+            if caught:
+                catching.append(test)
+        if level == 0:
+            text = ("Recipe: one test for a normal case, one for an empty input, one for the tricky case in the rules. "
+                    "Each assert compares the function's result with the right result.")
+        elif catching:
+            test = catching[(level - 1) % len(catching)]
+            text = (f"Write a test for this input: {_call(q, test)} should return {_fmt(test['expected'], q['lang'])}. "
+                    f"A hidden buggy version gets this one wrong.")
+    elif q["qtype"] in ("fill", "scratch"):
+        if code.strip() and "___" not in code:
+            results = await asyncio.to_thread(run_tests, q["lang"], code, q["function_name"], q["tests"])
+            wrong = [(t, r) for t, r in zip(q["tests"], results) if not r["ok"]]
+            if wrong:
+                test, res = wrong[0]
+                got = res["error"] or _fmt(res["got"], q["lang"])
+                text = (f"Your code gives {got} for {_call(q, test)}, but the right result is "
+                        f"{_fmt(test['expected'], q['lang'])}. Trace this input line by line.")
+            else:
+                text = "Your code already passes every test. Press Check."
+        else:
+            test = q["tests"][min(level, len(q["tests"]) - 1)]
+            text = (f"Start from this case: {_call(q, test)} should return {_fmt(test['expected'], q['lang'])}. "
+                    "Write the steps for this one input first, then turn them into code.")
+    elif q["qtype"] == "query":
+        if code.strip():
+            graded = await asyncio.to_thread(grade_sql, q, code)
+            if "error" in graded["got"]:
+                text = f"Your query does not run: {graded['got']['error']}. Check the spelling of tables and columns."
+            elif graded["correct"]:
+                text = "Your query already returns the right rows. Press Check."
+            else:
+                want, got = graded["expected"], graded["got"]
+                text = (f"Your query returns {len(got.get('rows', []))} rows with columns {got.get('cols')}; the right "
+                        f"answer has {len(want.get('rows', []))} rows with columns {want.get('cols')}.")
+        else:
+            text = "Recipe: 1) which table (FROM), 2) which rows (WHERE), 3) which columns (SELECT), 4) GROUP BY or ORDER BY only if asked."
+    if not text:      # multiple choice and concept questions: the bigger model, told not to give the answer away
+        prompt = (CONCEPT_FACTS + "\nGive ONE short hint (1-2 simple English sentences) for this question. Do NOT say which "
+                  "option is right and do not repeat the right answer. For code, tell the learner what to trace. "
+                  f"Hint number {level + 1}: each next hint can be a bit more direct.\n"
+                  f"Question: {q.get('question', '')}\n" + (f"Code:\n{q['code']}\n" if q.get("code") else "") +
+                  "Options: " + " | ".join(q.get("options", [])) + f"\nThe right answer (secret): {q['options'][q['answer_index']]}\n"
+                  f"Why (secret): {q.get('explanation', '')}\n" 'Return JSON {"hint": "..."}.')
+        CHAT_AT["t"] = time.time()
+        g = GEN_TASK["task"]
+        if g and not g.done():
+            g.cancel()
+        try:
+            text = str((await ask_model(prompt, temperature=0.3, model=CHAT_MODEL)).get("hint", "")).strip()
+        except Exception:
+            text = ""
+        finally:
+            CHAT_AT["t"] = time.time()
+        secret = norm(q["options"][q["answer_index"]])
+        if not text or (len(secret) > 3 and secret in norm(text)):
+            text = "Trace the code line by line and write down each variable's value after every line." if q.get("code") \
+                else "Read each option and ask: is this always true? Cross out the ones that are wrong in at least one case."
+    return {"hint": text, "tips": q.get("tips", [])}
 
 
 @app.post("/api/giveup")
@@ -1494,11 +1586,14 @@ CHAT_RULES = (
     "- The 'correct answer' below was found by really running the code: trust it. If the question has a typo or "
     "something unclear or wrong, be honest and say so, and why.\n"
     "- Talk only about this question and Python / TypeScript / testing. Do not suggest tools he has not learned "
-    "(set, sorted, dict comprehension, filter, reduce, ternary).\n")
+    "(set, sorted, dict comprehension, filter, reduce, ternary).\n"
+    "- NAME sees ONLY: the title, the task, the rules, the examples and (for multiple choice) the code and options. "
+    "NAME CANNOT see the correct solution, the hidden tests or the hidden buggy versions: never tell NAME to look at, "
+    "open or run them. Talk about what NAME can see.\n")
 
 
 def chat_context(q: Dict[str, Any], code: Optional[str], name: str) -> str:
-    lang = {"python": "Python", "ts": "TypeScript", "concept": "Concept"}[q["lang"]]
+    lang = {"python": "Python", "ts": "TypeScript", "concept": "Concept", "sql": "SQL"}.get(q["lang"], q["lang"])
     parts = [f"QUESTION ({lang}, type: {q['qtype']}, topics: {', '.join(q['topics'])}): {q.get('title', '')}"]
     if q["qtype"] == "mcq":
         parts.append("Question: " + q.get("question", ""))
@@ -1551,7 +1646,7 @@ async def chat(c: Chat, user: Dict[str, Any] = Depends(current_user)):
     try:
         async with httpx.AsyncClient(timeout=180) as cl:
             r = await cl.post(f"{OLLAMA}/api/chat", json={
-                "model": MODEL, "messages": msgs, "stream": False, "keep_alive": "60m",
+                "model": CHAT_MODEL, "messages": msgs, "stream": False, "keep_alive": "60m",
                 "options": {"temperature": 0.3, "num_ctx": 4096, "num_predict": 450}})
             r.raise_for_status()
             text = r.json()["message"]["content"].strip()

@@ -76,6 +76,9 @@ sed -i "/^QUIZ_NODE=/d" "$ENV"
 if ! grep -q "^QUIZ_MODEL=" "$ENV"; then echo "QUIZ_MODEL=$MODEL" >> "$ENV"; fi
 sed -i "s/^QUIZ_MODEL=qwen2.5-coder:7b$/QUIZ_MODEL=$MODEL/" "$ENV"     # one-time move from 7b to the faster 3b
 ollama pull "$(grep '^QUIZ_MODEL=' "$ENV" | cut -d= -f2)"
+# Chat, hints and worked examples talk to the learner: they use the bigger, more accurate 7b model.
+if ! grep -q "^QUIZ_CHAT_MODEL=" "$ENV"; then echo "QUIZ_CHAT_MODEL=qwen2.5-coder:7b" >> "$ENV"; fi
+ollama pull "$(grep '^QUIZ_CHAT_MODEL=' "$ENV" | cut -d= -f2)"
 chmod 600 "$ENV"
 chown -R "$SVC_USER":"$SVC_USER" "$DIR" "$DATA"
 chmod 700 "$DATA"

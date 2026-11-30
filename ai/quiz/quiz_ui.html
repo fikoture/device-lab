@@ -146,7 +146,7 @@ textarea { width:100%; min-height:220px; background:var(--code); color:var(--cod
     <div class="msgs" id="msgs"><div class="note">Get a question first.</div></div>
     <div class="quick">
       <button data-q="What is this question asking? Explain it simply.">What is it asking?</button>
-      <button data-q="Give me a small hint. Do not tell me the answer.">Hint</button>
+      <button id="qhint">Hint</button>
       <button data-q="Why is this the answer? Trace it step by step.">Why this answer?</button>
       <button data-q="Is there a mistake or something unclear in this question?">Is it wrong?</button>
     </div>
@@ -275,7 +275,7 @@ function render() {
   showRes(q);
   $("bad").onclick = reportBad;
   $("trbtn").onclick = toggleTr;
-  if (!iv) { $("tip1").onclick = tipExample; $("tip2").onclick = () => send("Give me a small hint. Do not tell me the answer.");
+  if (!iv) { $("tip1").onclick = tipExample; $("tip2").onclick = tipHint;
              $("tip3").onclick = tipAnswer; cur.tips = []; }
   if (q.qtype === "mcq") document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => pick(+b.dataset.i));
   else if (useMonaco()) {
@@ -553,7 +553,8 @@ async function reportBad() {
 }
 $("send").onclick = () => send();
 $("ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
-document.querySelectorAll(".quick button").forEach((b) => b.onclick = () => send(b.dataset.q));
+document.querySelectorAll(".quick button[data-q]").forEach((b) => b.onclick = () => send(b.dataset.q));
+$("qhint").onclick = () => { if (cur) tipHint(); };
 
 for (const id of ["qtype", "lang", "focus"]) {
   $(id).addEventListener("change", () => { try { localStorage.setItem("quiz_" + id, $(id).value); } catch (e) {} warm(); });
@@ -591,6 +592,18 @@ async function tipExample() {
     box.dataset.loaded = "1"; noteTips(ex.tips);
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   $("tip1").disabled = false;
+}
+async function tipHint() {
+  if (iv && !iv.done) return;
+  const b = $("tip2"); if (b) b.disabled = true;
+  if (!talk.length) $("msgs").innerHTML = "";
+  addMsg("me", "Hint, please"); const box = addMsg("ai", "thinking…");
+  try {
+    const r = await api("/api/hint", { id: cur.id, code: cur.qtype === "mcq" ? null : getCode() });
+    box.textContent = "💡 " + r.hint; talk.push({ role: "user", content: "Hint, please" }, { role: "assistant", content: r.hint });
+    addTrButton(box, box.textContent); noteTips(r.tips);
+  } catch (e) { box.textContent = e.message; }
+  if (b) b.disabled = false;
 }
 async function tipAnswer() {
   const b = $("tip3");
