@@ -245,7 +245,7 @@ function render() {
   const q = cur; const langName = { python: "Python", ts: "TypeScript", concept: "Concept", sql: "SQL" }[q.lang];
   const typeName = { mcq: "Multiple choice", fill: "Fill in the blanks", scratch: "Write from scratch",
                      testwrite: "Write tests", query: "SQL query" }[q.qtype];
-  talk = []; $("msgs").innerHTML = `<div class="note">Ask anything about this question.</div>`;
+  talk = []; exData = null; exTr = null; $("msgs").innerHTML = `<div class="note">Ask anything about this question.</div>`;
   let h = `<div class="metarow"><div class="meta">${typeName} · ${langName} · topics: ${esc(q.topics.join(", "))}${q.review ? '<span class="review-tag">Review of a past mistake</span>' : ""}${iv ? ` · <b>Interview ${iv.i + 1}/${iv.n}</b>` : ""}</div>
            <div><button id="trbtn" title="Show the texts in Turkish. Code stays the same.">Türkçe</button>
            <button id="bad" title="Saves the question for review, does not count as wrong, brings a new one">Report question</button></div></div>
@@ -434,6 +434,8 @@ function texts() {             // put the texts in, in the language shown now (c
   document.querySelectorAll(".opts button").forEach((b, i) => { b.textContent = opts[i]; });
   if ($("t_expl")) $("t_expl").textContent = T("explanation") || "";
   if ($("trbtn")) $("trbtn").textContent = trOn ? "English" : "Türkçe";
+  fillWorked();
+  showExample();
 }
 
 async function loadTr() {      // ask again after an answer so the explanation comes too
@@ -579,19 +581,36 @@ function noteTips(tips) {
   if (!tips) return; cur.tips = tips;
   if ($("tipnote")) $("tipnote").textContent = tips.length ? "Tips used: " + tips.map((t) => TIPNAME[t] || t).join(", ") : "";
 }
+let exData = null, exTr = null;     // the solved example for the question on screen, and its Turkish words
 async function tipExample() {
   const box = $("exbox");
-  if (box.dataset.loaded) { box.hidden = !box.hidden; return; }
+  if (exData) { box.hidden = !box.hidden; return; }
   $("tip1").disabled = true; box.innerHTML = `<p class="note"><span class="spin"></span>Writing and checking a solved example…</p>`;
   try {
     const ex = await api("/api/example", { id: cur.id });
-    box.innerHTML = `<div class="card worked"><b>${esc(ex.title)}</b>` + (ex.code ? `<pre>${esc(ex.code)}</pre>` : "")
-      + (ex.output ? `<p class="note">Output (really run):</p><pre>${esc(ex.output)}</pre>` : "")
-      + `<ol>${ex.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`
-      + (ex.key_rule ? `<p><b>Rule:</b> ${esc(ex.key_rule)}</p>` : "") + `</div>`;
-    box.dataset.loaded = "1"; noteTips(ex.tips);
+    exData = ex; noteTips(ex.tips); await showExample();
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   $("tip1").disabled = false;
+}
+async function showExample() {
+  const box = $("exbox"); if (!box || !exData) return;
+  let words = { title: exData.title, steps: exData.steps, rule: exData.key_rule };
+  if (trOn) {
+    if (!exTr) {
+      try {
+        const t = await api("/api/translate-text", { text: [exData.title, ...exData.steps, exData.key_rule].join("\n") });
+        const lines = t.text.split("\n").map((x) => x.replace(/^\s*[-*\d.)]+\s*/, "").trim()).filter(Boolean);
+        exTr = lines.length >= exData.steps.length + 1
+          ? { title: lines[0], steps: lines.slice(1, exData.steps.length + 1), rule: lines.slice(exData.steps.length + 1).join(" ") || exData.key_rule }
+          : { title: exData.title, steps: [t.text], rule: "" };
+      } catch (e) { exTr = null; }
+    }
+    if (exTr) words = exTr;
+  }
+  box.innerHTML = `<div class="card worked"><b>${esc(words.title)}</b>` + (exData.code ? `<pre>${esc(exData.code)}</pre>` : "")
+    + (exData.output ? `<p class="note">${trOn ? "Cikti (gercekten calistirildi):" : "Output (really run):"}</p><pre>${esc(exData.output)}</pre>` : "")
+    + `<ol>${words.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`
+    + (words.rule ? `<p><b>${trOn ? "Kural" : "Rule"}:</b> ${esc(words.rule)}</p>` : "") + `</div>`;
 }
 async function tipHint() {
   if (iv && !iv.done) return;
@@ -670,10 +689,63 @@ FROM test_runs
 GROUP BY status                   -- one row per status</pre>
 <p><b>Recipe:</b> 1) which table, 2) which rows (WHERE), 3) which columns, 4) group or order only if the task asks.</p>` },
 };
+const WORKED_TR = {
+  testwrite_python: {
+    title: "Cozumlu ornek: assert ile test yazmak (Python)",
+    body: `<p><b>assert</b> tek bir seyi kontrol eder. Dogruysa hicbir sey olmaz. Yanlissa test kalir. Test, adi <b>test_</b> ile baslayan bir fonksiyondur.</p>
+<p>Test edilecek fonksiyon: <code>is_low(battery)</code> pil 20'nin altindaysa True dondurur.</p>
+<pre>def test_normal_low():
+    assert is_low(5) == True        # acikca dusuk
+
+def test_normal_ok():
+    assert is_low(80) == False      # acikca iyi
+
+def test_boundary():
+    assert is_low(20) == False      # tam 20 dusuk DEGIL
+    assert is_low(19) == True       # bir alti dusuk</pre>
+<p><b>Neden calisir:</b> her test bir kurali kontrol eder. <code>&lt;</code> yerine <code>&lt;=</code> kullanan hatali surum is_low(20) icin True der, bu yuzden <b>test_boundary</b> kalir: hata yakalanir.</p>
+<p><b>Tarif:</b> 1) normal durum, 2) bos ya da sifir girdi, 3) kurallardaki sinir ya da tuzak durum. Beklenen degerler icin editorun ustundeki ornekleri kullan.</p>` },
+  testwrite_ts: {
+    title: "Cozumlu ornek: assertEqual ile test yazmak (TypeScript)",
+    body: `<p><b>assertEqual(sonuc, beklenen)</b> ikisi farkliysa testi kaldirir (diziler ve nesneler icin de calisir). <b>assert(kosul)</b> kosul yanlissa testi kaldirir. Test, adi <b>test</b> ile baslayan bir fonksiyondur.</p>
+<p>Test edilecek fonksiyon: <code>isLow(battery: number): boolean</code> pil 20'nin altindaysa true dondurur.</p>
+<pre>function testNormalLow(): void {
+  assertEqual(isLow(5), true);
+}
+
+function testBoundary(): void {
+  assertEqual(isLow(20), false);   // tam 20 dusuk DEGIL
+  assertEqual(isLow(19), true);
+}
+
+function testWithAssert(): void {
+  assert(!isLow(80));               // ayni fikir, assert ile
+}</pre>
+<p><b>Neden calisir:</b> <code>&lt;=</code> kullanan hatali surum 20 icin true doner, bu yuzden <b>testBoundary</b> kalir: hata yakalanir.</p>
+<p><b>Tarif:</b> normal durum, bos girdi, sinir ya da tuzak durum.</p>` },
+  query_sql: {
+    title: "Cozumlu ornek: bir SQL sorgusu",
+    body: `<p>Sorgu bir tablodan satir okur. Tablo <code>test_runs(test_name, status, duration_ms)</code>.</p>
+<pre>SELECT test_name, duration_ms     -- hangi sutunlar
+FROM test_runs                    -- hangi tablo
+WHERE status = 'FAIL'             -- hangi satirlar (yazi tek tirnakta)
+ORDER BY duration_ms DESC         -- sira: DESC = buyukten kucuge</pre>
+<p><b>Grup basina sayma</b> (sayac kalibinin SQL hali):</p>
+<pre>SELECT status, COUNT(*) AS runs
+FROM test_runs
+GROUP BY status                   -- her status icin bir satir</pre>
+<p><b>Tarif:</b> 1) hangi tablo, 2) hangi satirlar (WHERE), 3) hangi sutunlar, 4) gorev isterse grupla ya da sirala.</p>` },
+};
 function workedExample(q) {
   const key = q.qtype === "query" ? "query_sql" : "testwrite_" + (q.lang === "ts" ? "ts" : "python");
-  const w = WORKED[key];          // closed: the learner opens it when they want it
-  return `<details class="card worked"><summary><b>${esc(w.title)}</b> (not taught in the lessons yet, read this first)</summary>${w.body}</details>`;
+  return `<details class="card worked" id="workedbox" data-key="${key}"></details>`;   // closed until opened; filled by texts()
+}
+function fillWorked() {
+  const box = $("workedbox"); if (!box) return;
+  const w = (trOn ? WORKED_TR : WORKED)[box.dataset.key];
+  const open = box.open;
+  box.innerHTML = `<summary><b>${esc(w.title)}</b> ${trOn ? "(derste henuz islenmedi, once bunu oku)" : "(not taught in the lessons yet, read this first)"}</summary>${w.body}`;
+  box.open = open;
 }
 
 // ---------- study resources (free, official or well-known). The header shows the ones for the question on screen.
